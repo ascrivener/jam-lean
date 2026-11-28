@@ -17,7 +17,7 @@ import JamCrypto.Fast
 
 The JAM model's parametric core (`JAM.importBlockWith`) takes its cryptography as a parameter,
 `JAM.Crypto`; this library implements it with core and Std only. Of the model's modules only
-`JAM.Model` imports it, to fix the crypto of the closed Υ (`JAM.importBlock`)
+`JAM.Model` imports it, to fix the crypto of the closed Υ (in `JAM/Model.lean`)
 ([`docs/jamcrypto.md`](https://github.com/ascrivener/jam-lean/blob/main/docs/jamcrypto.md)):
 
 * Ed25519 signatures (`JamCrypto.Ed25519`, `JamCrypto.Ed25519Sign`);

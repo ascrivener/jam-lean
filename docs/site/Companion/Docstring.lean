@@ -3,7 +3,7 @@ import VersoManual
 /-!
 # `{mathdoc N}`: Verso's `{docstring N}` with math in docstrings
 
-A copy of Verso's `docstring` block command (Verso `v4.36.0-rc1-patch1`,
+A copy of Verso's `docstring` block command (Verso `v4.36.0`,
 `VersoManual/Docstring.lean`) that parses docstrings with MD4Lean's `MD_FLAG_LATEXMATHSPANS`, as
 doc-gen4 does. `$…$` and `$$…$$` then become Verso math (rendered by KaTeX) instead of text in which
 Markdown has already read `_` and `*` as emphasis. Everything else is Verso's code, unchanged.

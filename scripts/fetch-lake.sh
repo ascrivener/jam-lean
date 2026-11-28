@@ -16,7 +16,7 @@ REPO=ascrivener/jam-lean
 TAG=lake-cache
 force=0; [ "${1:-}" = --force ] && force=1
 
-toolchain=$(cut -d: -f2 lean-toolchain)          # e.g. v4.36.0-rc1
+toolchain=$(cut -d: -f2 lean-toolchain)          # e.g. v4.36.0
 ver=${toolchain#v}
 tcdir="$HOME/.lean/lean-$ver-linux"
 

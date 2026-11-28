@@ -52,7 +52,7 @@ execution, memory is an extensional finite map, and the theorems use only `prope
 `Classical.choice` and `Quot.sound`. The spec uses no unchecked indexing (`a[i]!`, `get!`): each
 access is proved in bounds or reads through a default its invariant makes unreachable, and every
 definition this changed is proved equal to its earlier form (`JAM/Theorems/CheckedIndex*.lean`;
-#291, #294). The model depends only on Lean core and `Std` (toolchain `v4.36.0-rc1`).
+#291, #294). The model depends only on Lean core and `Std` (toolchain `v4.36.0`).
 
 ## Scope
 
@@ -563,7 +563,7 @@ container (wall clock unless stated); they were not re-measured for this README.
 ## Mathlib proofs (`proofs/`)
 
 [`proofs/`](proofs/README.md) is a separate Lake package (Adam, 2026-11-26, #272) and the only place
-Mathlib (tag `v4.36.0-rc1`) may be used. It requires the root package by path; nothing outside
+Mathlib (tag `v4.36.0`) may be used. It requires the root package by path; nothing outside
 `proofs/` imports it, so the model, JamCrypto, the test executables and jam-lean-target stay on Lean
 core and `Std` and never fetch Mathlib. Its purposes are proving fast implementations equal to the
 reference ones where that needs Mathlib's mathematics, and theorems about the model that need it.

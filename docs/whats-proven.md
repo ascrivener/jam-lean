@@ -1116,7 +1116,7 @@ Also on `main` for `realloc` (PR #68, `ReallocCases.lean` and `ReallocFallback*.
 
 ## Trust base
 
-- **Lean v4.36.0-rc1** (`lean-toolchain`). The model and proofs import only Lean core and `Std`.
+- **Lean v4.36.0** (`lean-toolchain`). The model and proofs import only Lean core and `Std`.
   The test executables also use `Lean.Data.Json` from the core distribution.
 - **Axioms:** every declaration in the `PVM`, `JAM` and `Services` namespaces depends only on
   `propext`, `Classical.choice` and `Quot.sound`. `scripts/CheckAxioms.lean` collects the axioms

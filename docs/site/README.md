@@ -2,7 +2,7 @@
 
 A separate Lake package (Adam, 2026-11-27) that builds the jam-lean site for GitHub Pages. It
 requires the root package by path (`require «jam-lean» from "../.."`), plus doc-gen4 and Verso at
-the tags matching the toolchain (`v4.36.0-rc1`, `v4.36.0-rc1-patch1`). The root lakefile never
+the tags matching the toolchain (`v4.36.0` for both). The root lakefile never
 resolves either tool, and nothing outside `docs/site/` imports anything here.
 
 | Path on the site | What | Source |

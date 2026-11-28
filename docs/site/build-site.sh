@@ -63,7 +63,7 @@ EOF
 # after KaTeX in every book page, and appended to doc-gen4's MathJax configuration.
 cp gp-macros.js landing/math-macros.js _site/
 python3 - _site <<'EOF'
-import os, sys
+import os, re, sys
 site = sys.argv[1]
 n = 0
 for d, _, fs in os.walk(os.path.join(site, "book")):
@@ -72,14 +72,18 @@ for d, _, fs in os.walk(os.path.join(site, "book")):
             continue
         p = os.path.join(d, f)
         s = open(p, encoding="utf-8").read()
-        tag = 'katex/katex.js"></script>'
-        if tag not in s:
+        # Verso v4.36.0 loads KaTeX (and its math.js, which renders on DOMContentLoaded) with
+        # defer: the macros then load deferred too, right after katex.js, so they run in order
+        # after KaTeX and before the page's math is rendered.
+        m = re.search(r'katex/katex\.js"( defer="defer")?></script>', s)
+        if not m:
             continue
         # Verso's pages carry <base href> at the book root, so the site root is "../" from every page.
         if "<base href=" not in s:
             sys.exit(f"build-site.sh: {p} has no <base href>; update the macro injection")
-        inj = '<script src="../gp-macros.js"></script><script src="../math-macros.js"></script>'
-        open(p, "w", encoding="utf-8").write(s.replace(tag, tag + inj, 1))
+        dfr = m.group(1) or ""
+        inj = f'<script src="../gp-macros.js"{dfr}></script><script src="../math-macros.js"{dfr}></script>'
+        open(p, "w", encoding="utf-8").write(s[:m.end()] + inj + s[m.end():])
         n += 1
 if n == 0:
     sys.exit("build-site.sh: no book page loads katex.js; update the macro injection")

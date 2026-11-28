@@ -96,7 +96,8 @@ signature in G1, `msg` the message.
   `jam_beefy` ⌢ 32 octets, and 200 octets), each verified by w3f-bls.
 * `neg-*`: a wrong message, another validator's key, a mismatched pk1/pk2 pair (with a signature
   valid for pk2 alone), a signature under the basic (`NUL_`) suite instead of the PoP one, identity
-  pk1, pk2 and signature, the null key (144 zeros), short signature and key, and a flipped
+  pk1, pk2 and signature, a key of two identities with an identity signature (for which the pairing
+  equation holds trivially, so only the identity checks reject it), the null key (144 zeros), short signature and key, and a flipped
   signature bit. Their verdicts (all rejections) are our readings v0.8.1-A73 to A76.
 
 ## `signing.txt`

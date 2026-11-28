@@ -56,6 +56,9 @@ fn main() {
     out.push(format!("neg-identity-pk2 0 {} {} {}", h(&[&k0[..48], &id2[..]].concat()), h(&beefy), h(&sig)));
     out.push(format!("neg-identity-sig 0 {} {} {}", h(k0), h(&beefy), h(&id1)));
     out.push(format!("neg-null-key 0 {} {} {}", h(&[0u8; 144]), h(&beefy), h(&sig)));
+    // Identity key halves and identity signature together: e(O, g2) = e(H(m), O) holds trivially,
+    // so only the identity checks reject it.
+    out.push(format!("neg-identity-key-and-sig 0 {} {} {}", h(&[&id1[..], &id2[..]].concat()), h(&beefy), h(&id1)));
     // Malformed lengths and a flipped signature bit.
     out.push(format!("neg-short-sig 0 {} {} {}", h(k0), h(&beefy), h(&sig[..47])));
     out.push(format!("neg-short-key 0 {} {} {}", h(&k0[..143]), h(&beefy), h(&sig)));

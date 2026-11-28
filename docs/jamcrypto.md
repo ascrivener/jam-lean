@@ -20,7 +20,7 @@ the closed model once on a trace block and checks it against the core (`closedAg
 
 ## Layout
 
-* `JamCrypto.lean`, `JamCrypto/*.lean` (21 files), and `JamCrypto/Fast/` (see "Fast implementations"). Twenty were copied verbatim, except for the
+* `JamCrypto.lean`, `JamCrypto/*.lean` (23 files), and `JamCrypto/Fast/` (see "Fast implementations"). Twenty were copied verbatim, except for the
   path of the SRS in two docstrings, and have changed since (the v0.8.1 reading switch); `Reading`
   is new. The only imports from outside JamCrypto are `JAM.Crypto`, `JAM.Sha512`,
   `JAM.Keccak` and `JAM.Blake2b`.
@@ -28,6 +28,10 @@ the closed model once on a trace block and checks it against the core (`closedAg
   * Bandersnatch IETF VRF (`Bandersnatch`, `BandersnatchSign`), Thin VRF (`ThinVrf`) and Pedersen
     VRF (`PedersenVrf`).
   * The ring root and ring VRF (`Ring*`), over BLS12-381 (`Bls12381*`).
+  * The BLS12-381 group G2 (`Bls12381G2`, new here): group law, scalar multiplication, subgroup
+    check and compressed encoding, for BLS signatures (GP v0.8.1 §3.8.2, §18). Checked in
+    `cryptotest` against the zcash SRS's G2 points, the standard compressed generator, and the
+    pairing (bilinearity).
   * Development keys (`DevKeys`) and the `JAM.Crypto` instance (`Crypto`).
   * The reading of the v0.8.1 path's spec, Draft 35 (`Reading`: `.prose`, the default, or `.vectors`).
 * `JamCryptoTest.lean` (`cryptotest`) and its vectors `JamCryptoTest/vectors/` (see their README).

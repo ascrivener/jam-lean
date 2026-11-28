@@ -7,7 +7,8 @@ import JamCryptoTest.Fast
 Runs every vector of `DIR/ed25519.txt`, `DIR/bandersnatch_ietf.txt`, `DIR/bandersnatch_thin.txt`,
 `DIR/bandersnatch_pedersen.txt`, `DIR/expand_message_xmd_sha512.txt` and `DIR/signing.txt` (default
 `JamCryptoTest/vectors`, see its README) and exits non-zero on a mismatch. Prints the time per
-verification.
+verification. First it runs self-checks of the BLS12-381 group G2 (`g2Checks`), which read the
+ring VRF's SRS (`JamCryptoTest/data`).
 
 The GP v0.8.1 vectors (Draft 35) are checked under `Reading.vectors`. `Reading.prose`, the default
 of the v0.8.1 path, has no published vectors: only its expand_message_xmd is checked against an
@@ -42,9 +43,69 @@ def timed {α : Type} (f : Unit → α) : IO (α × Nat) := do
   let t1 ← IO.monoNanosNow
   return (a, t1 - t0)
 
+/-- BLS12-381 G2 (`JamCrypto.G2`) self-checks, against the zcash SRS's G2 points and the pairing:
+    the generator's encodings, the group law (identities among multiples, [r]G = O), compressed
+    round trips, rejection of malformed and off-subgroup encodings, and bilinearity
+    e([a]P, Q) = e(P, [a]Q). -/
+def g2Checks (failures : IO.Ref Nat) : IO Unit := do
+  let srs ← Ring.Srs.parse (← IO.FS.readBinFile "JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin") 1
+    |> IO.ofExcept
+  let g := G2.gen
+  let gj := G2.Aff.toJac g
+  let some srsG := srs.g2Raw[0]? | check "g2: SRS has a G2 point" false failures
+  let some srsTau := srs.g2Raw[1]? | check "g2: SRS has [τ]G2" false failures
+  check "g2 generator on the twist and in G2" (G2.onCurve g && G2.inSubgroup g) failures
+  check "g2 generator = the SRS's [1]G2" (Pairing.G2.decode srsG == some g) failures
+  check "g2 generator uncompressed encoding = the SRS's" (G2.encodeUncompressed g == srsG.toList) failures
+  check "g2 generator compressed (zcash encoding)"
+    (toHex (G2.compress g) == "93e02b6052719f607dacd3a088274f65596bd0d09920b61ab5da61bbdc7f5049334cf11213945d57e5ac7d055d042b7e024aa2b2f08f0a91260805272dc51051c6e47ad4fa403b02b4510b647ae3d1770bac0326a805bbefd48056c8c121bdb8") failures
+  match Pairing.G2.decode srsTau with
+  | some t => check "g2: the SRS's [τ]G2 is in G2" (G2.inSubgroup t) failures
+  | none => check "g2: the SRS's [τ]G2 decodes" false failures
+  -- the group law
+  let m (k : Nat) := G2.smul gj k
+  check "g2 [2]G = G + G" ((m 2).eq (G2.add gj gj)) failures
+  check "g2 [r]G = O" (m Fr.R).isZero failures
+  check "g2 [r - 1]G = -G" ((m (Fr.R - 1)).eq gj.neg) failures
+  check "g2 [a]G + [b]G = [a + b]G"
+    ((G2.add (m 123456789) (m 987654321)).eq (m (123456789 + 987654321))) failures
+  check "g2 [a]([b]G) = [ab]G" ((G2.smul (m 1234) 5678).eq (m (1234 * 5678))) failures
+  check "g2 G + (-G) = O" (G2.add gj gj.neg).isZero failures
+  check "g2 O + G = G" ((G2.add G2.Jac.zero gj).eq gj) failures
+  -- compressed round trips (both signs of y occur among these)
+  for k in [1, 2, 3, 7, 12345, 2 ^ 200 + 17, Fr.R - 1] do
+    let p := (m k).toAff
+    check s!"g2 [{k}]G compressed round trip" (G2.decompress (G2.compress p) == some p) failures
+    check s!"g2 -[{k}]G compressed round trip"
+      (G2.decompress (G2.compress (G2.Aff.neg p)) == some (G2.Aff.neg p)) failures
+  check "g2 identity compressed round trip"
+    (G2.decompress (G2.compress G2.Aff.zero) == some G2.Aff.zero) failures
+  -- rejections
+  let c := G2.compress g
+  check "g2 rejects a short encoding" (G2.decompress (c.take 95)).isNone failures
+  check "g2 rejects the compression flag clear" (G2.decompress ((c.headD 0 &&& 0x7f) :: c.tail)).isNone failures
+  check "g2 rejects an identity with x set" (G2.decompress (0xc0 :: (c.tail.set 94 1))).isNone failures
+  check "g2 rejects an identity with the sign flag" (G2.decompress (0xe0 :: List.replicate 95 0)).isNone failures
+  -- an x on the twist whose point is not in G2: the first x = (k, 0) with a square x³ + b'
+  let off := (List.range 50).filterMap fun k =>
+    let x : Pairing.Fq2 := ⟨k, 0⟩
+    (G2.sqrt ((x.sq.mul x).add G2.b')).map fun y => (⟨x, y, false⟩ : Pairing.G2)
+  match off.head? with
+  | some p =>
+    check "g2 off-subgroup point is on the twist but not in G2" (G2.onCurve p && !G2.inSubgroup p) failures
+    check "g2 rejects an off-subgroup encoding" (G2.decompress (G2.compress p)).isNone failures
+  | none => check "g2 found an x on the twist" false failures
+  -- bilinearity with G1 (the SRS's [1]G1)
+  let some p := srs.g1[0]? | check "g2: SRS has a G1 point" false failures
+  let a := 0x1234567890abcdef
+  check "g2 bilinearity e([a]P, Q) = e(P, [a]Q)"
+    (Pairing.pairing (G1.smul p.toJac a).toAff g == Pairing.pairing p (m a).toAff) failures
+  IO.println "g2: group law, encodings, subgroup check and bilinearity checked"
+
 def main (args : List String) : IO UInt32 := do
   let dir := args.headD "JamCryptoTest/vectors"
   let failures ← IO.mkRef 0
+  g2Checks failures
   -- fixed points of the suites
   check "bandersnatch generator encoding"
     (toHex (Bandersnatch.encode Bandersnatch.G)

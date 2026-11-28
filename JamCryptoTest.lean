@@ -1,4 +1,5 @@
 import JamCrypto
+import JAM.Beefy
 import JamCryptoTest.Fast
 
 /-!
@@ -225,6 +226,22 @@ def blsVectors (dir : String) (failures : IO.Ref Nat) : IO Unit := do
       check s!"bls w3f {tag}" (Bls.verify (unhex key) (unhex msg) (unhex sig) == (v == "1")) failures
     | _ => if line != "" then check s!"bls w3f malformed line: {line}" false failures
   check "bls w3f: 28 vectors" (n == 28) failures
+  -- End to end: eq. 18.1 under the v0.8.1 crypto (`withSignatures`, as in `JAM.crypto`), on
+  -- w3f-k0-m2, whose message is `jam_beefy` ⌢ a 32-octet root.
+  for line in (← IO.FS.lines s!"{dir}/bls_w3f.txt") do
+    match line.splitOn " " with
+    | ["w3f-k0-m2", _, key, msg, sig] =>
+      let c := withSignatures { edVerify := fun _ _ _ => false } (gp := .v081) (rd := .vectors)
+      let root := (unhex msg).drop 9
+      let vk : JAM.ValidatorKey := List.replicate 64 0 ++ unhex key ++ List.replicate 128 0
+      let entry : JAM.RecentBlock :=
+        { headerHash := [], stateRoot := [], accRoot := root, slot := 0, reported := {} }
+      check "beefy: the message is X_B ⌢ root" (JAM.beefyMessage [entry] == some (unhex msg)) failures
+      check "beefy: eq. 18.1 holds for w3f-bls's signature under the v0.8.1 crypto"
+        (JAM.beefyCommitmentValid c [vk] 0 [entry] (unhex sig)) failures
+      check "beefy: and fails for another validator index"
+        (!JAM.beefyCommitmentValid c [List.replicate 336 0, vk] 0 [entry] (unhex sig)) failures
+    | _ => pure ()
   IO.println s!"bls: {n} w3f-bls 0.3.4 vectors checked"
 
 def main (args : List String) : IO UInt32 := do

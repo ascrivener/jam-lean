@@ -23,17 +23,19 @@ The spec readings `JAM.crypto` fixes:
 * **Ring root** $\mathcal{O}$, **Ring VRF** $\bsringproofbase$ and its output $\mathcal{Y}$ (GP
   v0.8.1 Appendix G): Draft 35, over the fixed ring domain of 2048 (`JamCrypto.Ring.domain081`),
   whatever the validator count.
+* **BLS signatures** $\blssignature{k}{m}$ (GP v0.8.1 §3.8.2), read only by the Beefy commitment of
+  §18 (`JAM.beefyCommitmentValid`), never by a transition: ePrint 2022/1611's double public key
+  and pairing verification, in the conventions of w3f-bls 0.3.4 (`JamCrypto.Bls.verify`; readings
+  v0.8.1-A73 to A76 of `docs/upstream-candidates.md`, among them that a key's proof of possession
+  is assumed).
 * **Reading of Draft 35:** `JamCrypto.Reading.vectors`, the reading its own test vectors check,
   where the draft's prose and vectors disagree ($Z_{\text{pad}}$ and the ring transcript label; see
   `JamCrypto.Reading` and `docs/jamcrypto.md`). This is an assumption: the published vectors and
   the fuzzer's blocks follow it. It is not JamCrypto's default reading (`Reading.prose`, which no
   published vector follows).
 
-Every field of `crypto srs` is computed by JamCrypto, with one temporary exception: BLS
-verification, `blsVerify`, which no transition reads (only the Beefy commitment of §18,
-`JAM.beefyCommitmentValid`), is a placeholder that rejects every signature until JamCrypto
-implements BLS (see `docs/jamcrypto.md`). `JamCrypto.withSignatures` (v0.8.1) sets
-`edVerify`, `bsVerify`, `bsOut` and that placeholder `blsVerify`, and `JamCrypto.Ring.crypto` (v0.8.1) sets `bsRingRoot`,
+Every field of `crypto srs` is computed by JamCrypto: `JamCrypto.withSignatures` (v0.8.1) sets
+`edVerify`, `bsVerify`, `bsOut` and `blsVerify`, and `JamCrypto.Ring.crypto` (v0.8.1) sets `bsRingRoot`,
 `bsRingVerify` and `bsRingOut`. The base record `cryptoBase` only fills the structure; none of its
 fields survives (`crypto_eq_compose` shows the result does not depend on the base).
 -/
@@ -46,7 +48,8 @@ def cryptoBase : Crypto := { edVerify := fun _ _ _ => false }
 
 /-- The cryptographic primitives of GP v0.8.1, all in plain Lean (`JamCrypto`): Ed25519 under
     ZIP 215, the Bandersnatch Thin VRF, and the Draft 35 ring root and Ring VRF (GP #550, Appendix
-    G), in the reading of Draft 35's test vectors (`JamCrypto.Reading.vectors`). See the module note
+    G), in the reading of Draft 35's test vectors (`JamCrypto.Reading.vectors`), and BLS
+    verification for the Beefy commitment (§3.8.2, §18; `JamCrypto.Bls.verify`). See the module note
     for the readings fixed.
 
     `srs` is the KZG structured reference string of the Bandersnatch ring VRF: the fixed public

@@ -86,8 +86,8 @@ $`\activeset'` or $`\recenthistory` is empty:
 
 {leanSource JAM.beefyCommitmentValid}
 
-JamCrypto does not implement BLS yet, so the closed model's crypto, {api}`JAM.crypto`, rejects every
-commitment for now; `docs/jamcrypto.md` records this caveat.
+In the closed model's crypto, {api}`JAM.crypto`, `blsVerify` is {api}`JamCrypto.Bls.verify`, described
+in the next section.
 
 # The BLS signature and the readings chosen
 %%%

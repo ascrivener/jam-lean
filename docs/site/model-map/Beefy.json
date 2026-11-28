@@ -1,7 +1,7 @@
 {
   "equations": {
     "18.1": { "kind": "def", "name": "JAM.beefyCommitmentValid",
-              "note": "F_v is stated as membership of the signature in BLS-S_{(κ'_v)_l}⟨𝖷_B ⌢ last(β_H)_b⟩, decided by the crypto parameter's `blsVerify`; the signed material is `JAM.beefyMessage`. JamCrypto does not implement `blsVerify` yet: `JAM.crypto` rejects every commitment (docs/jamcrypto.md). β_H is read as the recent history after importing the finalized block, whose last entry is the block's own (`JAM.beefyMessage_recentHistoryOf`; note v0.8.1-A72)" },
+              "note": "F_v is stated as membership of the signature in BLS-S_{(κ'_v)_l}⟨𝖷_B ⌢ last(β_H)_b⟩, decided by the crypto parameter's `blsVerify`; the signed material is `JAM.beefyMessage`. The closed model's `JAM.crypto` sets `blsVerify` to `JamCrypto.Bls.verify` (readings v0.8.1-A73..A76). β_H is read as the recent history after importing the finalized block, whose last entry is the block's own (`JAM.beefyMessage_recentHistoryOf`; note v0.8.1-A72)" },
     "18.2": { "kind": "def", "name": "JAM.Xbeefy" }
   }
 }

@@ -7,6 +7,7 @@ import JamCrypto.Crypto
 import JamCrypto.Ring
 import JamCrypto.Bls12381G2
 import JamCrypto.HashToCurve
+import JamCrypto.Bls
 import JamCrypto.Ed25519Sign
 import JamCrypto.BandersnatchSign
 import JamCrypto.ThinVrf

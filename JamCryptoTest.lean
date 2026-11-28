@@ -155,11 +155,46 @@ def h2cChecks (dir : String) (failures : IO.Ref Nat) : IO Unit := do
   check "rfc9380 J.10.1: 5 vectors" (n == 5) failures
   IO.println "h2c: RFC 9380 K.1, J.9.1 and J.10.1 checked"
 
+/-- Self-checks of `JamCrypto.Bls` (signature in G1, double public key, pairing verification),
+    with the RFC 9380 G1 suite under a test DST: sign/verify round trips and rejections of a wrong
+    message, a wrong key, a mismatched pk1/pk2 pair, identity points and malformed lengths. -/
+def blsChecks (failures : IO.Ref Nat) : IO Unit := do
+  let srs ← Ring.Srs.parse (← IO.FS.readBinFile "JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin") 1
+    |> IO.ofExcept
+  check "bls g1 generator = the SRS's [1]G1" (srs.g1[0]? == some Bls.g1) failures
+  let h := H2C.hashToG1 "JAMLEAN-TEST-BLS-DST".toUTF8.toList
+  let sk1 := 0x2b1a8c0ffee5eed
+  let sk2 := 0x5eed2b1a8c0ffee
+  let k1 := Bls.publicKey sk1
+  let k2 := Bls.publicKey sk2
+  let m := "jam_beefy example".toUTF8.toList
+  let some s1 := Bls.signWith h sk1 m | check "bls sign" false failures
+  check "bls key is 144 octets, signature 48" (k1.length == 144 && s1.length == 48) failures
+  check "bls key decodes" (Bls.decodeKey k1).isSome failures
+  check "bls sign/verify round trip" (Bls.verifyWith h k1 m s1) failures
+  check "bls rejects another message" (!Bls.verifyWith h k1 (m ++ [0]) s1) failures
+  check "bls rejects another key" (!Bls.verifyWith h k2 m s1) failures
+  let mixed := k1.take 48 ++ k2.drop 48
+  check "bls rejects a mismatched pk1/pk2 pair" (Bls.decodeKey mixed).isNone failures
+  check "bls rejects it even when sigma matches pk2"
+    (!Bls.verifyWith h mixed m ((Bls.signWith h sk2 m).getD [])) failures
+  let idG1 := G1.compress ⟨0, 0, true⟩
+  let idG2 := G2.compress G2.Aff.zero
+  check "bls rejects an identity pk1" (Bls.decodeKey (idG1 ++ k1.drop 48)).isNone failures
+  check "bls rejects an identity pk2" (Bls.decodeKey (k1.take 48 ++ idG2)).isNone failures
+  check "bls rejects the all-identity key (sk = 0)" (Bls.decodeKey (Bls.publicKey 0)).isNone failures
+  check "bls rejects the null key (zeros)" (Bls.decodeKey (List.replicate 144 0)).isNone failures
+  check "bls rejects an identity signature" (!Bls.verifyWith h k1 m idG1) failures
+  check "bls rejects a 47-octet signature" (!Bls.verifyWith h k1 m (s1.take 47)) failures
+  check "bls rejects a 143-octet key" (!Bls.verifyWith h (k1.take 143) m s1) failures
+  IO.println "bls: sign/verify and rejections checked"
+
 def main (args : List String) : IO UInt32 := do
   let dir := args.headD "JamCryptoTest/vectors"
   let failures ← IO.mkRef 0
   g2Checks failures
   h2cChecks dir failures
+  blsChecks failures
   -- fixed points of the suites
   check "bandersnatch generator encoding"
     (toHex (Bandersnatch.encode Bandersnatch.G)

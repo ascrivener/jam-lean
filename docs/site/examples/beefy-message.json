@@ -1,0 +1,32 @@
+{"title": "The material a validator signs for Beefy",
+ "summary":
+ "After the block at slot 7 is imported, the last entry of $\\beta_H$ is the block's own, and its field $b$ is the super-peak of the Accumulation Output Log. A validator signs the context string $\\mathsf{X}_B$ followed by that super-peak.",
+ "source":
+ {"url":
+  "https://github.com/davxy/jam-test-vectors/blob/v0.8.0/stf/history/tiny/progress_blocks_history-3.json",
+  "repo": "davxy/jam-test-vectors v0.8.0",
+  "path": "stf/history/tiny/progress_blocks_history-3.json"},
+ "rows":
+ [{"label": "Belt $\\beta'_B$",
+   "cells": ["[$\\varnothing$, $\\varnothing$, $\\varnothing$, `0x658b919f…`]"]},
+  {"label": "$\\text{last}(\\beta_H)_b$",
+   "cells": ["`0x658b919f…` (= $\\mathcal{M}_R(\\beta'_B)$)"]},
+  {"label": "$\\mathsf{X}_B$", "cells": ["`jam_beefy` (9 octets)"]},
+  {"label": "Signed material $\\mathsf{X}_B \\frown \\text{last}(\\beta_H)_b$",
+   "cells": ["41 octets: `0x6a616d5f6265656679` ⌢ `0x658b919f…`"]}],
+ "params":
+ "the tiny chain the v0.8.0 vectors were made with ($\\mathsf{E}$ = 12 slots per epoch, $\\mathsf{Y}$ = 10, $\\mathsf{C}$ = 2 cores, 6 validators), $\\mathsf{H}$ = 8",
+ "nowrapColumns": [],
+ "notes":
+ ["The model does not compute the BLS signature itself; its crypto parameter has no BLS operations."],
+ "name": "beefy-message",
+ "model": ["JAM.beefyMessage", "JAM.Xbeefy", "JAM.recentHistory", "JAM.MMR.superPeak"],
+ "inputs":
+ [{"value": "7", "label": "Slot $\\mathbf{H}_T$"},
+  {"value": "`0x214facca…`", "label": "Header hash $\\mathcal{H}(\\mathbf{H})$"},
+  {"value": "`0x8223d5ea…`",
+   "label": "Accumulation root $\\mathcal{M}_B(\\mathbf{s}, \\mathcal{H}_K)$"}],
+ "equations": ["18.1", "18.2", "7.8"],
+ "columns": ["", "Value"],
+ "check":
+ "The model's result equals the vector's expected output, compared as `lake build historytest` compares every vector of the suite; the generator repeats that comparison for this one. The generator also checks that the material is $\\mathsf{X}_B$ followed by $\\mathcal{M}_R(\\beta'_B)$."}

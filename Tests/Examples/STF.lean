@@ -1,4 +1,5 @@
 import Tests.Examples.Basic
+import JAM.Beefy
 import Tests.HistoryHarness
 import Tests.AuthorizationsHarness
 import Tests.DisputesHarness
@@ -53,10 +54,13 @@ def showMMR (m : MMR) : String :=
 
 /-! ## §7 Recent history -/
 
-def historyExample : IO Example := do
-  let file := "progress_blocks_history-3.json"
+/-- The history vector both §7 and §18 examples use. -/
+def historyFile : String := "progress_blocks_history-3.json"
+
+/-- `historyFile`, checked, with its pre-state, its input and the model's post-state. -/
+def historyRun : IO (Recent × HistoryInput × Recent) := do
+  let file := historyFile
   let j ← runStf "history" file JAM.Tests.History.check
-  let params := JAM.V080.tiny080
   let (pre, input) ← readV file do
     let pre ← JAM.Tests.History.recent (← field j "pre_state")
     let i ← field j "input"
@@ -65,7 +69,12 @@ def historyExample : IO Example := do
         accRoot := (← hexField i "accumulate_root").toList, slot := ← natField i "slot",
         reported := ← JAM.Tests.History.reported (← field i "work_packages") }
     return (pre, input)
-  let post := recentHistory params pre input
+  return (pre, input, recentHistory JAM.V080.tiny080 pre input)
+
+def historyExample : IO Example := do
+  let file := historyFile
+  let params := JAM.V080.tiny080
+  let (pre, input, post) ← historyRun
   let some last := pre.history.getLast? | throw <| IO.userError "examples: empty history"
   let some last' := post.history.find? (·.headerHash == last.headerHash)
     | throw <| IO.userError "examples: the parent's entry is not kept"
@@ -107,6 +116,43 @@ def historyExample : IO Example := do
     model := ["JAM.recentHistory", "JAM.Recent.withParentRoot", "JAM.MMR.append", "JAM.MMR.superPeak"],
     equations := ["7.5", "7.6", "7.7", "7.8", "E.8", "E.10"],
     check := stfCheck "historytest" }
+
+
+/-! ## §18 Beefy -/
+
+/-- The Beefy material of eq. 18.1 for the block of `historyExample`: $\mathsf{X}_B$ followed by
+    the super-peak recorded in the block's own recent-history entry. -/
+def beefyExample : IO Example := do
+  let file := historyFile
+  let params := JAM.V080.tiny080
+  let (_, input, post) ← historyRun
+  let some entry := post.history.getLast? | throw <| IO.userError "examples: no new entry"
+  let some msg := beefyMessage post.history | throw <| IO.userError "examples: no Beefy material"
+  -- The material is assembled from the right root: the posterior belt's super-peak.
+  unless msg == Xbeefy ++ MMR.superPeak post.belt && msg.drop Xbeefy.length == entry.accRoot do
+    throw <| IO.userError "examples: the Beefy material is not X_B followed by the new super-peak"
+  return {
+    name := "beefy-message", title := "The material a validator signs for Beefy",
+    source := jamSource s!"stf/history/tiny/{file}", params := tinyParams params ++ s!", $\\mathsf\{H}$ = {params.recentHistoryLen}",
+    summary := s!"After the block at slot {input.slot} is imported, the last entry of $\\beta_H$ is the block's own, and \
+      its field $b$ is the super-peak of the Accumulation Output Log. A validator signs the context string \
+      $\\mathsf\{X}_B$ followed by that super-peak.",
+    inputs := [
+      { label := "Slot $\\mathbf{H}_T$", value := toString input.slot },
+      { label := "Header hash $\\mathcal{H}(\\mathbf{H})$", value := abbr input.headerHash },
+      { label := "Accumulation root $\\mathcal{M}_B(\\mathbf{s}, \\mathcal{H}_K)$", value := abbr input.accRoot }],
+    columns := ["", "Value"],
+    rows := [
+      { label := "Belt $\\beta'_B$", cells := [showMMR post.belt] },
+      { label := "$\\text{last}(\\beta_H)_b$", cells := [abbr entry.accRoot ++ " (= $\\mathcal{M}_R(\\beta'_B)$)"] },
+      { label := "$\\mathsf{X}_B$", cells := [s!"`{String.fromUTF8! ⟨Xbeefy.toArray⟩}` ({Xbeefy.length} octets)"] },
+      { label := "Signed material $\\mathsf{X}_B \\frown \\text{last}(\\beta_H)_b$",
+        cells := [s!"{msg.length} octets: `0x{hexd (msg.take Xbeefy.length)}` ⌢ {abbr entry.accRoot}"] }],
+    notes := ["The model does not compute the BLS signature itself; its crypto parameter has no BLS operations."],
+    model := ["JAM.beefyMessage", "JAM.Xbeefy", "JAM.recentHistory", "JAM.MMR.superPeak"],
+    equations := ["18.1", "18.2", "7.8"],
+    check := stfCheck "historytest" ++ " The generator also checks that the material is $\\mathsf{X}_B$ followed by \
+      $\\mathcal{M}_R(\\beta'_B)$." }
 
 /-! ## §8 Authorization -/
 
@@ -511,7 +557,7 @@ def coreStatsExample : IO Example := do
 
 /-- The examples of this module, in the order of the book's chapters. -/
 def stf : List (IO Example) :=
-  [historyExample, authExample, disputesExample, assurancesExample, reportsExample, preimagesExample,
+  [historyExample, beefyExample, authExample, disputesExample, assurancesExample, reportsExample, preimagesExample,
    statsExample, coreStatsExample]
 
 end JAM.Tests.Examples

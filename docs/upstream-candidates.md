@@ -123,7 +123,7 @@ These cases have no test vector, so the readings above are untested:
 | 3 | A program that maps a page below 2^16. |
 | 31 | A tickets extrinsic whose tickets are valid but not all kept in γ_A' (**n** ⊄ γ_A'). |
 | 24 | Core statistics π_C, and the refinement and accumulation parts of π_S, in the statistics and preimages suites. They are covered by the reports and accumulate suites. |
-| 29 | Ed25519 verification is a parameter of the model, so the disputes, assurances and reports vectors' signatures are not verified; the runner rejects all of them exactly when a vector expects `bad_signature`. |
+| 29 | Ed25519 verification is a parameter of the per-component transitions the vector runners call (the closed model `JAM.importBlock` fixes it), so the disputes, assurances and reports vectors' signatures are not verified; the runner rejects all of them exactly when a vector expects `bad_signature`. |
 | 32 | The lookup-anchor conditions of §11.4.1 (x_t ≥ H_T − 𝖫, and h, h' in the ancestor set A): the reports vectors carry no ancestor set. (Master after v0.8.0 adds `lookup_anchor_not_recent`; on its tiny vector see the table above.) |
 | v0.8.1-A54 | A disputes extrinsic with more than 𝖭_V verdicts or more than 𝖭_O culprits or faults. |
 

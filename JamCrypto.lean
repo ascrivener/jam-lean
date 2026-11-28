@@ -13,7 +13,7 @@ import JamCrypto.DevKeys
 import JamCrypto.Fast
 
 /-!
-# JamCrypto: the crypto parameter of the model, in plain Lean
+# JamCrypto: the model's cryptography, in plain Lean
 
 The JAM model's parametric core (`JAM.importBlockWith`) takes its cryptography as a parameter,
 `JAM.Crypto`; this library implements it with core and Std only. Of the model's modules only

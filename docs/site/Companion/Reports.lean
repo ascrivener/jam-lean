@@ -324,7 +324,8 @@ against test vectors:
 The assurances vector listed as an expected deviation is
 `assurance_with_bad_attestation_parent`.
 
-Ed25519 verification is a parameter of the model; in those runs it is
+Ed25519 verification is a parameter of the transition functions (the closed model
+{api}`JAM.importBlock` fixes it to the real Ed25519); in those runs it is
 replaced by an oracle that rejects every signature exactly when a vector expects a bad signature,
 so the vectors check where the model looks for one, not the signatures themselves.
 

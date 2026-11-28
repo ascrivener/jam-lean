@@ -231,7 +231,7 @@ tag := "disputes-transition"
 
 No theorems about the disputes transition itself are proved yet. It is run against the GP v0.8.0
 disputes test vectors. Ed25519 verification is a parameter of the transition functions (the closed model
-{api}`JAM.importBlock` fixes it to the real Ed25519); in those runs it is
+`JAM.importBlock` fixes it to the real Ed25519); in those runs it is
 replaced by an oracle that rejects every signature exactly when a vector expects a bad signature,
 so the vectors check where the model looks for one, not the signatures themselves.
 

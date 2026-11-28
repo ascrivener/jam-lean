@@ -48,6 +48,8 @@ namespace ValidatorKey
 def bs (k : ValidatorKey) : List UInt8 := k.take 32
 /-- $k_e = k_{32 \cdots +32}$, the Ed25519 key. -/
 def ed (k : ValidatorKey) : List UInt8 := (k.drop 32).take 32
+/-- $k_l = k_{64 \cdots +144}$, the BLS key (GP eq. 6.12). -/
+def bls (k : ValidatorKey) : List UInt8 := (k.drop 64).take 144
 /-- The null key $\nullvalkey$ of $\Phi$ (GP v0.8.1 eq. `nullvalkey`): zero except for
     its Ed25519 component $[2, 0, \dots]$. -/
 def null : ValidatorKey := nullValidatorKey

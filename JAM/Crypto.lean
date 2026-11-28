@@ -13,7 +13,9 @@ proofs $\bsringproofbase{}_r^{m}\langle c \rangle$ (tickets), their output
 $\mathcal{Y}$, and the ring root $\mathcal{O}$.
 
 The Bandersnatch fields default to rejecting every signature and proof and to empty outputs, so a
-caller that needs only Ed25519 can write `{ edVerify := … }`. The defaults are placeholders, not
+caller that needs only Ed25519 can write `{ edVerify := … }`. BLS verification (`blsVerify`, GP
+§3.8.2) is used by no transition: only the Beefy commitment of §18 (`JAM.beefyCommitmentValid`)
+reads it, and it too defaults to rejecting. The defaults are placeholders, not
 the primitives: a transition that uses a field must be given it.
 -/
 
@@ -42,6 +44,12 @@ structure Crypto where
     fun _ _ _ _ => false
   /-- $\mathcal{Y}(p)$ (GP Appendix G): the 32-octet VRF output of a Ring VRF proof. -/
   bsRingOut : (proof : List UInt8) → List UInt8 := fun _ => []
+  /-- $s \in \blssignature{k}{m}$ (GP v0.8.1 §3.8.2): $s$ is a valid BLS signature on the message
+      $m$ under the public key $k \in \blskey$, the 144-octet BLS component of a validator key
+      (GP eq. 6.12). Used only by the Beefy commitment of §18 (eq. 18.1), which is outside the state
+      transition. -/
+  blsVerify : (key : List UInt8) → (msg : List UInt8) → (sig : List UInt8) → Bool :=
+    fun _ _ _ => false
 
 /-- The octets of a context string such as `$jam_valid` (GP §3.8.2, Appendix I.4.5). The leading
     `$` is the GP's notation for a member of the set of ASCII strings (GP §3, `notation.tex`), not

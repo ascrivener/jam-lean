@@ -26,7 +26,8 @@ def withSignatures (base : JAM.Crypto) (rules : JamCrypto.Ed25519.Rules := JamCr
     { base with
       edVerify := Fast.Ed25519.verifyWith rules
       bsVerify := fun key ctx msg sig => Fast.Bandersnatch.Thin.verify key ctx msg sig rd
-      bsOut := Fast.Bandersnatch.Thin.vrfOutput }
+      bsOut := Fast.Bandersnatch.Thin.vrfOutput
+      blsVerify := fun _ _ _ => false }
 
 /-- The fast fields are the reference ones. -/
 theorem withSignatures_eq (base : JAM.Crypto) (rules : JamCrypto.Ed25519.Rules) (gp : GpVersion)

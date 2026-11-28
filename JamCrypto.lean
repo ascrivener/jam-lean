@@ -5,6 +5,7 @@ import JamCrypto.Bandersnatch
 import JamCrypto.Reading
 import JamCrypto.Crypto
 import JamCrypto.Ring
+import JamCrypto.Bls12381G2
 import JamCrypto.Ed25519Sign
 import JamCrypto.BandersnatchSign
 import JamCrypto.ThinVrf
@@ -24,6 +25,8 @@ The JAM model's parametric core (`JAM.importBlockWith`) takes its cryptography a
 * the Bandersnatch IETF, Thin and Pedersen VRFs (`JamCrypto.Bandersnatch`, `JamCrypto.ThinVrf`,
   `JamCrypto.PedersenVrf`) and the ring root and ring VRF (`JamCrypto.Ring`), the latter over
   BLS12-381;
+* the BLS12-381 group G2 (`JamCrypto.G2`): group law, scalar multiplication, subgroup check and
+  compressed encoding, for the BLS signatures of the Beefy commitment (GP v0.8.1 §18);
 * the `JAM.Crypto` instance built from them (`JamCrypto.Crypto`), and development keys
   (`JamCrypto.DevKeys`);
 * faster implementations proved equal to the reference ones (`JamCrypto.Fast`).

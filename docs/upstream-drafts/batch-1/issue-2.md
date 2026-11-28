@@ -32,4 +32,6 @@ TITLE: export (Ω_E) with φ₈ = 0 appends an empty "segment", contradicting e 
 
 **Suggested fix.** Pad to exactly one segment in Ω_E: replace `\zeropad{\Csegmentsize}{\mem\subrange{p}{z}}` with `\mem\subrange{p}{z} \concat \sq{0, 0, \dots}\interval{0}{\Csegmentsize - z}`. (Changing 𝒫 itself to map [] to n zeros would also affect its erasure-coding uses, whose empty case open PR #590 is reworking.)
 
+See also #583, which covers a different case: a package with no exports at all.
+
 Found while building an executable Lean model (jam-lean).

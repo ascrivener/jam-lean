@@ -2,7 +2,7 @@ TITLE: export (Ω_E) with φ₈ = 0 appends an empty "segment", contradicting e 
 
 **Where (v0.8.1):** Appendix B.5.2 (refine host functions), `export` (Ω_E, index 8); §14.3, eq. (14.20) `eq:zeropadding`; §14.2, eq. (14.1) `eq:segment`.
 
-`text/pvm_invocations.tex:468–478` (Ω_E):
+`text/pvm_invocations.tex:469–478` (Ω_E):
 
 ```tex
     \using p &= \registers_7 \\
@@ -30,7 +30,7 @@ TITLE: export (Ω_E) with φ₈ = 0 appends an empty "segment", contradicting e 
 
 **Example.** A refine program calls `export` with φ₈ = 0 and any φ₇ (the range [p..+0] is empty, so the readability condition holds trivially). Read literally, the result is **e**' = **e** ⌢ [[]], an empty export.
 
-**Suggested fix.** Pad to exactly one segment in Ω_E: replace `\zeropad{\Csegmentsize}{\mem\subrange{p}{z}}` with `\mem\subrange{p}{z} \concat \sq{0, 0, \dots}\interval{0}{\Csegmentsize - z}`. (Changing 𝒫 itself to map [] to n zeros would also affect its erasure-coding uses, whose empty case open PR #590 is reworking.)
+**Suggested fix.** Pad to exactly one segment in Ω_E: replace `\zeropad{\Csegmentsize}{\mem\subrange{p}{z}}` with `\mem\subrange{p}{z} \concat \sq{0, 0, \dots}\interval{0}{\Csegmentsize - z}`. (Changing 𝒫 itself to map [] to n zeros would also affect its erasure-coding uses; open PR #590 instead disallows erasure-coding empty input.)
 
 See also #583, which covers a different case: a package with no exports at all.
 

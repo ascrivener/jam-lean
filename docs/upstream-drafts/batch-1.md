@@ -1,6 +1,8 @@
 # Upstream drafts, batch 1 (Gray Paper v0.8.1)
 
-**Status: DRAFT. Nothing here has been filed.** Adam reviews before anything goes to
+**Superseded by the paste-ready files in `batch-1/` (issue-1.md … issue-5-slips.md), which carry the reviewed text. Issues 1 and 2 were filed as gavofyork/graypaper#599 and #600.** This file is the original working draft, kept for the verification notes and the dropped list.
+
+**Original status: DRAFT.** Adam reviews before anything goes to
 gavofyork/graypaper. These drafts stay off `main` until he decides.
 
 Source: `docs/upstream-candidates.md` at `a1b84ad`. Every quote below was checked against the paper's

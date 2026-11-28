@@ -4,9 +4,9 @@ Five small slips, collected in one issue. In each case the fix follows from the 
 
 ### 1. Ψ_M's R binds six components, but Ψ_H returns seven
 
-**Where:** Appendix A.8, eq. (A.38) (Ψ_H) and eq. (A.48) (Ψ_M).
+**Where:** Appendix A.8, eqs. (A.38)–(A.39) (Ψ_H*, whose codomain Ψ_H inherits) and eq. (A.48) (Ψ_M).
 
-`text/pvm.tex:764` (Ψ_H's codomain) and `:867–872` (R):
+`text/pvm.tex:764` (Ψ_H*'s codomain) and `:867–872` (R):
 
 ```tex
     \tuple{\set{\panic, \oog, \halt} \cup \set{\fault} \times \pvmreg, \pvmreg, \gas, \bool, \regs, \ram, X}\\
@@ -69,11 +69,11 @@ Five small slips, collected in one issue. In each case the fix follows from the 
       \tup{\continue, \mathtt{FULL}, …} &\otherwhen \imX_\im¬id = \mathbf{p}_\pr¬registrar \wedge \local¬desiredid < \Cminpublicindex \wedge \local¬desiredid \in \keys{\mathbf{d}} \\
 ```
 
-Example: the registrar, whose id s is below 𝖲, calls `new` with φ₇ = 2^64 − 1 (so it funds the new service itself) and desired id φ₈ = s. Then i' = s, so d' sets d'[s] = **a** and also changes d'[s]'s balance; the two assignments conflict. The CASH test, which comes before FULL, reads d'[s]. The intended answer is presumably FULL (s ∈ 𝒦(d)), but CASH may fire first, depending on which assignment wins.
+Example: the registrar, whose id s is below 𝖲, calls `new` with φ₇ = 2^64 − 1 (so s is the caller itself), x ∈ {0, 2} (it funds the new service from its own balance) and desired id φ₈ = s. Then i' = s, so d' contains both `\mathbf{d}'\subb{i'} = \mathbf{a}` and `\mathbf{d}'\subb{s}_\sa¬balance = \mathbf{d}\subb{s}_\sa¬balance - \mathbf{a}_\sa¬minbalance`, two assignments to d'[s]. The `except` notation is not formally defined, so this is either a conflict or a field override. Under the override reading, d'[s] is **a** with its balance replaced by d[s]_b − a_t, and the CASH test (which comes before FULL) runs on that mixed record. It can then return CASH (e.g. when d[s]_b < a_t, or because the check uses **a**'s own a_t and gratis settings) where FULL is evidently intended, since s ∈ 𝒦(d).
 
-**Fix:** test CASH on d[s] (e.g. d[s]_b − a_t < 0 …), or move the FULL case above CASH.
+**Fix:** evaluate CASH on d[s] with the post-funding arithmetic, i.e. test d[s]_b − a_t < 0, …, written out from d[s] rather than read from d'[s]. This changes nothing when i' ≠ s, because then d'[s] is exactly d[s] with that arithmetic applied. Moving the FULL case above CASH would also fix this example, but it changes the outcome in other cases with i' ≠ s too: a registrar call whose desired id is taken and which also lacks funds would answer FULL instead of CASH.
 
-### 4. β_H^† indexes the last entry of a possibly empty β_H
+### 4. β_H^† indexes the last entry of a possibly empty β_H (low priority)
 
 **Where:** §7, eq. (7.5).
 

@@ -95,6 +95,3 @@ The model does not define the BLS signature $`\blssigndata{k}{m}` of eq. {eq}`18
 $`\accoutcommitment{v}` itself: its crypto parameter has no BLS operations. Nor does it model producing,
 publishing, distributing or aggregating these signatures. Like the other parts of the paper that
 describe node behaviour, this is outside the state transition, which is what the model covers.
-
-This is a settled choice of scope, not pending work: the model stops at the signed material above,
-and the BLS signature stays unmodelled.

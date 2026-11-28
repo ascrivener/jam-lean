@@ -29,8 +29,11 @@ The spec readings `JAM.crypto` fixes:
   the fuzzer's blocks follow it. It is not JamCrypto's default reading (`Reading.prose`, which no
   published vector follows).
 
-Every field of `crypto srs` is computed by JamCrypto: `JamCrypto.withSignatures` (v0.8.1) sets
-`edVerify`, `bsVerify` and `bsOut`, and `JamCrypto.Ring.crypto` (v0.8.1) sets `bsRingRoot`,
+Every field of `crypto srs` is computed by JamCrypto, with one temporary exception: BLS
+verification, `blsVerify`, which no transition reads (only the Beefy commitment of §18,
+`JAM.beefyCommitmentValid`), is a placeholder that rejects every signature until JamCrypto
+implements BLS (see `docs/jamcrypto.md`). `JamCrypto.withSignatures` (v0.8.1) sets
+`edVerify`, `bsVerify`, `bsOut` and that placeholder `blsVerify`, and `JamCrypto.Ring.crypto` (v0.8.1) sets `bsRingRoot`,
 `bsRingVerify` and `bsRingOut`. The base record `cryptoBase` only fills the structure; none of its
 fields survives (`crypto_eq_compose` shows the result does not depend on the base).
 -/

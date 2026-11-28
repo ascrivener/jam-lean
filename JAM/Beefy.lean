@@ -1,5 +1,6 @@
 import JAM.History
 import JAM.Crypto
+import JAM.Safrole
 
 /-!
 # Beefy distribution (GP v0.8.1 §18, `sec:beefy`)
@@ -10,9 +11,10 @@ $\mathsf{X}_B$ followed by the latest accumulation-output super-peak of the rece
 
 $$\mathbf{F}_v \equiv \overset{\mathrm{BLS}}{\mathcal{S}}_{\kappa'_v{}_{\mathrm{bls}}}\big(\mathsf{X}_B \frown \mathrm{last}(\beta_H)_b\big), \qquad \mathsf{X}_B = \mathtt{\$jam\_beefy}$$
 
-This module defines the context string (eq. 18.2) and the signed material. The signature itself is
-not modelled: the crypto parameter `JAM.Crypto` has no BLS operations, and producing and
-distributing these signatures is node behaviour outside the state transition.
+This module defines the context string (eq. 18.2), the signed material, and the commitment's
+validity against the crypto parameter's BLS verification `JAM.Crypto.blsVerify`
+(`JAM.beefyCommitmentValid`). Producing, distributing and aggregating these signatures is node
+behaviour outside the state transition, and no transition reads them.
 -/
 
 namespace JAM
@@ -50,5 +52,18 @@ theorem beefyMessage_recentHistoryOf (params : Params) (hH : 0 < params.recentHi
   split
   · omega
   · rfl
+
+/-- $s = \mathbf{F}_v$ (GP v0.8.1 eq. 18.1): $s$ is a valid Beefy commitment of validator $v$, that
+    is a BLS signature, under the BLS component $(\kappa'_v)_l$ of its key (GP eq. 6.12), on
+    $\mathsf{X}_B \frown \mathrm{last}(\beta_H)_b$ (`JAM.beefyMessage`). The paper defines
+    $\mathbf{F}_v$ as the signature $\overset{\mathrm{BLS}}{\mathcal{S}}_k(m)$ a validator makes; the model, which has no
+    secret keys, states it as membership in $\blssignature{k}{m}$ (GP §3.8.2), decided by the crypto
+    parameter's `blsVerify`. False when $v$ is not an index of $\kappa'$ or $\beta_H$ is empty.
+    For which $\beta_H$ to pass, see `JAM.beefyMessage` (note v0.8.1-A72). -/
+def beefyCommitmentValid (c : Crypto) (kappa' : List ValidatorKey) (v : Nat)
+    (history : List RecentBlock) (sig : List UInt8) : Bool :=
+  match kappa'[v]?, beefyMessage history with
+  | some k, some m => c.blsVerify k.bls m sig
+  | _, _ => false
 
 end JAM

@@ -215,14 +215,15 @@ def crypto (srs : Srs) (validators : Nat) (c : JAM.Crypto) (gp : GpVersion := .v
     (fun (_ : Unit) =>
       { edVerify := c.edVerify, bsVerify := c.bsVerify, bsOut := c.bsOut,
         bsRingRoot := fun (keys : List (List UInt8)) => root srs validators keys,
-        bsRingVerify := verify srs validators, bsRingOut := JamCrypto.Ring.output })
+        bsRingVerify := verify srs validators, bsRingOut := JamCrypto.Ring.output,
+        blsVerify := c.blsVerify })
     fun (_ : Unit) =>
     { edVerify := c.edVerify, bsVerify := c.bsVerify, bsOut := c.bsOut,
       bsRingRoot := fun (keys : List (List UInt8)) =>
         root srs (JamCrypto.Ring.keysetSize dom081) keys (JamCrypto.Ring.Consts.v081 rd),
       bsRingVerify := fun (root ctx msg proof : List UInt8) =>
         verify081 srs (JamCrypto.Ring.keysetSize dom081) root ctx msg proof rd,
-      bsRingOut := JamCrypto.Ring.output081 }
+      bsRingOut := JamCrypto.Ring.output081, blsVerify := c.blsVerify }
 
 
 theorem commitColumn_eq : @commitColumn = @JamCrypto.Ring.commitColumn := rfl

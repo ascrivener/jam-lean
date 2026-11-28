@@ -146,7 +146,7 @@ it is green and merging is possible; message @parent on merge. Nothing else to c
 `KeyFmt` / `LogFmt` (Adam, option (a), R11), `TrPost`'s new `Glob` conjunct, `AccAbort`'s trap list and
 the 59710 exclusion, the PR-body line from CLAUDE.md. Merge on green; message @parent.
 
-Toolchain: `scripts/fetch-lake.sh --force`, then `export PATH=/root/.lean/lean-4.36.0-rc1-linux/bin:$PATH`.
+Toolchain: `scripts/fetch-lake.sh --force`, then `export PATH=/root/.lean/lean-4.36.0-linux/bin:$PATH`.
 Run long `lake build`s with `run_in_background` (a foreground call is cut at 10 min). The disassembler:
 `python3 -I scripts/allocfail/dis.py services/bootstrap/jam-bootstrap-service.jam > dis.txt`.
 

@@ -19,9 +19,9 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
 - **v0.8.0 vectors until v0.8.1 vectors exist.** An expected output of a v0.8.0 vector may change only where a
   v0.8.1 paper change dictates it. List each such edit in the PR body with the GP PR and the
   equation. Prefer the vectors' own updates (davxy/jam-test-vectors master) where they cover it.
-- **Toolchain.** Lean v4.36.0-rc1, with core and Std only. If installing elan is blocked, download
+- **Toolchain.** Lean v4.36.0 (Adam, 2026-11-28; was v4.36.0-rc1), with core and Std only. If installing elan is blocked, download
   the official release.
-- **Mathlib, proofs only** (Adam, 2026-11-26). Mathlib (tag `v4.36.0-rc1`, matching the toolchain) may
+- **Mathlib, proofs only** (Adam, 2026-11-26). Mathlib (tag `v4.36.0`, matching the toolchain) may
   be used only in a separate proofs-only library (e.g. `JamCryptoProofs`) that no executable and no
   model or JamCrypto module imports. Its purposes: proving fast implementations equal to the
   reference ones (e.g. curve group laws for faster scalar multiplication), and theorems about the

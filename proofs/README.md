@@ -1,6 +1,6 @@
 # Mathlib proofs about the model
 
-A separate Lake package (Adam, 2026-11-26, jam-lean#272): Mathlib (tag `v4.36.0-rc1`, matching the
+A separate Lake package (Adam, 2026-11-26, jam-lean#272): Mathlib (tag `v4.36.0`, matching the
 toolchain) is allowed only here. Nothing outside `proofs/` imports these modules, so the model, its
 executables and tests never resolve or fetch Mathlib. The package requires the root package by
 path (`require «jam-lean» from ".."`) and does not change the model's definitions.

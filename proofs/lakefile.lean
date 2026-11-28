@@ -12,7 +12,7 @@ package «jam-proofs» where
 
 require «jam-lean» from ".."
 
-require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0-rc1"
+require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"
 
 /-- Erasure coding (GP v0.8.1 Appendix H): recovery inverts encoding. -/
 @[default_target]

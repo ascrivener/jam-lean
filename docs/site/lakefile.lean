@@ -22,11 +22,11 @@ package «jam-docs»
 
 require «jam-lean» from "../.."
 
-/-- doc-gen4 at the tag matching the toolchain (leanprover/lean4:v4.36.0-rc1). -/
-require «doc-gen4» from git "https://github.com/leanprover/doc-gen4" @ "v4.36.0-rc1"
+/-- doc-gen4 at the tag matching the toolchain (leanprover/lean4:v4.36.0). -/
+require «doc-gen4» from git "https://github.com/leanprover/doc-gen4" @ "v4.36.0"
 
 /-- Verso at the tag matching the toolchain. -/
-require verso from git "https://github.com/leanprover/verso" @ "v4.36.0-rc1-patch1"
+require verso from git "https://github.com/leanprover/verso" @ "v4.36.0"
 
 /-- *A companion to the Gray Paper*: the chapters, in the order of GP v0.8.1's sections. -/
 lean_lib Companion where

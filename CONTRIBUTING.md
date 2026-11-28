@@ -19,7 +19,7 @@ you contributing; the disclosure keeps the record clear.
 - **Disclose readings.** Where the paper is ambiguous, or the code departs from its literal text,
   add a row to `docs/upstream-candidates.md` and a "Readings chosen" bullet in the chapter.
   Disagreements between the paper and the test vectors go there too.
-- **Toolchain.** Lean `v4.36.0-rc1`, core and Std only. Mathlib is allowed only in the proofs-only
+- **Toolchain.** Lean `v4.36.0`, core and Std only. Mathlib is allowed only in the proofs-only
   library `proofs/`, which nothing else imports.
 - **Forbidden:** `sorry`, `partial def`, `implemented_by`, `native_decide` and `bv_decide`. Axioms
   may be only `propext`, `Classical.choice` and `Quot.sound` (`scripts/CheckAxioms.lean`).

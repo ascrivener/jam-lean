@@ -32,7 +32,7 @@ def Xbeefy : List UInt8 := contextString "$jam_beefy"
     Which $\beta_H$: eq. 18.1 writes $\beta_H$ unprimed beside the posterior keys $\kappa'$, and the
     paper's prose asks for the hash of *the block's* most recent Beefy MMR. We read $\beta_H$ as the
     recent history of the state after importing the finalized block, so that its last entry is the
-    block's own (see `JAM.beefyMessage_recentHistoryOf`). The function takes $\beta_H$ as an argument
+    block's own (see `JAM.beefyMessage_recentHistoryOf`; note v0.8.1-A72). The function takes $\beta_H$ as an argument
     and does not fix this choice. -/
 def beefyMessage (history : List RecentBlock) : Option (List UInt8) :=
   history.getLast?.map fun b => Xbeefy ++ b.accRoot

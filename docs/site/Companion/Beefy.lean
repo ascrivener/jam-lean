@@ -60,7 +60,7 @@ where $`\text{last}` is undefined:
 
 {leanSource JAM.beefyMessage}
 
-*Which $`\recenthistory`.* Eq. {eq}`18.1` writes $`\recenthistory` without a prime, beside the posterior
+*Which $`\recenthistory` (note v0.8.1-A72).* Eq. {eq}`18.1` writes $`\recenthistory` without a prime, beside the posterior
 keys $`\activeset'`, while the prose asks for the hash of *the block's* most recent Beefy MMR. The model reads
 $`\recenthistory` as the recent history after importing the finalized block, so that its last entry is the
 block's own. On that history the material is $`\Xbeefy` followed by the super-peak of the posterior

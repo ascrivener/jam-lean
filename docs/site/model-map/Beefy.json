@@ -1,8 +1,7 @@
 {
   "equations": {
-    "18.1": { "kind": "notModelled",
-              "reason": "the signed commitment is node behaviour outside the state transition, and the crypto parameter has no BLS operations; the signed super-peak itself is computed by `JAM.recentHistoryOf` (eq. 7.8)" },
-    "18.2": { "kind": "notModelled",
-              "reason": "the context string is used only by the commitment of eq. 18.1, which is not modelled" }
+    "18.1": { "kind": "def", "name": "JAM.beefyMessage",
+              "note": "the signed material 𝖷_B ⌢ last(β_H)_b only: the BLS signature is not modelled (the crypto parameter has no BLS operations). β_H is read as the recent history after importing the finalized block, whose last entry is the block's own (`JAM.beefyMessage_recentHistoryOf`; note v0.8.1-A72)" },
+    "18.2": { "kind": "def", "name": "JAM.Xbeefy" }
   }
 }

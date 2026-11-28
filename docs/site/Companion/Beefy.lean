@@ -2,6 +2,7 @@ import VersoManual
 import Companion.Source
 import Companion.Paper
 import JAM.History
+import JAM.Beefy
 import JAM.Safrole
 import JAM.Theorems.Safrole
 
@@ -26,8 +27,8 @@ mountain range, kept in the recent history ({ref "history"}[§7]), of the output
 in accumulation ({ref "accumulation"}[§12]). BLS signatures can be aggregated, so many validators'
 signatures can be combined into one concise proof of finality for a third-party system. The paper
 fixes only what is signed, and defers the signature and aggregation scheme to an external
-specification. The model has no BLS operations, so this chapter is a short map to the parts it does
-implement.
+specification. The model defines what is signed, but has no BLS operations, so it does not make or
+check the signature itself.
 
 §18 of GP v0.8.1 asks each validator, for every finalized block it imports, to make a BLS signature
 on the BLS12-381 curve affirming the Keccak hash of the block's most recent Beefy MMR, and to publish
@@ -42,6 +43,32 @@ specification. The signed commitment of validator $`v` is
 It signs, under the BLS component of the validator's key in the posterior active set $`\activeset'`, the
 context string followed by the field $`\rh¬accoutlogsuperpeak` of the latest recent-history entry: the super-peak of the
 Accumulation Output Log.
+
+# The signed material
+%%%
+tag := "beefy-message"
+%%%
+
+The context string is {api}`JAM.Xbeefy`, the 9 octets of `jam_beefy` (the leading `$` is the
+paper's mark for a string, not an octet; see {api}`JAM.contextString`):
+
+{leanSource JAM.Xbeefy}
+
+The material signed in eq. {eq}`18.1` is that string followed by the field $`b` of the last
+recent-history entry. {api}`JAM.beefyMessage` takes $`\recenthistory` and returns `none` when it is empty,
+where $`\text{last}` is undefined:
+
+{leanSource JAM.beefyMessage}
+
+*Which $`\recenthistory` (note v0.8.1-A72).* Eq. {eq}`18.1` writes $`\recenthistory` without a prime, beside the posterior
+keys $`\activeset'`, while the prose asks for the hash of *the block's* most recent Beefy MMR. The model reads
+$`\recenthistory` as the recent history after importing the finalized block, so that its last entry is the
+block's own. On that history the material is $`\Xbeefy` followed by the super-peak of the posterior
+Accumulation Output Log, $`\mathcal{M}_R(\recent'_B)` (eqs. {eq}`7.7`, {eq}`7.8`), whenever $`\Crecenthistorylen > 0`:
+
+{leanSource JAM.beefyMessage_recentHistoryOf}
+
+{example "beefy-message"}
 
 # Where the model implements it
 %%%
@@ -64,7 +91,7 @@ tag := "beefy-map"
 tag := "beefy-not-modelled"
 %%%
 
-The model does not define the signed commitment $`\accoutcommitment{v}` of eq. {eq}`18.1`, the context string
-$`\Xbeefy` of eq. {eq}`18.2`, or BLS signatures: its crypto parameter has no BLS operations. Nor does it model
-producing, publishing, distributing or aggregating these signatures. Like the other parts of the paper
-that describe node behaviour, this is outside the state transition, which is what the model covers.
+The model does not define the BLS signature $`\blssigndata{k}{m}` of eq. {eq}`18.1`, so not the commitment
+$`\accoutcommitment{v}` itself: its crypto parameter has no BLS operations. Nor does it model producing,
+publishing, distributing or aggregating these signatures. Like the other parts of the paper that
+describe node behaviour, this is outside the state transition, which is what the model covers.

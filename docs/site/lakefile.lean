@@ -71,7 +71,7 @@ target modelHighlights : Unit := do
     `JAM.Theorems.BestChain,
     `PVM.Basic, `PVM.Blob, `JAM.Codec, `JAM.Decode, `JAM.Block,
     `JAM.Trie, `JAM.State, `JAM.Account, `PVM.Logic.Steps, `PVM.Logic.Words,
-    `JAM.Merkle, `JAM.History, `JAM.Erasure, `JAM.Crypto,
+    `JAM.Merkle, `JAM.History, `JAM.Beefy, `JAM.Erasure, `JAM.Crypto,
     `JamCrypto.Crypto, `JamCrypto.Ring, `JamCrypto.ThinVrf, `JamCrypto.Reading, `JamCrypto.Fast.Ring,
     `JAM.Model,
     `PVM.Instr, `PVM.Exec, `PVM.Invocation, `JAM.Host.General, `JAM.Accumulate,

@@ -19,6 +19,7 @@ import JAM.Segments
 import JAM.Accumulate
 import JAM.Accumulation
 import JAM.History
+import JAM.Beefy
 import JAM.Authorization
 import JAM.Statistics
 import JAM.Preimages
@@ -68,6 +69,7 @@ Built on `PVM` (Appendix A).
 * `JAM.Shuffle` — the Fisher–Yates shuffle $\mathcal{F}$ and $\mathcal{Q}_l$ (Appendix F)
 * `JAM.Erasure` — Reed–Solomon erasure coding $\mathcal{E}_C$ and recovery $\mathcal{R}$ over $\mathrm{GF}(2^{16})$ (Appendix H)
 * `JAM.History` — recent history $\beta$ and the accumulation-output belt (§7, Appendix E MMB)
+* `JAM.Beefy` — the Beefy context string $\mathsf{X}_B$ and the material each validator signs (§18)
 * `JAM.Segments` — constant-depth Merkle trees $\mathcal{M}$, $\mathcal{J}_x$, $\mathcal{L}_x$ and the paged proofs $P$, with their verifiers (Appendix E, §14)
 * `JAM.Authorization` — the authorizer pool $\alpha$ (§8)
 * `JAM.Statistics` — validator, core and service activity statistics (§13)

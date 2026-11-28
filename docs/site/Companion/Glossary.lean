@@ -5,6 +5,7 @@ import Companion.Reader
 import JAM.State
 import JAM.Block
 import JAM.BlockImport
+import JAM.Model
 import JAM.Safrole
 import JAM.Disputes
 import JAM.History

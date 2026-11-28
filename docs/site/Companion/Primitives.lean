@@ -5,6 +5,7 @@ import Companion.Docstring
 import JAM.Blake2b
 import JAM.Keccak
 import JAM.Sha512
+import JAM.Sha256
 import JAM.Fast.Keccak
 import JAM.Constants
 import JAM.Params
@@ -115,7 +116,7 @@ SHA3-256 against Python's `hashlib.sha3_256` at the 136-octet rate boundaries, a
 against its published values for the empty string and `"abc"`
 ([`Tests/KeccakTest.lean`](https://github.com/ascrivener/jam-lean/blob/main/Tests/KeccakTest.lean)).
 
-## SHA-512, used below the paper
+## SHA-512 and SHA-256, used below the paper
 
 SHA-512 is not one of the paper's functions. The paper defers its signature schemes to their
 specifications (§3.8.2 and {ref "bandersnatch"}[Appendix G]), and two of those use SHA-512: Ed25519 (RFC 8032) and the
@@ -128,6 +129,12 @@ signature verification behind a parameter (`JAM.Crypto`), so the model itself ne
 
 It is checked against the FIPS 180-2 examples and Python's `hashlib.sha512`
 ([`Tests/Sha512Test.lean`](https://github.com/ascrivener/jam-lean/blob/main/Tests/Sha512Test.lean)).
+
+SHA-256 ({api}`JAM.Sha256.hash`, FIPS 180-4) is there for the same reason: the paper's BLS signatures
+(§3.8.2, used only by the Beefy commitment of {ref "beefy"}[§18]) hash messages to the curve with RFC 9380,
+whose standard BLS12-381 suites expand the message with SHA-256. It is checked against the FIPS 180-2
+examples, including one million "a", and Python's `hashlib.sha256`
+([`Tests/Sha256Test.lean`](https://github.com/ascrivener/jam-lean/blob/main/Tests/Sha256Test.lean)).
 
 # Constants (Appendix I.4.4)
 %%%

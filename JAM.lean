@@ -5,6 +5,7 @@ import JAM.Account
 import JAM.Blake2b
 import JAM.Keccak
 import JAM.Sha512
+import JAM.Sha256
 import JAM.Work
 import JAM.Decode
 import JAM.Block
@@ -57,6 +58,7 @@ Built on `PVM` (Appendix A).
 * `JAM.Constants` — generated from `definitions.tex`: protocol and host-call gas constants
 * `JAM.Account` — service accounts, footprint and threshold balance, historical lookup (§9)
 * `JAM.Blake2b` — $\mathcal{H}$, Blake2b-256 (§3.8)
+* `JAM.Sha256` — SHA-256 (FIPS 180-4), for RFC 9380 hash-to-curve in JamCrypto's BLS (§3.8.2, §18); the model never calls it
 * `JAM.Params` — chain parameters (full and tiny)
 * `JAM.Host.General` — the general host functions: gas, grow_heap, fetch, lookup, read, write, info
 * `JAM.Work`  — work packages, items, digests and reports (§11, §14)

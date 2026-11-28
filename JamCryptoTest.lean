@@ -194,6 +194,25 @@ def blsChecks (failures : IO.Ref Nat) : IO Unit := do
     ((Bls.hashPoP []).map G1.compress == some (unhex "b9a41ddf8a78c6ed8af5a6f939105d0ac86818b5eba5012642cb98918bec3a0147eb31b800a209ceb11ee5c5b973ea38")) failures
   let some s2 := Bls.sign sk1 m | check "bls sign (w3f hash)" false failures
   check "bls sign/verify round trip (w3f hash)" (Bls.verify k1 m s2) failures
+  -- Audit m3: a G1 point on the curve but outside the subgroup, and non-canonical x = q.
+  let offG1 := (List.range 50).filterMap fun x =>
+    let y2 := Fq.add (Fq.mul (Fq.sq x) x) 4
+    (G2.sqrtFq y2).map fun y => (⟨x, y, false⟩ : G1.Aff)
+  match offG1.find? (fun p => G1.onCurve p && !G1.inSubgroup p) with
+  | some p =>
+    check "bls g1 rejects an on-curve point outside the subgroup" (G1.decompress (G1.compress p)).isNone failures
+    check "bls rejects a key whose pk1 is outside the subgroup" (Bls.decodeKey (G1.compress p ++ k1.drop 48)).isNone failures
+  | none => check "bls found an off-subgroup G1 point" false failures
+  let qBE := Field.toBE 48 Fq.P
+  let flag (bs : List UInt8) : List UInt8 := match bs with | b :: t => (b ||| 0x80) :: t | [] => []
+  check "bls g1 rejects x = q (non-canonical)" (G1.decompress (flag qBE)).isNone failures
+  check "bls g2 rejects x.c1 = q (non-canonical)" (G2.decompress (flag qBE ++ Field.toBE 48 1)).isNone failures
+  check "bls g2 rejects x.c0 = q (non-canonical)" (G2.decompress (flag (Field.toBE 48 0) ++ qBE)).isNone failures
+  -- Audit m4: lexLargest's c1 = 0 branch compares c0.
+  check "g2 lexLargest with c1 = 0 compares c0"
+    (G2.lexLargest ⟨Fq.P - 1, 0⟩ && !G2.lexLargest ⟨1, 0⟩ && !G2.lexLargest ⟨0, 0⟩) failures
+  check "g2 lexLargest with c1 ≠ 0 ignores c0"
+    (G2.lexLargest ⟨1, Fq.P - 1⟩ && !G2.lexLargest ⟨Fq.P - 1, 1⟩) failures
   IO.println "bls: sign/verify and rejections checked"
 
 /-- `bls_w3f.txt`: `tag valid key msg sig` from w3f-bls 0.3.4 (see the vectors README). -/
@@ -205,7 +224,7 @@ def blsVectors (dir : String) (failures : IO.Ref Nat) : IO Unit := do
       n := n + 1
       check s!"bls w3f {tag}" (Bls.verify (unhex key) (unhex msg) (unhex sig) == (v == "1")) failures
     | _ => if line != "" then check s!"bls w3f malformed line: {line}" false failures
-  check "bls w3f: 27 vectors" (n == 27) failures
+  check "bls w3f: 28 vectors" (n == 28) failures
   IO.println s!"bls: {n} w3f-bls 0.3.4 vectors checked"
 
 def main (args : List String) : IO UInt32 := do

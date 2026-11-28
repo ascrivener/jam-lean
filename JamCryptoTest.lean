@@ -5,7 +5,8 @@ import JamCryptoTest.Fast
 # `lake exe cryptotest [DIR]`: the JamCrypto test vectors
 
 Runs every vector of `DIR/ed25519.txt`, `DIR/bandersnatch_ietf.txt`, `DIR/bandersnatch_thin.txt`,
-`DIR/bandersnatch_pedersen.txt`, `DIR/expand_message_xmd_sha512.txt` and `DIR/signing.txt` (default
+`DIR/bandersnatch_pedersen.txt`, `DIR/expand_message_xmd_sha512.txt`, `DIR/signing.txt`,
+`DIR/expand_message_xmd_sha256.txt`, `DIR/h2c_bls12381g1.txt` and `DIR/h2c_bls12381g2.txt` (default
 `JamCryptoTest/vectors`, see its README) and exits non-zero on a mismatch. Prints the time per
 verification. First it runs self-checks of the BLS12-381 group G2 (`g2Checks`), which read the
 ring VRF's SRS (`JamCryptoTest/data`).
@@ -102,10 +103,63 @@ def g2Checks (failures : IO.Ref Nat) : IO Unit := do
     (Pairing.pairing (G1.smul p.toJac a).toAff g == Pairing.pairing p (m a).toAff) failures
   IO.println "g2: group law, encodings, subgroup check and bilinearity checked"
 
+/-- RFC 9380 checks of `JamCrypto.H2C`: expand_message_xmd(SHA-256) (Appendix K.1) and the two
+    BLS12-381 hash-to-curve suites (J.9.1, J.10.1), comparing u[0], u[1], Q0, Q1 and P. -/
+def h2cChecks (dir : String) (failures : IO.Ref Nat) : IO Unit := do
+  let fp (h : String) : Nat := Field.ofBE (unhex h)
+  let mut n := 0
+  for line in (← IO.FS.lines s!"{dir}/expand_message_xmd_sha256.txt") do
+    match line.splitOn " " with
+    | [msg, len, out] =>
+      n := n + 1
+      check s!"rfc9380 K.1 expand_message_xmd(SHA-256) {msg.take 16} {len}"
+        (H2C.xmdSha256 "QUUX-V01-CS02-with-expander-SHA256-128".toUTF8.toList (unhex msg) len.toNat!
+          == some (unhex out)) failures
+    | _ => if line != "" then check s!"xmd sha256 malformed line: {line}" false failures
+  check "rfc9380 K.1: 10 vectors" (n == 10) failures
+  check "rfc9380 xmd aborts on len > 255 * 32" (H2C.xmdSha256 [] [] (255 * 32 + 1)).isNone failures
+  check "rfc9380 xmd aborts on a 256-octet DST" (H2C.xmdSha256 (List.replicate 256 0x41) [] 32).isNone failures
+  let dst1 := "QUUX-V01-CS02-with-BLS12381G1_XMD:SHA-256_SSWU_RO_".toUTF8.toList
+  n := 0
+  for line in (← IO.FS.lines s!"{dir}/h2c_bls12381g1.txt") do
+    match line.splitOn " " with
+    | [msg, u0, u1, q0x, q0y, q1x, q1y, px, py] =>
+      n := n + 1
+      let m := unhex msg
+      let tag := msg.take 16
+      check s!"rfc9380 J.9.1 {tag} u" (H2C.hashToFp dst1 m 2 == some [fp u0, fp u1]) failures
+      check s!"rfc9380 J.9.1 {tag} Q0" (H2C.mapToG1 (fp u0) == some ⟨fp q0x, fp q0y, false⟩) failures
+      check s!"rfc9380 J.9.1 {tag} Q1" (H2C.mapToG1 (fp u1) == some ⟨fp q1x, fp q1y, false⟩) failures
+      check s!"rfc9380 J.9.1 {tag} P" (H2C.hashToG1 dst1 m == some ⟨fp px, fp py, false⟩) failures
+      check s!"rfc9380 J.9.1 {tag} P in G1"
+        ((H2C.hashToG1 dst1 m).map G1.inSubgroup == some true) failures
+    | _ => if line != "" then check s!"h2c g1 malformed line: {line}" false failures
+  check "rfc9380 J.9.1: 5 vectors" (n == 5) failures
+  let dst2 := "QUUX-V01-CS02-with-BLS12381G2_XMD:SHA-256_SSWU_RO_".toUTF8.toList
+  n := 0
+  for line in (← IO.FS.lines s!"{dir}/h2c_bls12381g2.txt") do
+    match line.splitOn " " with
+    | [msg, u0a, u0b, u1a, u1b, q0xa, q0xb, q0ya, q0yb, q1xa, q1xb, q1ya, q1yb, pxa, pxb, pya, pyb] =>
+      n := n + 1
+      let m := unhex msg
+      let tag := msg.take 16
+      let f2 (a b : String) : Pairing.Fq2 := ⟨fp a, fp b⟩
+      let pt (xa xb ya yb : String) : Pairing.G2 := ⟨f2 xa xb, f2 ya yb, false⟩
+      check s!"rfc9380 J.10.1 {tag} u" (H2C.hashToFp2 dst2 m 2 == some [f2 u0a u0b, f2 u1a u1b]) failures
+      check s!"rfc9380 J.10.1 {tag} Q0" (H2C.mapToG2 (f2 u0a u0b) == some (pt q0xa q0xb q0ya q0yb)) failures
+      check s!"rfc9380 J.10.1 {tag} Q1" (H2C.mapToG2 (f2 u1a u1b) == some (pt q1xa q1xb q1ya q1yb)) failures
+      check s!"rfc9380 J.10.1 {tag} P" (H2C.hashToG2 dst2 m == some (pt pxa pxb pya pyb)) failures
+      check s!"rfc9380 J.10.1 {tag} P in G2"
+        ((H2C.hashToG2 dst2 m).map G2.inSubgroup == some true) failures
+    | _ => if line != "" then check s!"h2c g2 malformed line: {line}" false failures
+  check "rfc9380 J.10.1: 5 vectors" (n == 5) failures
+  IO.println "h2c: RFC 9380 K.1, J.9.1 and J.10.1 checked"
+
 def main (args : List String) : IO UInt32 := do
   let dir := args.headD "JamCryptoTest/vectors"
   let failures ← IO.mkRef 0
   g2Checks failures
+  h2cChecks dir failures
   -- fixed points of the suites
   check "bandersnatch generator encoding"
     (toHex (Bandersnatch.encode Bandersnatch.G)

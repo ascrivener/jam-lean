@@ -69,6 +69,22 @@ checked against Python's hashlib. They check `Thin.expandMessageXmd` with the RF
 octets, i.e. the hash to curve's expansion under `Reading.prose`: the only external oracle for any
 part of that reading.
 
+## `expand_message_xmd_sha256.txt`, `h2c_bls12381g1.txt`, `h2c_bls12381g2.txt`
+
+RFC 9380's vectors for BLS12-381 hash-to-curve (`JamCrypto.H2C`), extracted from the RFC's text
+(https://www.rfc-editor.org/rfc/rfc9380.txt) by `JamCryptoTest/generator/rfc9380/extract.py`:
+
+* `expand_message_xmd_sha256.txt`, `msg len uniform_bytes`: the ten expand_message_xmd(SHA-256)
+  vectors of Appendix K.1 (DST `QUUX-V01-CS02-with-expander-SHA256-128`, len 32 and 128), also
+  checked by the extractor against Python's hashlib.
+* `h2c_bls12381g1.txt`, `msg u0 u1 Q0.x Q0.y Q1.x Q1.y P.x P.y`: the five
+  `BLS12381G1_XMD:SHA-256_SSWU_RO_` vectors of Appendix J.9.1 (DST
+  `QUUX-V01-CS02-with-BLS12381G1_XMD:SHA-256_SSWU_RO_`), coordinates as 48-octet big-endian hex.
+* `h2c_bls12381g2.txt`: the five `BLS12381G2_XMD:SHA-256_SSWU_RO_` vectors of Appendix J.10.1, in
+  the same layout with each F_{p²} element written `c0 c1` (c0 + c1·I).
+
+`cryptotest` checks hash_to_field (u), map_to_curve (Q0, Q1) and hash_to_curve (P) of each.
+
 ## `signing.txt`
 
 Signing (`JamCrypto.Ed25519Sign`, `JamCrypto.BandersnatchSign`). Lean's signature must equal the

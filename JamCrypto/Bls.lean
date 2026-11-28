@@ -10,8 +10,8 @@ $(pk_1, pk_2) = (sk \cdot g_1, sk \cdot g_2) \in G_1 \times G_2$, and a signatur
 $\sigma = sk \cdot H(m) \in G_1$ for a hash $H$ onto $G_1$.
 
 `verifyWith` decides membership in $\blssignature{k}{m}$ for one signer by the pairing equation
-of the scheme's aggregate verification with $n = 1$ (its condition (100), with the random $t$ split
-into the two equations it batches):
+of the scheme's condition (100), its multi-signer check, applied to a single signer, with the
+random $t$ split into the two equations it batches:
 
 * the key is 144 octets, $pk_1$ (48, compressed $G_1$) then $pk_2$ (96, compressed $G_2$), both
   decoded with subgroup checks and neither the identity;

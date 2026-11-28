@@ -4,6 +4,7 @@ import Companion.Paper
 import JAM.History
 import JAM.Beefy
 import JAM.Model
+import JamCrypto.Bls
 import JAM.Safrole
 import JAM.Theorems.Safrole
 
@@ -87,6 +88,33 @@ $`\activeset'` or $`\recenthistory` is empty:
 
 JamCrypto does not implement BLS yet, so the closed model's crypto, {api}`JAM.crypto`, rejects every
 commitment for now; `docs/jamcrypto.md` records this caveat.
+
+# The BLS signature and the readings chosen
+%%%
+tag := "beefy-readings"
+%%%
+
+The paper takes its BLS signatures "in the aggregatable form given by" ePrint 2022/1611. There a
+secret key $`sk` has a double public key $`(sk \cdot g_1, sk \cdot g_2)`, one point in each source group, and
+a signature on $`m` is $`\sigma = sk \cdot H(m)` in $`G_1`. {api}`JamCrypto.Bls.verify` implements membership in
+$`\blssignature{k}{m}` from the paper, the ePrint and RFC 9380. Neither the paper nor the ePrint fixes
+everything a verifier needs, so these readings are chosen, following w3f-bls 0.3.4, the ePrint's own
+library, where it decides (Adam, 2026-11-28):
+
+* *The hash to $`G_1` (note v0.8.1-A73).* RFC 9380's suite `BLS12381G1_XMD:SHA-256_SSWU_RO_` with the
+  one-octet tag `0x01`, applied to the message prefixed with `BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_POP_`.
+* *The key's 144 octets (note v0.8.1-A74).* $`sk \cdot g_1` (48 octets) then $`sk \cdot g_2` (96 octets), each
+  compressed as in zcash's BLS12-381 encoding.
+* *What a signature is (note v0.8.1-A75).* $`\sigma` alone, 48 octets, accepted when
+  $`e(\sigma, g_2) = e(H(m), sk \cdot g_2)`; the ePrint's randomised batching of its equations is replaced by
+  checking each one.
+* *Key validity (note v0.8.1-A76).* The two halves of the key must belong together,
+  $`e(g_1, sk \cdot g_2) = e(sk \cdot g_1, g_2)`, both must lie in their prime-order subgroups, and no point may be
+  the identity. The ePrint's proof of possession is not part of a validator key, so possession is
+  assumed to have been established when the key was registered.
+
+These are checked against signatures that w3f-bls 0.3.4 produces, and against the rejections the
+readings imply (`JamCryptoTest/vectors/bls_w3f.txt`).
 
 # Where the model implements it
 %%%

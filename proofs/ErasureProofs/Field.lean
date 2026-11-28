@@ -333,7 +333,7 @@ theorem prime_dvd_65535 {p : ℕ} (hp : p.Prime) (h : p ∣ 65535) :
 /-- α has order 2¹⁶ − 1: x¹⁶ + x⁵ + x³ + x² + 1 is primitive, as GP §H.2 and `GF.expTable`
     assume. -/
 theorem orderOf_α : orderOf α = 65535 := by
-  apply orderOf_eq_of_pow_and_pow_div_prime (by norm_num) α_pow_65535
+  apply orderOf_eq_of_pow_and_pow_div_prime α_pow_65535
   intro p hp hd
   rcases prime_dvd_65535 hp hd with rfl | rfl | rfl | rfl
   · exact α_pow_ne_one (by decide) (by decide +kernel)

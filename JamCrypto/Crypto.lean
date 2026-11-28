@@ -1,6 +1,7 @@
 import JamCrypto.Ed25519
 import JamCrypto.Bandersnatch
 import JamCrypto.ThinVrf
+import JamCrypto.Bls
 import JAM.Crypto
 
 /-!
@@ -27,8 +28,9 @@ inductive GpVersion where
   deriving DecidableEq, Repr, Inhabited
 
 /-- `base` with `edVerify`, `bsVerify` and `bsOut` implemented for Gray Paper version `gp`, and for
-    v0.8.1 the reading `rd` of Draft 35 (v0.8.0 ignores `rd`). On the v0.8.1 path `blsVerify` is,
-    for now, a placeholder that rejects every signature: JamCrypto does not implement BLS yet. -/
+    v0.8.1 the reading `rd` of Draft 35 (v0.8.0 ignores `rd`). On the v0.8.1 path it also sets
+    `blsVerify` to `Bls.verify` (ePrint 2022/1611 in w3f-bls 0.3.4's conventions, readings
+    v0.8.1-A73 to A76). -/
 def withSignatures (base : JAM.Crypto) (rules : Ed25519.Rules := Ed25519.zip215)
     (gp : GpVersion := .v080) (rd : Reading := .prose) : JAM.Crypto :=
   match gp with
@@ -42,7 +44,6 @@ def withSignatures (base : JAM.Crypto) (rules : Ed25519.Rules := Ed25519.zip215)
       edVerify := Ed25519.verifyWith rules
       bsVerify := fun key ctx msg sig => Bandersnatch.Thin.verify key ctx msg sig rd
       bsOut := Bandersnatch.Thin.vrfOutput
-      -- A placeholder until JamCrypto implements BLS (docs/jamcrypto.md): rejects every signature.
-      blsVerify := fun _ _ _ => false }
+      blsVerify := Bls.verify }
 
 end JamCrypto

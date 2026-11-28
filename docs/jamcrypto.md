@@ -12,11 +12,10 @@ closed model.
 ring root and ring VRF, in `Reading.vectors`. Every field is computed by JamCrypto; the base record
 `JAM.cryptoBase` is fully overridden.
 
-**Temporary caveat (BLS).** `JAM.Crypto.blsVerify` (GP §3.8.2, used only by the Beefy commitment of
-§18, `JAM.beefyCommitmentValid`; no transition reads it) is not implemented yet: `JamCrypto.withSignatures`
-sets it, on the v0.8.1 path, to a placeholder that rejects every signature, so `JAM.crypto` rejects
-every Beefy commitment. JamCrypto's BLS verification now exists (`JamCrypto.Bls.verify`); the next step fills `blsVerify`
-with it and removes this caveat. `JAM.importBlock srs params chain σ B` is
+`JAM.Crypto.blsVerify` (GP §3.8.2, used only by the Beefy commitment of §18,
+`JAM.beefyCommitmentValid`; no transition reads it) is `JamCrypto.Bls.verify`: ePrint 2022/1611 in
+the conventions of w3f-bls 0.3.4, with readings v0.8.1-A73 to A76 (a key's proof of possession is
+assumed). `JAM.importBlock srs params chain σ B` is
 `JAM.importBlockWith params (JAM.crypto srs) chain σ B`, the target of a conformance proof.
 `JAM.crypto_eq_compose` (rfl) shows `JAM.crypto srs` is the composition
 `withSignatures (Ring.crypto srs V c)` on the v0.8.1 path for any `V` and `c`, and

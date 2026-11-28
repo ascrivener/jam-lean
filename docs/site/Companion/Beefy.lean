@@ -3,6 +3,7 @@ import Companion.Source
 import Companion.Paper
 import JAM.History
 import JAM.Beefy
+import JAM.Model
 import JAM.Safrole
 import JAM.Theorems.Safrole
 

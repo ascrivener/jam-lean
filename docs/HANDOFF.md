@@ -84,6 +84,23 @@ jam-lean parent session is archived.
   dark mode, equations from the paper's TeX ({gpeq}/{eq}/{transcribed}). All independently reviewed.
   Open/optional: examples for §14/§17/§19/host calls (hand-built inputs only), a "report accumulates" example
   once v0.8.1 vectors exist, Beefy commitment model, accumulation theorems, §17↔§10 lemma.
+- **2026-11-28 (done):** directness review of the spec layer against the v0.8.1 TeX (six reviewers), then
+  fixes #346–#352: two behaviour fixes (#346 audit tranche n appended as one octet, note A9; #347 Ψ_A gas
+  saturates at 2^64 − 1, note A61), disclosures A63/A64/A66 and A60 extended to C(3), rewordings
+  (A9/A16/A17/A19/A33/A47/A51/A52, note 29), and refactors toward the paper's form (𝐯, ψ' unions, R/L/D,
+  e_n, accOutRoot in §7, β_H^† once, readyOrder well-founded, AccumulationError.fuelExhausted,
+  Codec.bool/bits, MMR.encode, one zeroHash, PVM rangeReadable_iff / evalCost lemmas). Not done
+  (section 5 of the review, Adam deferred): erasure in Appendix H's shape, State grouped as χ/γ/π,
+  memoryException as Status, Trie/MMR recursions. **Contributions opened** (#353: Apache-2.0,
+  CONTRIBUTING.md, PR template with a disclosure section). **Closed model** (#354): `JAM.importBlock`
+  fixes JamCrypto's v0.8.1 crypto (`JAM/Model.lean`), parametric core `JAM.importBlockWith`;
+  jam-lean-target's serve runs the closed model (target #58). **Upstream:** batch 1 drafted, adversarially
+  reviewed, on branch `claude/upstream-batch-1` (`docs/upstream-drafts/batch-1/`); Adam filed graypaper
+  #599 (gas > ℕ_G, with a follow-up comment) and #600 (export φ₈ = 0); issues 3–5 (missing services,
+  RAM < 2^16 incl. a reachable wrap case, combined slips) await filing; once filed, link them from
+  upstream-candidates and move note 20 to "Not for upstream". Open ideas Adam has not taken up: a
+  "path to binary conformance proofs" write-up; resuming Services proofs (T1/T2); moving the repo to a
+  neutral org if the model becomes normative.
 - **Adam's decisions (2026-11-27, later):** defer the BLS12-381 Mathlib phase (above); disclosure option
   (b): the site, docstrings and README link only to the paper-readings sections of
   `docs/upstream-candidates.md` (`#gray-paper-issues`, `#paper-and-vectors`), never the whole file or

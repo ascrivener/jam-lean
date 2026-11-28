@@ -15,8 +15,8 @@ ring root and ring VRF, in `Reading.vectors`. Every field is computed by JamCryp
 **Temporary caveat (BLS).** `JAM.Crypto.blsVerify` (GP §3.8.2, used only by the Beefy commitment of
 §18, `JAM.beefyCommitmentValid`; no transition reads it) is not implemented yet: `JamCrypto.withSignatures`
 sets it, on the v0.8.1 path, to a placeholder that rejects every signature, so `JAM.crypto` rejects
-every Beefy commitment. JamCrypto's BLS (SHA-256, G2, RFC 9380 hash-to-curve, then the scheme of
-ePrint 2022/1611) is being added in steps; the last step fills `blsVerify` and removes this caveat. `JAM.importBlock srs params chain σ B` is
+every Beefy commitment. JamCrypto's BLS verification now exists (`JamCrypto.Bls.verify`); the next step fills `blsVerify`
+with it and removes this caveat. `JAM.importBlock srs params chain σ B` is
 `JAM.importBlockWith params (JAM.crypto srs) chain σ B`, the target of a conformance proof.
 `JAM.crypto_eq_compose` (rfl) shows `JAM.crypto srs` is the composition
 `withSignatures (Ring.crypto srs V c)` on the v0.8.1 path for any `V` and `c`, and
@@ -26,7 +26,7 @@ the closed model once on a trace block and checks it against the core (`closedAg
 
 ## Layout
 
-* `JamCrypto.lean`, `JamCrypto/*.lean` (24 files), and `JamCrypto/Fast/` (see "Fast implementations"). Twenty were copied verbatim, except for the
+* `JamCrypto.lean`, `JamCrypto/*.lean` (25 files), and `JamCrypto/Fast/` (see "Fast implementations"). Twenty were copied verbatim, except for the
   path of the SRS in two docstrings, and have changed since (the v0.8.1 reading switch); `Reading`
   is new. The only imports from outside JamCrypto are `JAM.Crypto`, `JAM.Sha512`,
   `JAM.Keccak` and `JAM.Blake2b`.
@@ -34,6 +34,9 @@ the closed model once on a trace block and checks it against the core (`closedAg
   * Bandersnatch IETF VRF (`Bandersnatch`, `BandersnatchSign`), Thin VRF (`ThinVrf`) and Pedersen
     VRF (`PedersenVrf`).
   * The ring root and ring VRF (`Ring*`), over BLS12-381 (`Bls12381*`).
+  * BLS signatures of GP v0.8.1 §3.8.2 (`Bls`, `JamCrypto.Bls.verify`): the double public key of
+    ePrint 2022/1611, pairing verification, and the conventions of w3f-bls 0.3.4 (readings
+    v0.8.1-A73 to A76). Checked in `cryptotest` against `vectors/bls_w3f.txt` from w3f-bls.
   * RFC 9380 hash-to-curve for BLS12-381 (`HashToCurve`, `JamCrypto.H2C`): expand_message_xmd
     with SHA-256 (`JAM.Sha256`), hash_to_field, simplified SWU with the 11- and 3-isogenies, and
     the suites `BLS12381G1_XMD:SHA-256_SSWU_RO_` and `BLS12381G2_XMD:SHA-256_SSWU_RO_`. Checked in

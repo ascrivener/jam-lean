@@ -1,0 +1,13 @@
+[package]
+name = "jamcrypto-bls-vectors"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Generates JamCryptoTest/vectors/bls_w3f.txt through w3f-bls's public API (see README.md).
+[dependencies]
+w3f-bls = { version = "=0.3.4", default-features = false, features = ["std"] }
+ark-serialize = "0.6"
+hex = "0.4"
+rand_chacha = "0.3"
+rand_core = "0.6"

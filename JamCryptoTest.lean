@@ -6,7 +6,8 @@ import JamCryptoTest.Fast
 
 Runs every vector of `DIR/ed25519.txt`, `DIR/bandersnatch_ietf.txt`, `DIR/bandersnatch_thin.txt`,
 `DIR/bandersnatch_pedersen.txt`, `DIR/expand_message_xmd_sha512.txt`, `DIR/signing.txt`,
-`DIR/expand_message_xmd_sha256.txt`, `DIR/h2c_bls12381g1.txt` and `DIR/h2c_bls12381g2.txt` (default
+`DIR/expand_message_xmd_sha256.txt`, `DIR/h2c_bls12381g1.txt`, `DIR/h2c_bls12381g2.txt` and
+`DIR/bls_w3f.txt` (default
 `JamCryptoTest/vectors`, see its README) and exits non-zero on a mismatch. Prints the time per
 verification. First it runs self-checks of the BLS12-381 group G2 (`g2Checks`), which read the
 ring VRF's SRS (`JamCryptoTest/data`).
@@ -155,11 +156,65 @@ def h2cChecks (dir : String) (failures : IO.Ref Nat) : IO Unit := do
   check "rfc9380 J.10.1: 5 vectors" (n == 5) failures
   IO.println "h2c: RFC 9380 K.1, J.9.1 and J.10.1 checked"
 
+/-- Self-checks of `JamCrypto.Bls` (signature in G1, double public key, pairing verification),
+    with the RFC 9380 G1 suite under a test DST: sign/verify round trips and rejections of a wrong
+    message, a wrong key, a mismatched pk1/pk2 pair, identity points and malformed lengths. -/
+def blsChecks (failures : IO.Ref Nat) : IO Unit := do
+  let srs ← Ring.Srs.parse (← IO.FS.readBinFile "JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin") 1
+    |> IO.ofExcept
+  check "bls g1 generator = the SRS's [1]G1" (srs.g1[0]? == some Bls.g1) failures
+  let h := H2C.hashToG1 "JAMLEAN-TEST-BLS-DST".toUTF8.toList
+  let sk1 := 0x2b1a8c0ffee5eed
+  let sk2 := 0x5eed2b1a8c0ffee
+  let k1 := Bls.publicKey sk1
+  let k2 := Bls.publicKey sk2
+  let m := "jam_beefy example".toUTF8.toList
+  let some s1 := Bls.signWith h sk1 m | check "bls sign" false failures
+  check "bls key is 144 octets, signature 48" (k1.length == 144 && s1.length == 48) failures
+  check "bls key decodes" (Bls.decodeKey k1).isSome failures
+  check "bls sign/verify round trip" (Bls.verifyWith h k1 m s1) failures
+  check "bls rejects another message" (!Bls.verifyWith h k1 (m ++ [0]) s1) failures
+  check "bls rejects another key" (!Bls.verifyWith h k2 m s1) failures
+  let mixed := k1.take 48 ++ k2.drop 48
+  check "bls rejects a mismatched pk1/pk2 pair" (Bls.decodeKey mixed).isNone failures
+  check "bls rejects it even when sigma matches pk2"
+    (!Bls.verifyWith h mixed m ((Bls.signWith h sk2 m).getD [])) failures
+  let idG1 := G1.compress ⟨0, 0, true⟩
+  let idG2 := G2.compress G2.Aff.zero
+  check "bls rejects an identity pk1" (Bls.decodeKey (idG1 ++ k1.drop 48)).isNone failures
+  check "bls rejects an identity pk2" (Bls.decodeKey (k1.take 48 ++ idG2)).isNone failures
+  check "bls rejects the all-identity key (sk = 0)" (Bls.decodeKey (Bls.publicKey 0)).isNone failures
+  check "bls rejects the null key (zeros)" (Bls.decodeKey (List.replicate 144 0)).isNone failures
+  check "bls rejects an identity signature" (!Bls.verifyWith h k1 m idG1) failures
+  check "bls rejects a 47-octet signature" (!Bls.verifyWith h k1 m (s1.take 47)) failures
+  check "bls rejects a 143-octet key" (!Bls.verifyWith h (k1.take 143) m s1) failures
+  check "bls H(m) of the empty message = w3f-bls 0.3.4's (new_assuming_pop)"
+    ((Bls.hashMessage []).map G1.compress == some (unhex "94398cdc6bf25e5d60e894cc73d71b89bd9f3fd7d49da481a2641b8181a9bd2b3fa97daa415e1183d42fe9aaaed582bc")) failures
+  check "bls H_PoP of the empty message = w3f-bls 0.3.4's (new_pop_message)"
+    ((Bls.hashPoP []).map G1.compress == some (unhex "b9a41ddf8a78c6ed8af5a6f939105d0ac86818b5eba5012642cb98918bec3a0147eb31b800a209ceb11ee5c5b973ea38")) failures
+  let some s2 := Bls.sign sk1 m | check "bls sign (w3f hash)" false failures
+  check "bls sign/verify round trip (w3f hash)" (Bls.verify k1 m s2) failures
+  IO.println "bls: sign/verify and rejections checked"
+
+/-- `bls_w3f.txt`: `tag valid key msg sig` from w3f-bls 0.3.4 (see the vectors README). -/
+def blsVectors (dir : String) (failures : IO.Ref Nat) : IO Unit := do
+  let mut n := 0
+  for line in (← IO.FS.lines s!"{dir}/bls_w3f.txt") do
+    match line.splitOn " " with
+    | [tag, v, key, msg, sig] =>
+      n := n + 1
+      check s!"bls w3f {tag}" (Bls.verify (unhex key) (unhex msg) (unhex sig) == (v == "1")) failures
+    | _ => if line != "" then check s!"bls w3f malformed line: {line}" false failures
+  check "bls w3f: 27 vectors" (n == 27) failures
+  IO.println s!"bls: {n} w3f-bls 0.3.4 vectors checked"
+
 def main (args : List String) : IO UInt32 := do
   let dir := args.headD "JamCryptoTest/vectors"
   let failures ← IO.mkRef 0
   g2Checks failures
   h2cChecks dir failures
+  blsChecks failures
+  blsVectors dir failures
   -- fixed points of the suites
   check "bandersnatch generator encoding"
     (toHex (Bandersnatch.encode Bandersnatch.G)

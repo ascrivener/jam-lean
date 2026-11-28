@@ -85,6 +85,20 @@ RFC 9380's vectors for BLS12-381 hash-to-curve (`JamCrypto.H2C`), extracted from
 
 `cryptotest` checks hash_to_field (u), map_to_curve (Q0, Q1) and hash_to_curve (P) of each.
 
+## `bls_w3f.txt`
+
+`tag valid key msg sig`: BLS signatures of GP v0.8.1 §3.8.2 (`JamCrypto.Bls.verify`) generated with
+w3f-bls 0.3.4 by `JamCryptoTest/generator/bls` (its README records the conventions and their
+provenance). `key` is the 144-octet double public key (pk1 in G1, then pk2 in G2), `sig` the 48-octet
+signature in G1, `msg` the message.
+
+* `w3f-k*-m*`: 16 signatures by four seeded keys on four messages (empty, "abc", a Beefy-shaped
+  `jam_beefy` ⌢ 32 octets, and 200 octets), each verified by w3f-bls.
+* `neg-*`: a wrong message, another validator's key, a mismatched pk1/pk2 pair (with a signature
+  valid for pk2 alone), a signature under the basic (`NUL_`) suite instead of the PoP one, identity
+  pk1, pk2 and signature, the null key (144 zeros), short signature and key, and a flipped
+  signature bit. Their verdicts (all rejections) are our readings v0.8.1-A73 to A76.
+
 ## `signing.txt`
 
 Signing (`JamCrypto.Ed25519Sign`, `JamCrypto.BandersnatchSign`). Lean's signature must equal the

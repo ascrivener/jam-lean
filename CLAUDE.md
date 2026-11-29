@@ -41,6 +41,11 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
 - A PR that changes a modelled function updates its model-map entries.
 - **Findings.** Report disagreements between the paper and the test vectors, or between the model
   and the binary, in the PR body, and add them to `docs/upstream-candidates.md`.
+- **Readings must be genuine** (Adam, 2026-11-28). Before recording a "reading" or "the paper doesn't say"
+  note, search the paper and the references it cites for the point, and cite in the note where you looked.
+  Two such notes have turned out wrong before.
+- **Negative tests exercise each check alone** (Adam, 2026-11-28). Every rejection path in crypto or
+  validation code (decoders, subgroup and identity checks, bounds) has a test that only that check catches.
 - **Build pitfalls.**
   - `pvm_go` runs out of memory above about 25 instructions with stores. Use the symbolic
     executor (`PVM/SymExec`, see `docs/symexec-spike.md`) for longer straight-line stretches.

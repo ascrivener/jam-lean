@@ -264,6 +264,13 @@ Choices the paper and the draft leave open:
   §5 for every chain, tiny included (`Ring.domain081`, a parameter of `Ring.crypto`), as the
   reading of the cited spec, to be confirmed by 0.8.1 vectors or fuzzer blocks. The v0.8.0 path
   stays sized by V.
+  **Settled by the v0.8.1 vectors (2026-11-30):** jam-conformance/jam-test-vectors#117 (draft, head
+  af66762) sizes the ring by the chain's V, as v0.8.0 did: its `stf/safrole/README.md` (line 28)
+  says "for tiny initialize the `RingProofParams` with `ring_size = 6`; while for full `ring size =
+  1023`", i.e. domains 512 and 2048 (`Ring.domainSize`). Every tiny safrole vector needs 512, and
+  every full one 2048. Adam, 2026-11-30 (option C): the closed model takes the domain as a
+  parameter, `JAM.cryptoFor srs dom`, and `JAM.crypto srs = JAM.cryptoFor srs 2048` (the full
+  chain's) is unchanged. A tiny-chain run uses `cryptoFor srs (Ring.domainSize 6)`.
 
 ## The two readings of Draft 35 (`JamCrypto.Reading`)
 

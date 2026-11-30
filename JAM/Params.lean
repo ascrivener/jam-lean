@@ -78,18 +78,20 @@ def Params.tiny : Params :=
                      packageRefGas := 1000000000, maxLookupAnchorAge := 24 }
 
 /-- The conformance fuzzer's `fuzz` chain (jam-conformance/jam-fuzzing issue 215, "[Spec] Dedicated
-    protocol spec for fuzzing sessions", 2026-10-20; a target selects it with `JAM_FUZZ_SPEC=fuzz`):
-    the full chain with 85 cores, epochs of 60 slots, tail start 50, rotation period 5, 4 tickets per
+    protocol spec for fuzzing sessions", 2026-10-20, and PR 225, "[fuzz-proto] Add fuzz spec
+    parameters", 2026-11-30, which closes it; a target selects it with `JAM_FUZZ_SPEC=fuzz`): the
+    full chain with 85 cores, epochs of 60 slots, tail start 50, rotation period 5, 4 tickets per
     extrinsic, an expunge period of 900, a lookup-anchor age $\mathsf{L} = 600$,
-    $\mathsf{G}_T = 875{,}000{,}000$ and $\mathsf{G}_R = 1{,}250{,}000{,}000$. Every other value is
-    the full chain's. Like `tiny`, this is test configuration, not the paper's constants. The issue
-    also gives the chain 255 genesis validators ($3\mathsf{C}$), resizable by designates to any size in
+    $\mathsf{G}_T = 4{,}112{,}500{,}000$ and $\mathsf{G}_R = 5{,}875{,}000{,}000$ (PR 225's values;
+    the issue first gave 875,000,000 and 1,250,000,000). Every other value is the full chain's. Like
+    `tiny`, this is test configuration, not the paper's constants. The issue also gives the chain 255
+    genesis validators ($3\mathsf{C}$), resizable by designates to any size in
     $\{6, 9, \dots, 255\}$; the validator count is not a `fetch` parameter, so it is not a field
     here. -/
 def Params.fuzz : Params :=
   { Params.full with coreCount := 85, epochLen := 60, epochTailStart := 50, rotationPeriod := 5,
                      maxBlockTickets := 4, expungePeriod := 900, maxLookupAnchorAge := 600,
-                     blockAccGas := 875000000, packageRefGas := 1250000000 }
+                     blockAccGas := 4112500000, packageRefGas := 5875000000 }
 
 /-- $\mathcal{E}$ of the parameters as `fetch` case 0 returns them (GP Appendix B, $\Omega_Y$). -/
 def Params.encode (c : Params) : List UInt8 :=

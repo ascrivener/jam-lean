@@ -43,8 +43,9 @@ def account (id : Nat) (j : Json) : Except String ServiceAccount := do
       codeHash := (← hexField s "code_hash").toList, balance := ← natField s "balance",
       minAccGas := ← natField s "min_item_gas", minMemoGas := ← natField s "min_memo_gas",
       created := ← natField s "creation_slot", lastAcc := ← natField s "last_accumulation_slot",
-      parent := ← natField s "parent_service", supervisor := id,
-      supervisorCreated := ← natField s "creation_slot", supervisorBalance := 0 }
+      parent := ← natField s "parent_service", supervisor := ← natField s "supervisor",
+      supervisorCreated := ← natField s "supervisor_creation_slot",
+      supervisorBalance := ← natField s "supervisor_balance" }
   -- The vector gives raw storage keys and request keys, so the accessors build `entries` and
   -- compute a_o and a_i by GP eq. `deposits`; they must equal the vector's `bytes` and `items`.
   let a1 := storage.foldl (fun a (k, v) => a.storageWrite k v) a0

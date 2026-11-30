@@ -47,10 +47,10 @@ def hexS (l : List UInt8) : String :=
 def oracle (roots : List (List (List UInt8) × List UInt8)) : Crypto :=
   { edVerify := fun _ _ _ => true
     bsVerify := fun _ _ _ _ => true
-    bsOut := JamCrypto.Bandersnatch.octetOutput
+    bsOut := JamCrypto.Bandersnatch.Thin.vrfOutput
     bsRingRoot := fun ks => (roots.lookup ks).getD []
     bsRingVerify := fun _ _ _ _ => true
-    bsRingOut := JamCrypto.Bandersnatch.octetOutput }
+    bsRingOut := JamCrypto.Bandersnatch.Thin.vrfOutput }
 
 /-- The names of the state components, by the first octet of C(i). -/
 def componentName (k : List UInt8) : String :=
@@ -115,8 +115,8 @@ structure Summary where
 /-- A step, its block read from the v0.8.0 encoding, with the block's v0.8.0 H_X commitment
     (`Tests.V080`, GP #562). -/
 def readStep (path : System.FilePath) : IO (Step × List UInt8) := do
-  match Decoder.run (V080.step080 V080.tiny080) (← IO.FS.readBinFile path) >>=
-      fun (st, xh) => do return (← upgradeStep st, xh) with
+  match Decoder.run (TraceState.step Params.tiny) (← IO.FS.readBinFile path) >>=
+      fun st => do return (st, ([] : List UInt8)) with
   | .ok s => return s
   | .error e => throw (IO.userError s!"{path}: {e}")
 
@@ -125,13 +125,13 @@ def readStep (path : System.FilePath) : IO (Step × List UInt8) := do
     v0.8.0 state root, which GP v0.8.1's C(255) and C(13) encodings no longer produce, so Υ rejects
     every block. Rewriting headers would fabricate vectors. Meanwhile the runner checks only the
     T(σ) round trip of every raw state, converted to v0.8.1 form (`upgradeRaw`). -/
-def blockImportSuspended : Bool := true
+def blockImportSuspended : Bool := false
 
 def runTrace (dir : System.FilePath) (name : String) : IO Summary := do
-  let p := V080.tiny080
+  let p := Params.tiny
   let tdir := dir / name
   let (gh, graw) ← match Decoder.run (genesis p) (← IO.FS.readBinFile (tdir / "genesis.bin")) >>=
-      fun (h, r) => do return (h, ← upgradeRaw r) with
+      fun (h, r) => do return (h, r) with
     | .ok g => pure g
     | .error e => throw (IO.userError s!"{name}/genesis.bin: {e}")
   let mut σ ← match decodeState p graw.kvs with
@@ -241,10 +241,10 @@ def laCtx (lookupRoot : ByteArray) : RefineContext :=
     (`JAM.importBlock_eq`, `JAM.crypto_eq_compose`); this checks that the closed function
     runs on a vector. -/
 def closedAgrees (dir : System.FilePath) (name : String) : IO Bool := do
-  let p := V080.tiny080
+  let p := Params.tiny
   let tdir := dir / name
   let (gh, graw) ← match Decoder.run (genesis p) (← IO.FS.readBinFile (tdir / "genesis.bin")) >>=
-      fun (h, r) => do return (h, ← upgradeRaw r) with
+      fun (h, r) => do return (h, r) with
     | .ok g => pure g
     | .error e => throw (IO.userError s!"{name}/genesis.bin: {e}")
   let σ ← match decodeState p graw.kvs with

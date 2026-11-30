@@ -69,15 +69,10 @@ def cases (p : Params) : List Case :=
    mk "tickets_extrinsic" (items · ticketProof) decodeTickets encodeTickets,
    mk "preimages_extrinsic" (items · preimage) decodePreimages encodePreimages,
    mk "guarantees_extrinsic" (items · guarantee) decodeGuarantees encodeGuarantees,
-   { mk "assurances_extrinsic" (items · (assurance p.coreCount)) (decodeAssurances p) encodeAssurances with
-     expected := from080 (V080.decodeAssurances080 p) V080.encodeAssurances080 (·.map (·.2))
-       encodeAssurances },
+   mk "assurances_extrinsic" (items · (assurance p.coreCount)) (decodeAssurances p) encodeAssurances,
    mk "disputes_extrinsic" disputes Disputes.decode (·.encode),
-   { mk "extrinsic" (extrinsic p.coreCount) (Extrinsic.decode p) (·.encode) with
-     expected := from080 (V080.Extrinsic.decode080 p) encodeExtrinsic080 (·.1) (·.encode) },
-   { mk "block" (block p.coreCount) (Block.decode p) (·.encode) with
-     expected := from080 (V080.Block.decode080 p)
-       (fun (b, hs) => b.header.encode ++ encodeExtrinsic080 (b.extrinsic, hs)) (·.1) (·.encode) }]
+   mk "extrinsic" (extrinsic p.coreCount) (Extrinsic.decode p) (·.encode),
+   mk "block" (block p.coreCount) (Block.decode p) (·.encode)]
 
 /-- Where two octet sequences first differ. -/
 def firstDiff (a b : List UInt8) : Nat :=
@@ -114,7 +109,7 @@ def main (args : List String) : IO UInt32 := do
   let tiny := args.getD 0 (root / "tiny").toString
   let full := args.getD 1 (root / "full").toString
   let mut failed := false
-  for (label, dir, p) in [("tiny", tiny, JAM.V080.tiny080), ("full", full, JAM.V080.full080)] do
+  for (label, dir, p) in [("tiny", tiny, JAM.Params.tiny), ("full", full, JAM.Params.full)] do
     let (pass, fail) ← runDir label dir p
     IO.println s!"codectest {label}: {pass} of {(cases p).length} vectors encode from JSON and round-trip through ℰ⁻¹ exactly"
     if fail ≠ 0 then failed := true

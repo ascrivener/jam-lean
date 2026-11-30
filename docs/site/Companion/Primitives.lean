@@ -211,6 +211,14 @@ the `fetch` host call reports (case 0, {ref "invocations"}[Appendix B]), in that
   * $`\mathsf{L}`, lookup-anchor age
   * 14400
   * 24
+*
+  * $`\mathsf{G}_A`, gas per work report
+  * 47 000 000
+  * 10 000 000
+*
+  * $`\mathsf{G}_I`, authorization gas
+  * 235 000 000
+  * 50 000 000
 :::
 
 The tiny values are test configuration, not part of the paper. They come from the test vectors'
@@ -221,9 +229,7 @@ The test vectors the model runs were made for GP v0.8.0, before v0.8.1 changed f
 constants ($`\mathsf{G}_A`, $`\mathsf{G}_I`, $`\mathsf{G}_R`, $`\mathsf{G}_T` and $`\mathsf{W}_A`). The test harnesses therefore run them with two further chains,
 `full080` and `tiny080`, which carry the v0.8.0 values
 ([`Tests/V080.lean`](https://github.com/ascrivener/jam-lean/blob/main/Tests/V080.lean)). For the tiny chain these are
-$`\mathsf{G}_A = 10\,000\,000`, $`\mathsf{G}_I = 50\,000\,000` and $`\mathsf{W}_A = 64\,000`. {api}`JAM.Params.tiny` itself pairs the tiny values with v0.8.1's
-$`\mathsf{G}_A = 47\,000\,000`, so it does not meet the paper's guidance that $`\mathsf{G}_T` be no smaller than
-$`\mathsf{G}_A \cdot \mathsf{C} + \sum_{g \in \mathcal{V}(\chi_\mathbf{z})} g`: with $`\mathsf{C} = 2`, $`\mathsf{G}_A \cdot \mathsf{C} = 94\,000\,000 > \mathsf{G}_T = 20\,000\,000`.
+$`\mathsf{G}_A = 10\,000\,000`, $`\mathsf{G}_I = 50\,000\,000` and $`\mathsf{W}_A = 64\,000`. {api}`JAM.Params.tiny` keeps v0.8.0's $`\mathsf{G}_A` and $`\mathsf{G}_I`: the v0.8.1 vectors' CHANGELOG says of GP #587's new gas limits that the tiny values do not change ([jam-test-vectors#117](https://github.com/jam-conformance/jam-test-vectors/pull/117)), and the tiny vectors need them. It takes v0.8.1's $`\mathsf{W}_A` from the full chain, which no vector constrains. With $`\mathsf{C} = 2` the tiny chain meets the paper's guidance that $`\mathsf{G}_T` be no smaller than $`\mathsf{G}_A \cdot \mathsf{C}`: $`10\,000\,000 \cdot 2 = 20\,000\,000 = \mathsf{G}_T`.
 
 {api}`JAM.Params.fuzz` is the conformance fuzzer's chain, from
 [jam-fuzzing issue 215](https://github.com/jam-conformance/jam-fuzzing/issues/215) (a fuzz target

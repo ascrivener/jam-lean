@@ -60,6 +60,6 @@ def runSuite (name : String) (dirs : List (String × Params × System.FilePath))
     were made with (`V080.tiny080`, `V080.full080`); a command-line argument replaces the base. -/
 def defaultDirs (args : List String) (base : String) : List (String × Params × System.FilePath) :=
   let b : System.FilePath := args.headD base
-  [("tiny", V080.tiny080, b / "tiny"), ("full", V080.full080, b / "full")]
+  [("tiny", Params.tiny, b / "tiny"), ("full", Params.full, b / "full")]
 
 end JAM.Tests.Stf

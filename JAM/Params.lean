@@ -71,11 +71,15 @@ def Params.full : Params :=
     $\mathsf{L} = 24$. The paper defines only the full chain, so these are test configuration. The
     README does not list $\mathsf{L}$; the tiny vectors use 24: the reports vector
     `lookup_anchor_not_recent` (master after v0.8.0) relies on it (an anchor 25 slots old is "one slot
-    older than L"). -/
+    older than L"). $\mathsf{G}_A = 10{,}000{,}000$ and $\mathsf{G}_I = 50{,}000{,}000$ keep their v0.8.0
+    values: the v0.8.1 vectors' CHANGELOG says of GP #587's new gas limits that "the tiny values do
+    not change" (jam-conformance/jam-test-vectors#117), and the tiny vectors need them (Adam,
+    2026-11-30). -/
 def Params.tiny : Params :=
   { Params.full with coreCount := 2, expungePeriod := 32, epochLen := 12, epochTailStart := 10,
                      maxBlockTickets := 3, rotationPeriod := 4, blockAccGas := 20000000,
-                     packageRefGas := 1000000000, maxLookupAnchorAge := 24 }
+                     packageRefGas := 1000000000, maxLookupAnchorAge := 24,
+                     reportAccGas := 10000000, packageAuthGas := 50000000 }
 
 /-- The conformance fuzzer's `fuzz` chain (jam-conformance/jam-fuzzing issue 215, "[Spec] Dedicated
     protocol spec for fuzzing sessions", 2026-10-20; a target selects it with `JAM_FUZZ_SPEC=fuzz`):

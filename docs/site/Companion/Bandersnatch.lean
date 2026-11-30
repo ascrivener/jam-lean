@@ -171,3 +171,13 @@ chain's {api}`JAM.Params`, and then quantifies over the ancestors, the prior sta
 `JAM/Model.lean`, which defines both, is the only model module that imports `JamCrypto`; proofs are
 stated over the parametric {api}`JAM.importBlockWith`, and {api}`JAM.importBlock_eq` states that the
 closed model is the core at {api}`JAM.crypto`.
+
+The ring's domain is the one choice that depends on the chain. The paper does not fix the ring size:
+its Appendix G defines $`\mathcal{O}(\mathbf{k}) = \text{commit}(\mathbf{k})` and leaves commit to the VRF
+specification. The v0.8.1 test vectors size the ring by the chain's validator count $`V`: ring size 6
+for the tiny chain, a domain of 512, and 1023 for the full chain, a domain of 2048
+([jam-test-vectors#117](https://github.com/jam-conformance/jam-test-vectors/pull/117),
+`stf/safrole/README.md`). {api}`JAM.cryptoFor` takes the domain as a parameter, and
+{api}`JAM.crypto` is it at 2048 ({api}`JAM.crypto_eq_cryptoFor`), the full chain's:
+
+{leanSource JAM.cryptoFor}

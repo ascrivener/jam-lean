@@ -162,6 +162,19 @@ def memH : Memory := mem0.writeN base h
 
 -- case 0: the chain parameters, 3·8 + 2 + 2·4 + 4·8 + 4·2 + 4 + 6·2 + 8·4 = 122 octets
 #guard (Params.full.encode).length == 122
+-- the fuzzer's chain (jam-fuzzing issue 215) differs from the full chain in exactly its nine values
+#guard (Params.fuzz.encode).length == 122
+/-- Issue 215's nine values on top of the full chain, written out independently of `Params.fuzz`. -/
+def fuzzExpected : Params :=
+  { Params.full with coreCount := 85, epochLen := 60, epochTailStart := 50, rotationPeriod := 5,
+                     maxBlockTickets := 4, expungePeriod := 900, maxLookupAnchorAge := 600,
+                     blockAccGas := 875000000, packageRefGas := 1250000000 }
+#guard Params.fuzz.encode == fuzzExpected.encode
+#guard (Params.fuzz.coreCount, Params.fuzz.epochLen, Params.fuzz.epochTailStart,
+  Params.fuzz.rotationPeriod, Params.fuzz.maxBlockTickets, Params.fuzz.expungePeriod,
+  Params.fuzz.maxLookupAnchorAge, Params.fuzz.blockAccGas, Params.fuzz.packageRefGas)
+  == (85, 60, 50, 5, 4, 900, 600, 875000000, 1250000000)
+#guard Params.fuzz.reportAccGas == Params.full.reportAccGas
 #guard r7 (hostFetch (X := Unit) 100000 (regs [(7, base), (9, 122), (10, 0)]) mem0 {} ()) == 122
 -- an absent item: NONE
 #guard r7 (hostFetch (X := Unit) 100000 (regs [(7, base), (9, 32), (10, 1)]) mem0 {} ()) == Result.NONE

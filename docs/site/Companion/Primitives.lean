@@ -225,6 +225,16 @@ $`\mathsf{G}_A = 10\,000\,000`, $`\mathsf{G}_I = 50\,000\,000` and $`\mathsf{W}_
 $`\mathsf{G}_A = 47\,000\,000`, so it does not meet the paper's guidance that $`\mathsf{G}_T` be no smaller than
 $`\mathsf{G}_A \cdot \mathsf{C} + \sum_{g \in \mathcal{V}(\chi_\mathbf{z})} g`: with $`\mathsf{C} = 2`, $`\mathsf{G}_A \cdot \mathsf{C} = 94\,000\,000 > \mathsf{G}_T = 20\,000\,000`.
 
+{api}`JAM.Params.fuzz` is the conformance fuzzer's chain, from
+[jam-fuzzing issue 215](https://github.com/jam-conformance/jam-fuzzing/issues/215) (a fuzz target
+selects it with `JAM_FUZZ_SPEC=fuzz`). It keeps every value of the full chain except
+$`\mathsf{C} = 85`, $`\mathsf{E} = 60`, $`\mathsf{Y} = 50`, $`\mathsf{R} = 5`, $`\mathsf{K} = 4`,
+$`\mathsf{D} = 900`, $`\mathsf{L} = 600`, $`\mathsf{G}_T = 875\,000\,000` and
+$`\mathsf{G}_R = 1\,250\,000\,000`. Like the tiny chain it is test configuration, not part of the paper. The
+issue also starts the chain with 255 validators ($`3\mathsf{C}`) and lets designates resize the set; the
+validator count is not one of these parameters. It does not meet the guidance on $`\mathsf{G}_T` either:
+$`\mathsf{G}_A \cdot \mathsf{C} = 47\,000\,000 \cdot 85 = 3\,995\,000\,000 > \mathsf{G}_T = 875\,000\,000`.
+
 # Readings chosen
 %%%
 tag := "primitives-readings"

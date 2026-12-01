@@ -3,7 +3,7 @@
     "4.1": {
       "kind": "def",
       "name": "JAM.importBlock",
-      "note": "the closed model: `JAM.importBlockWith` with JamCrypto's GP v0.8.1 crypto fixed (`JAM.crypto srs`); it also takes the constants and the retained ancestor headers, and returns an `ImportTrace` with σ′, or the reason the block is invalid"
+      "note": "the closed model: `JAM.importBlockWith` with JamCrypto's GP v0.8.1 crypto fixed (`JAM.crypto srs`); it also takes the constants and the retained ancestor headers, and returns an `ImportTrace` with σ′, or the reason the block is invalid; `JAM.importChainWith` folds `JAM.importBlockWith` over a list of blocks, appending each header to the retained ones"
     },
     "4.2": {
       "kind": "type",

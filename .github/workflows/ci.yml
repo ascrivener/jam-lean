@@ -239,14 +239,23 @@ jobs:
         run: lake build tracetest
 
       # The conformance-fuzzer target (target/, docs/fuzz-target.md; formerly jam-lean-target). Its
-      # tools run from target/. The recorded 0.8.0 fuzzer sessions (forks, no_forks) and the shadow
-      # driver on them are GP v0.8.0 data, suspended until 0.8.1 fuzzer data exists (target/docs/gaps.md);
-      # the genesis the generators start from is converted to GP v0.8.1 form (JamTarget/Upgrade.lean).
+      # tools run from target/. The official GP v0.8.1 fuzzer sessions are replayed below; the
+      # genesis the crafter and generators start from is the 0.8.0 one converted to GP v0.8.1 form
+      # (JamTarget/Upgrade.lean).
       - name: "Fuzzer target: build JamTarget and its executables"
         run: lake build JamTarget jam-lean-target pvmrun refinegen profile
 
-      - name: "Fuzzer target: fetch the 0.8.0 fuzzer sessions (genesis only)"
+      - name: "Fuzzer target: fetch jam-fuzzing at the pinned commit (0.8.1 sessions, 0.8.0 genesis)"
         run: target/scripts/fetch-jam-fuzzing.sh
+
+      - name: "Fuzzer target: the official GP v0.8.1 fuzzer sessions (jam-fuzzing fuzz-proto/examples/0.8.1, forks and no_forks)"
+        working-directory: target
+        run: |
+          set -o pipefail
+          for d in forks no_forks; do
+            ../.lake/build/bin/jam-lean-target session "vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/$d" | tee "$RUNNER_TEMP/session-$d.txt"
+            tail -1 "$RUNNER_TEMP/session-$d.txt" | grep -q ': 102/102 responses as recorded$' || { echo "::error::0.8.1 $d: expected 102/102"; exit 1; }
+          done
 
       - name: "Fuzzer target: block crafter (tests/craft/epoch.txt; replayed against the model's own answers)"
         working-directory: target

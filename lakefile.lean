@@ -44,6 +44,7 @@ lean_lib JamCrypto
 /-- The target's session handler, wire codec, block crafter, probes and refine answers. -/
 lean_lib JamTarget where
   srcDir := "target"
+  globs := #[.submodules `JamTarget]
 
 /-- The fuzzer target: `jam-lean-target serve` (protocol on stdin/stdout), `session DIR`,
     `trace DIR…`, `craft SPEC OUTDIR`, `probe KIND INIT OUTDIR`. -/

@@ -2,15 +2,15 @@ name: Image
 # Builds the fuzzer target's Docker image (target/Dockerfile, built from the repository root) and
 # checks it runs the way jam-fuzzing runs any Docker target (jam-fuzzing's scripts/target.py:
 # --user uid:gid, --init, data dir mounted at /tmp/jam_fuzz, socket /tmp/jam_fuzz/fuzz.sock,
-# JAM_FUZZ* variables) and answers GP v0.8.1 sessions as recorded: the refine vectors, and a session
-# the image's own crafter makes from the 0.8.0 genesis converted with the test-only mapping. These
-# are PLUMBING/SMOKE checks (model-made answers replayed by the same model), not conformance
-# evidence: that waits for GP 0.8.1 fuzzer data (the recorded 0.8.0 sessions are GP v0.8.0 data,
-# suspended). Then it pushes it to ghcr.io (main: latest + short SHA; a release tag gp-vX made by
-# release.yml with its `image` input: vX). PRs touching the image build and check it without
+# JAM_FUZZ* variables) and answers GP v0.8.1 sessions as recorded: the official 0.8.1 fuzzer
+# sessions of jam-fuzzing (fuzz-proto/examples/0.8.1, forks and no_forks), the refine vectors, and a
+# session the image's own crafter makes (the last two are model-made answers replayed by the same
+# model: plumbing checks). Then it pushes it to ghcr.io (main: latest + short SHA; a release tag gp-vX
+# made by release.yml with its `image` input: vX). PRs touching the image build and check it without
 # pushing. Separate from ci.yml so PR CI stays fast.
-# The image keeps the name ghcr.io/ascrivener/jam-lean-target from when the target was a separate
-# repository (merged into jam-lean, Adam, 2026-12-01): outside fuzzer teams use it.
+# Image names (Adam, 2026-12-01): ghcr.io/ascrivener/jam-lean is the primary; ghcr.io/ascrivener/
+# jam-lean-target, the name from when the target was a separate repository, gets the same tags from
+# the same build for a transition, because outside fuzzer teams use it.
 on:
   push:
     branches: [main]
@@ -49,7 +49,10 @@ concurrency:
   group: image-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  IMAGE: ghcr.io/ascrivener/jam-lean-target
+  # Every name gets every tag; the first is the primary.
+  IMAGES: |
+    ghcr.io/ascrivener/jam-lean
+    ghcr.io/ascrivener/jam-lean-target
 jobs:
   image:
     runs-on: ubuntu-latest
@@ -67,7 +70,7 @@ jobs:
           tags: jam-lean-target:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Fetch the 0.8.0 fuzzer sessions (genesis for the crafter)
+      - name: Fetch jam-fuzzing (the 0.8.1 sessions, and the 0.8.0 genesis for the crafter)
         run: target/scripts/fetch-jam-fuzzing.sh
       - name: Conformance check (run as jam-fuzzing runs Docker targets, drive recorded sessions)
         working-directory: target
@@ -96,6 +99,9 @@ jobs:
             --entrypoint jam-lean-target jam-lean-target:ci craft tests/craft/epoch.txt /out/epoch
           check "$C/epoch"
           check vectors/refine/0.8.1-tiny
+          # the official GP v0.8.1 fuzzer sessions
+          check vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/forks
+          check vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/no_forks
           docker rm -f jlt
       # Release tags are jam-lean's gp-vX (release.yml); the image keeps jam-lean-target's vX naming.
       - name: Image version for a tag
@@ -109,7 +115,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.IMAGE }}
+          images: ${{ env.IMAGES }}
           # latest only from main: metadata-action's default (latest=auto) would also move it on a
           # tag, so tagging an old commit would repoint latest at the old target.
           flavor: latest=false

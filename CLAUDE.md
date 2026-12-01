@@ -108,7 +108,7 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
   - regenerate the GP macro table (`scripts/gen_macros.py`) and grep for glyphs of symbols whose
     macros changed;
   - the fuzzer image's release: run `release.yml` for the new `gp-vX` tag with `image` set, which
-    publishes `ghcr.io/ascrivener/jam-lean-target:vX`;
+    publishes `ghcr.io/ascrivener/jam-lean:vX` (and the transitional `jam-lean-target:vX`);
   - an independent review of the companion book against the new paper (equations, readings, claims);
   - the book's paper table: update `VERSION`/`COMMIT` in `scripts/gen_gp_labels.py` and regenerate
     `docs/site/gp-labels.json`; keep the old `docs/site/gp-equations.json`, regenerate it
@@ -128,7 +128,8 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
   executables `jam-lean-target`, `pvmrun`, `refinegen`, `profile`; `docs/fuzz-target.md`) and builds
   against the model at the same commit, with no pin. The `model` CI job builds it and runs its tests;
   no module under `JAM/`, `PVM/` or `JamCrypto/` may import it (CI check). jam-lean's `main`
-  publishes the fuzzer image, still named `ghcr.io/ascrivener/jam-lean-target` because outside
+  publishes the fuzzer image as `ghcr.io/ascrivener/jam-lean` (Adam, 2026-12-01), with the same
+  tags under the old name `ghcr.io/ascrivener/jam-lean-target` for a transition, because outside
   fuzzer teams use it (`image.yml`).
 - **Logging:** the text of log messages is never specified. Log sites are proved frame-only:
   terminates, keeps memory and the allocator context, and writes only its own buffer.

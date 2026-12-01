@@ -16,8 +16,15 @@ jam-lean parent session is archived.
   is `target/docs/HANDOFF.md`.
 - The `model` CI job builds the target and runs its tests. A CI check forbids `PVM`/`JAM`/`JamCrypto`
   modules from importing it.
-- jam-lean's `image.yml` publishes the fuzzer image, still `ghcr.io/ascrivener/jam-lean-target`.
-  `release.yml` has an `image` input that publishes `vX` for a tag `gp-vX`.
+- jam-lean's `image.yml` publishes the fuzzer image as `ghcr.io/ascrivener/jam-lean` (Adam's
+  rename, 2026-12-01) and, for a transition, under the old name `ghcr.io/ascrivener/jam-lean-target`
+  (Adam granted jam-lean write access to that package). `release.yml` has an `image` input that
+  publishes `vX` for a tag `gp-vX`.
+- The official GP v0.8.1 fuzzer sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, forks and
+  no_forks, pinned at `15f206d`; Adam approved the pin) replay 102/102 each in the `model` job and
+  in `image.yml`.
+- `JamTarget.Replay` holds `replaySession`/`replayTrace` (and the `…With` forms that take the
+  parameters and the starting session), for the vectors work.
 - The old repository is to be archived by Adam, with a final README pointing here.
 
 ## 2026-11-26/27: review, speedups, new modelling, Mathlib proofs (read first)

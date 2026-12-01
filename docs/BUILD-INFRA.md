@@ -37,7 +37,8 @@ still open.
     trie, shuffle, erasure, the STF suites, the hash vectors, Ψ_R/Ψ_I, witnessrun and the four
     block-import traces), then the conformance-fuzzer target (`target/`, merged from jam-lean-target
     on 2026-12-01): it builds `JamTarget` and its executables and runs the target's checks from
-    `target/` (crafter replay, block-level, extra v0.8.1, PVM and refine vectors; see
+    `target/` (the official GP v0.8.1 fuzzer sessions of jam-fuzzing, crafter replay, block-level,
+    extra v0.8.1, PVM and refine vectors; see
     `docs/fuzz-target.md`). It also checks that no `PVM`, `JAM` or `JamCrypto` module imports the
     target. It restores the model's own cache (`lake-model-…`, saved by main without Services), else
     the newest full build.
@@ -45,8 +46,9 @@ still open.
     `scripts/CheckAxioms.lean`, witnesscheck, bootstrapcheck and the generated-file checks, then the
     cache save and (main) the `lake-cache` publish.
 - **`image.yml`** (separate from `ci.yml`) builds the fuzzer image from `target/Dockerfile`, checks it
-  the way jam-fuzzing runs Docker targets, and on `main` pushes `ghcr.io/ascrivener/jam-lean-target`
-  (`latest` and the short SHA), for pushes that change the model, the target's code, the image or
+  the way jam-fuzzing runs Docker targets (including the official GP v0.8.1 fuzzer sessions), and on
+  `main` pushes `ghcr.io/ascrivener/jam-lean` and the transitional alias
+  `ghcr.io/ascrivener/jam-lean-target` (`latest` and the short SHA, the same build), for pushes that change the model, the target's code, the image or
   its checks. `release.yml` with `image` set also publishes `vX` for a `gp-vX` tag. There is no
   jam-lean-target pin any more, so no pin-bump PRs.
 - The proofs run **only on a manual run** (`workflow_dispatch`, decided 2026-11-25): pushes and PRs

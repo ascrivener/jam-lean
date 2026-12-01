@@ -42,12 +42,14 @@ under GP v0.8.0 (the last v0.8.0 target is commit `671f256`).
      (`sessionCrypto_eq_crypto`); on tiny and fuzz it differs from `JAM.crypto` only in the domain (Adam,
      2026-11-30, option C; this replaces the fixed 2048 of 2026-11-25). The fuzz chain's ring size
      is not stated by jam-fuzzing issue 215; sizing it by its 255 genesis validators is our reading.
-7. **Suspended until GP 0.8.1 fuzzer data exists** (as jam-lean suspends its v0.8.0 vectors):
+7. **GP 0.8.1 fuzzer data.** Since 2026-12-01 (after the merge into jam-lean) the official GP v0.8.1
+   fuzzer sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, `forks` and `no_forks`, pinned at
+   `15f206d`) replay 102/102 each in jam-lean's `model` job and in the image check. Still suspended:
    * the recorded 0.8.0 fuzzer sessions (`forks`, `no_forks`) and the shadow driver on them, in CI
      and in the image check: they are GP v0.8.0 chains (H_R, C(13), C(255), assurances, seals);
    * replays of the published 0.8.0 fuzz-reports traces (item 2), and the polkajam feed workflow
      (a polkajam v0.8.0 testnet; manual trigger only).
-   What runs instead: the refine vectors (`vectors/refine/0.8.1-tiny`) and the block vectors
+   What else runs: the refine vectors (`vectors/refine/0.8.1-tiny`) and the block vectors
    (`vectors/blocks`), both regenerated under v0.8.1 and checked byte for byte; a crafted v0.8.1
    session (CI and the image); the official PVM vectors. The generators start from the 0.8.0
    genesis converted to v0.8.1 form (`JamTarget/Upgrade.lean`).

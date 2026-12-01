@@ -43,8 +43,9 @@ of the paper the model implements (built from [`docs/site/`](docs/site/README.md
   literal definitions ([Fast paths](#fast-paths), [`docs/fast-paths.md`](docs/fast-paths.md)).
 * **A conformance-fuzzer target.** [`target/`](target/) runs the model as a target of the JAM
   conformance fuzzer (fuzzer protocol v1), published as the Docker image
-  `ghcr.io/ascrivener/jam-lean-target`. It was the separate repository jam-lean-target until it
-  was merged in on 2026-12-01. See [`docs/fuzz-target.md`](docs/fuzz-target.md).
+  `ghcr.io/ascrivener/jam-lean` (the old name `ghcr.io/ascrivener/jam-lean-target` gets the same
+  tags for a transition). It answers the official GP v0.8.1 fuzzer sessions as recorded. It was
+  the separate repository jam-lean-target until it was merged in on 2026-12-01. See [`docs/fuzz-target.md`](docs/fuzz-target.md).
 
 **What's proven:** [`docs/whats-proven.md`](docs/whats-proven.md) summarises the theorems about real
 service binaries (witness, and Parity's bootstrap service with its picoalloc heap allocator; last

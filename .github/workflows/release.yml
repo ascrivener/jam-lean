@@ -3,7 +3,8 @@ name: Release
 # Run workflow (Claude sessions can trigger it too, after Adam's go-ahead). Tags cannot be pushed
 # from Claude cloud sessions, so this is how releases are made. A tag made with the workflow token
 # does not trigger other workflows, so with `image` set this one starts image.yml on the tag itself,
-# which publishes the fuzzer image ghcr.io/ascrivener/jam-lean-target:vX for tag gp-vX.
+# which publishes the fuzzer image ghcr.io/ascrivener/jam-lean:vX (and the transitional
+# ghcr.io/ascrivener/jam-lean-target:vX) for tag gp-vX.
 on:
   workflow_dispatch:
     inputs:
@@ -21,7 +22,7 @@ on:
         required: false
         default: ''
       image:
-        description: 'Also build and publish the fuzzer image for the tag (gp-vX -> jam-lean-target:vX)'
+        description: 'Also build and publish the fuzzer image for the tag (gp-vX -> jam-lean:vX)'
         type: boolean
         required: false
         default: false

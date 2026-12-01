@@ -129,10 +129,10 @@ jobs:
       - name: Fetch the pinned test vectors
         run: scripts/fetch-vectors.sh
 
-      - name: Vector runner (programs/)
+      - name: Vector runner (programs/ and vectors/readings/pvm)
         run: lake build pvmtest
 
-      - name: Block gas checker (programs/ and gas-tests/)
+      - name: Block gas checker (programs/, gas-tests/ and vectors/readings/pvm)
         run: lake build gascheck
 
       - name: Blake2b vectors

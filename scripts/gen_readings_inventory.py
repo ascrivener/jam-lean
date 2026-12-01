@@ -176,11 +176,18 @@ def code_hits():
     return out
 
 
+def file_stem(iid):
+    """The file stem of an item's vectors: the id itself, except that a code candidate's
+    `C:<file>#<hash>` becomes `C-<file with / and . as ->-<hash>` (e.g. C-PVM-Blob-lean-fd03d9)."""
+    return re.sub(r"[:/.#]", "-", iid) if iid.startswith("C:") else iid
+
+
 def vectors_for(iid):
     if not VECTORS.exists():
         return []
+    st = file_stem(iid)
     return sorted(p.relative_to(ROOT).as_posix() for p in VECTORS.rglob("*.json")
-                  if p.stem == iid or p.stem.startswith(iid + "-") or p.stem.startswith(iid + "_"))
+                  if p.stem == st or p.stem.startswith(st + "-") or p.stem.startswith(st + "_"))
 
 
 def esc(s):

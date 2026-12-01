@@ -30,8 +30,9 @@ the closed model once on a trace block and checks it against the core (`closedAg
   is new. The only imports from outside JamCrypto are `JAM.Crypto`, `JAM.Sha512`,
   `JAM.Keccak` and `JAM.Blake2b`.
   * Ed25519 (`Ed25519`, `Ed25519Sign`).
-  * Bandersnatch IETF VRF (`Bandersnatch`, `BandersnatchSign`), Thin VRF (`ThinVrf`) and Pedersen
-    VRF (`PedersenVrf`).
+  * The Bandersnatch curve, point encoding and Elligator 2 (`Bandersnatch`), the ark-vrf 0.1.0
+    secret derivation the development keys use (`BandersnatchSign`), the Thin VRF (`ThinVrf`) and
+    the Pedersen VRF (`PedersenVrf`).
   * The ring root and ring VRF (`Ring*`), over BLS12-381 (`Bls12381*`).
   * BLS signatures of GP v0.8.1 §3.8.2 (`Bls`, `JamCrypto.Bls.verify`): the double public key of
     ePrint 2022/1611, pairing verification, and the conventions of w3f-bls 0.3.4 (readings
@@ -48,8 +49,7 @@ the closed model once on a trace block and checks it against the core (`closedAg
   * The reading of the v0.8.1 path's spec, Draft 35 (`Reading`: `.prose`, the default, or `.vectors`).
 * `JamCryptoTest.lean` (`cryptotest`) and its vectors `JamCryptoTest/vectors/` (see their README).
   The provenance generator is in `JamCryptoTest/generator/` and is not built.
-* `RingTest.lean` (`ringtest`) and its vectors `JamCryptoTest/ring/*.txt` (`tests/vectors/` in the
-  target). The generators are in `JamCryptoTest/ring/gen/` and are not built.
+* `RingTest.lean` (`ringtest`) and its vectors `JamCryptoTest/ring/ring-d35.txt` (Draft 35).
 * `JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin`, the ring VRF's KZG SRS (see
   `JamCryptoTest/data/README.md`).
   * 590320 octets, sha256 `1d7d27e4f5f3c6190989bea58803180d3e19f725a57069392a405ac78b233c7d`.
@@ -93,8 +93,8 @@ import Fast modules).
   sequence of field operations as `JamCrypto.Curve`/`Modular` and proved to correspond: `add`,
   `neg`, `sub`, `smul` (double-and-add), `eq`, `isZero`, `valid`, `toAffine`, `powMod`, `invMod`,
   `isSquare`, `sqrtTS`.
-* `Fast/Bandersnatch.lean`: `elligator2_rel`, `hashToCurve_rel`, `ietfVerify_eq`, `vrfOutput_eq`,
-  `Thin.hashToCurve_rel`, `Thin.verify_eq`, `Thin.vrfOutput_eq`.
+* `Fast/Bandersnatch.lean`: `elligator2_rel`, `Thin.hashToCurve_rel`, `Thin.verify_eq`,
+  `Thin.vrfOutput_eq`.
 * `Fast/G1F.lean`: BLS12-381's G1 over any lawful fast field with modulus q (`IsFq`), each operation
   the same sequence of field operations as `JamCrypto.G1` and proved to correspond: `dbl`,
   `addMixed`, `addJ`, `negJ`, `toAff` (its inversion is the reference `Fq.inv` on the value),
@@ -111,35 +111,30 @@ import Fast modules).
   coordinates over 𝔽_r) over any lawful fast field with modulus r (`IsFr`), each operation the same
   sequence of field operations as the reference and proved to correspond: `addE`, `dblE`, `smulW`
   (the 4-bit window table), `isZero`, `eq`, `toAff`, `onCurve`, `inSubgroup`, `Fr.sqrt?`
-  (Tonelli–Shanks), `decodeUnchecked`, `decode`, `ell2Map`, `hashToCurve`. An inversion is the
-  reference `Fr.inv` on the value.
-* `Fast/RingCurve.lean`: these on `Fast.Fr`, swapped in for `Ring.Curve.decode`,
-  `Ring.Curve.smulW` and `Ring.hashToCurve` by `@[csimp]` (a reference extended point is converted
+  (Tonelli–Shanks), `decodeUnchecked`, `decode`.
+* `Fast/RingCurve.lean`: these on `Fast.Fr`, swapped in for `Ring.Curve.decode` and
+  `Ring.Curve.smulW` by `@[csimp]` (a reference extended point is converted
   when its coordinates are reduced, as every point the reference decodes or computes is; otherwise
   the reference runs).
-* `Fast/Ring.lean`: the ring entry points (`Ring.root`, `withSelectors`, `verify`, `verify081`,
-  `crypto` and the functions between them) restated so that their compiled code uses the
-  replacements; each is equal to its reference (`rfl`, or rewriting), and `@[csimp]` swaps it in.
-  `verify081` and `crypto` are restated as their elaborated terms (with the reference's own match
-  auxiliaries): restated from source text, the kernel's comparison of the two definitions' matchers
-  times out.
+* `Fast/Ring.lean`: the ring entry points (`Ring.root`, `withSelectors`, `verify081`, `crypto` and
+  the functions between them) restated so that their compiled code uses the replacements; each is
+  equal to its reference (`rfl`, or rewriting), and `@[csimp]` swaps it in. `verify081` is restated
+  as its elaborated term (with the reference's own match auxiliaries): restated from source text,
+  the kernel's comparison of the two definitions' matchers times out.
 * `Fast/Ed25519.lean`: `verifyWith_eq` (all three `Rules`), `verify_eq`.
 * `Fast/Crypto.lean`: `Fast.withSignatures` and `withSignatures_eq : Fast.withSignatures … =
   JamCrypto.withSignatures …` — what executables use in place of `withSignatures`.
 
-**Hash to curve, and two structural edits of the reference (Adam, 2026-11-27).** The reference
+**Hash to curve, and a structural edit of the reference (Adam, 2026-11-27).** The reference
 `Bandersnatch.elligator2` destructured a pair out of an `if`
-(`let (x, odd) := if isSquare gx1 q then (x1, true) else (x2, false)`), and `Ring.ell2Map` a triple
-(`let (x, y0, sgn0) := if isQR gx1 then (x1, (sqrt? gx1).getD 0, true) else (x2, …, false)`). The
-kernel could not check any unfolding of such a body: it reduced `isSquare` on symbolic arguments and
-ran out of memory. Both definitions now bind the condition once and select each component with its
-own `if`:
-`let odd := isSquare gx1 q; let x := if odd then x1 else x2`, and
-`let sgn0 := isQR gx1; let x := if sgn0 then x1 else x2; let y0 := if sgn0 then (sqrt? gx1).getD 0
-else (sqrt? (g x2)).getD 0`. The change is purely structural: each component is the same expression
-under the same condition, and every vector passes unchanged. The fast `elligator2`,
-`Bandersnatch.hashToCurve`, `Thin.hashToCurve`, `Ring.ell2Map` and `Ring.hashToCurve` are proved
-equal to them, and the fast verifiers use them.
+(`let (x, odd) := if isSquare gx1 q then (x1, true) else (x2, false)`). The kernel could not check
+any unfolding of such a body: it reduced `isSquare` on symbolic arguments and ran out of memory.
+The definition now binds the condition once and selects each component with its own `if`:
+`let odd := isSquare gx1 q; let x := if odd then x1 else x2`. The change is purely structural: each
+component is the same expression under the same condition, and every vector passes unchanged. The
+fast `elligator2` and `Thin.hashToCurve` are proved equal to them, and the fast verifiers use them.
+(The same edit was made to the ring code's own Elligator 2 map, `Ring.ell2Map`, of the GP v0.8.0 ring
+VRF, removed on 2026-12-01.)
 
 Proof-engineering notes for further work in these files: the kernel reduces matches on non-constructor
 discriminants and `if`s through their `Decidable` instances when a cast compares differently shaped
@@ -151,7 +146,7 @@ match discriminant before touching `let`s; prefer `rw`, `extract_lets` and lemma
 vectors and randomized inputs, as an extra check.
 
 Timings (this container; reference → fast): per valid signature (cryptotest), Ed25519 1.82 ms →
-0.60 ms, IETF VRF about 13 ms → 3.7 ms, Thin VRF 12–17 ms → 3.8 ms; ring (ringtest, mean over the
+0.60 ms, Thin VRF 12–17 ms → 3.8 ms; ring (ringtest, mean over the
 vectors) valid proof verification 124 ms → 46 ms, ring root for 1023 keys 2.15 s → 0.70 s.
 
 ## Derivation
@@ -160,23 +155,23 @@ Nothing is ported from an implementation. Each part is written from its specific
 published test vectors are the reference:
 
 * **Ed25519:** RFC 8032, with ZIP 215's acceptance rules.
-* **Bandersnatch VRFs:** the Bandersnatch VRF-AD specification.
-  * The v0.8.0 path follows the draft GP v0.8.0 cites (Draft 29), read together with ark-vrf
-    0.1.0's vectors, which are the draft's own.
-  * The v0.8.1 path follows Draft 35 (commit 181aba2), the draft GP v0.8.1 cites.
+* **Bandersnatch VRFs:** the Bandersnatch VRF-AD specification, Draft 35 (commit 181aba2), the
+  draft GP v0.8.1 cites. (Until 2026-12-01 JamCrypto also carried a GP v0.8.0 path, the IETF VRF
+  and ring VRF of Draft 29 as ark-vrf 0.1.0 implements them, selected by `JamCrypto.GpVersion`.
+  Adam removed it, keeping only v0.8.1.)
 * **Ring proof:** eprint 2023/002.
 * **Hashing to the curve:** RFC 9380.
 
-Where a spec's prose and its vectors disagree, the v0.8.0 path follows the vectors (it stays as
-validated against the 0.8.0 data). The v0.8.1 path follows the prose of the cited Draft 35 by
-default and the vectors on request, through one switch, `JamCrypto.Reading` (Adam, 2026-11-25; see
+Where Draft 35's prose and its vectors disagree, JamCrypto follows the prose by default and the
+vectors on request, through one switch, `JamCrypto.Reading` (Adam, 2026-11-25; see
 "The two readings of Draft 35" below). Each case is listed below.
 
 
-Points where the GP v0.8.0 leaves the cryptography to its references, and where the model and the
-references disagree. One section per point.
+Points where the GP leaves the cryptography to its references, and where the model and the
+references disagree. One section per point. The first two were found under GP v0.8.0 and are kept
+for the record.
 
-## Ring root: the ring size is the validator count V, not |k| (GP ambiguity)
+## Ring root: the ring size is the validator count V, not |k| (GP ambiguity; GP v0.8.0)
 
 GP Appendix G defines O(**k**) = commit(**k**) and defers commit to the Bandersnatch ring VRF.
 The ring proof's polynomial domain depends on a *ring size*, which the GP does not fix: ark-vrf
@@ -184,8 +179,10 @@ sizes the domain as the least power of two ≥ ring size + 257 (512 for 6, 2048 
 
 The 0.8.0 vectors fix it at the chain's V, whatever |γ_P'| is: in jam-test-vectors 0.8.0
 `stf/safrole/full/enact-epoch-change-with-set-resize-1.json`, γ_P' holds 6 keys and its γ_Z' is the
-commitment over the domain of 2048 (ring size 1023), not 512. `JamCrypto.Ring.root srs V keys`
-takes V explicitly; `JamCryptoTest/ring/ring-root-jam.txt` includes that case.
+commitment over the domain of 2048 (ring size 1023), not 512. `JamCrypto.Ring.root srs n keys k`
+takes the ring size explicitly. (The v0.8.0 ring vectors that checked this, `ring-root-jam.txt`, were
+removed with the v0.8.0 path on 2026-12-01. For v0.8.1, see "Ring domain" below: the draft v0.8.1
+vectors size the ring by V as well.)
 
 ## Context strings: `$jam_…` is notation, not octets (model issue in jam-lean)
 
@@ -216,35 +213,27 @@ with s = 0, all valid. `JamCrypto.Ed25519.verify` follows ZIP 215; the RFC 8032 
 are parameters (`Ed25519.Rules`), and `JamCryptoTest/vectors/ed25519.txt` gives each vector's
 verdict under all three.
 
-## Bandersnatch IETF VRF: the cited spec draft's prose disagrees with its vectors
+## Bandersnatch IETF VRF of GP v0.8.0 (removed)
 
-GP v0.8.0 Appendix G cites the Bandersnatch VRF-AD specification, "Draft 29" (biblio.bib,
-`hosseini2024bandersnatch`). Draft 29 (davxy/bandersnatch-vrf-spec, commit 01b0eb0, §2.1) says
-`cLen` = 16 and that `string_to_int` reads little-endian. A 16-octet challenge would make the
-signature 32 + 16 + 32 = 80 octets, but GP (bandersnatch.tex) has 𝔹̄_k⟨c⟩⟨m⟩ ⊂ 𝕐_96. Draft 29's
-own IETF test vectors are those of ark-vrf 0.1.0: a 32-octet c, derived as the first 32 octets of
-the SHA-512 challenge hash read big-endian, reduced mod r, stored little-endian (ark-vrf 0.1.0
-`utils::challenge_rfc_9381`). Draft 28 (commit 38cf32d) still says `cLen` = 32. `JamCrypto.Bandersnatch`
-follows the vectors and GP's 96 octets. One further detail comes from arkworks 0.5 rather than from
-RFC 9380, which the spec cites: `expand_message_xmd` pads with 48 zero octets instead of SHA-512's
-block size of 128. (The Elligator 2 sign rule, y odd for the first candidate x and even for the
-second, is RFC 9380's own: §6.7.1 steps 6 and 7, sgn0(y) = 1 and 0. An earlier version of this
-page listed it as a deviation; it is not one. Z = 5 is also RFC 9380's choice, App. H.3, and the
-map to the Edwards curve is its App. D.1.) The fuzzer's blocks verify with this.
+GP v0.8.0 cited Draft 29 of the VRF spec for the IETF VRF, whose prose (`cLen` = 16, a
+little-endian challenge) disagreed with its own vectors, those of ark-vrf 0.1.0 (a 32-octet
+challenge read big-endian, and arkworks 0.5's 48-octet Z_pad); JamCrypto followed the vectors and
+GP's 96 octets, and the fuzzer's 0.8.0 blocks verified with that. GP v0.8.1 replaced the IETF VRF
+with the Thin VRF (below), and the IETF code was removed on 2026-12-01.
 
 ## GP v0.8.1 (GP #550): Thin VRF and the VRF spec's Draft 35
 
 GP v0.8.1 switches 𝔹̄ to the **Thin VRF** and cites the Bandersnatch VRF-AD specification
 **Draft 35** (davxy/bandersnatch-vrf-spec commit 181aba2) for all of Appendix G, so the ring VRF
-changes too. The v0.8.1 path is chosen by `JamCrypto.GpVersion.v081`; the default is v0.8.0. (jam-lean-target
-selects it with `--gp 0.8.1` or `JAM_GP=0.8.1`.)
+changes too. It is the only version JamCrypto implements (the v0.8.0 path, and `JamCrypto.GpVersion`
+that selected between them, were removed on 2026-12-01).
 
 * `JamCrypto/ThinVrf.lean`: suite `Bandersnatch-SHA512-ELL2-v1`, SHA-512 counter-mode transcript,
   hash to curve (DST suite_id ⌢ 0x60), output hash, Thin VRF prove and verify. Tests: the spec's 7
   thin vectors (`JamCryptoTest/vectors/bandersnatch_thin.txt`).
 * `JamCrypto/PedersenVrf.lean`: the Draft 35 Pedersen VRF. Tests: the spec's 7 pedersen vectors.
-* `JamCrypto/RingVerify081.lean`, and `Ring.Consts.v081` for the ring root: compared with v0.8.0,
-  the ring proof (SNARK) and the ring layout are unchanged. The constants (blinding base,
+* `JamCrypto/RingVerify081.lean`, and `Ring.Consts.v081` for the ring root: compared with GP
+  v0.8.0's ring VRF, the ring proof (SNARK) and the ring layout are unchanged. The constants (blinding base,
   padding point, accumulator seed; each is hash_to_curve of its name, which cryptotest checks)
   and the ring transcript's label (the new suite id) are new, and so are the Pedersen proof and
   the output hash. Tests: the spec's 7 ring vectors, roots and proofs (`JamCryptoTest/ring/ring-d35.txt`).
@@ -253,7 +242,7 @@ Choices the paper and the draft leave open:
 
 * **96-octet signature layout.** GP gives 𝔹̄ as 96-octet strings and reads Y from the signature,
   but the draft encodes only the proof (R, s). We read it as O ⌢ R ⌢ s, the output point first as
-  in the v0.8.0 IETF signature and the ring proof (`Thin.thinEncode`/`thinDecode`); Adam,
+  in GP v0.8.0's IETF signature and the ring proof (`Thin.thinEncode`/`thinDecode`); Adam,
   2026-11-25. The gap is raised upstream as gavofyork/graypaper#593. The planned check: once fuzzer
   blocks for 0.8.1 exist, only one layout will verify.
 * **Z_pad**, the fixed points and the ring transcript label: the draft's prose and its vectors
@@ -262,8 +251,7 @@ Choices the paper and the draft leave open:
   use domain 512; the spec's later commit 0b7422f regenerates them at 2048, and our root matches
   that regeneration too. Adam, 2026-11-25: the v0.8.1 path uses the fixed domain 2048 of the cited
   §5 for every chain, tiny included (`Ring.domain081`, a parameter of `Ring.crypto`), as the
-  reading of the cited spec, to be confirmed by 0.8.1 vectors or fuzzer blocks. The v0.8.0 path
-  stays sized by V.
+  reading of the cited spec, to be confirmed by 0.8.1 vectors or fuzzer blocks.
   **Settled by the v0.8.1 vectors (2026-11-30):** jam-conformance/jam-test-vectors#117 (draft, head
   af66762) sizes the ring by the chain's V, as v0.8.0 did: its `stf/safrole/README.md` (line 28)
   says "for tiny initialize the `RingProofParams` with `ring_size = 6`; while for full `ring size =
@@ -278,8 +266,8 @@ Adam, 2026-11-25 (option A): on the v0.8.1 path the cited spec's **prose** is th
 and the reading of its **vectors** is an explicit switch. `JamCrypto.Reading` is `.prose` or
 `.vectors`; `Thin.hashToCurve`, `Thin.verify`, `Thin.sign`, `Pedersen.prove`/`verify`,
 `Ring.Consts.v081`, `Ring.verify081`, `Ring.crypto` and `withSignatures` take it as their last
-argument, default `.prose`. The v0.8.0 path has no reading. (jam-lean-target will select
-`.vectors` as a listed assumption.)
+argument, default `.prose`. (The fuzzer target, `target/`, selects `.vectors` as a listed
+assumption.)
 
 | Point | Draft 35 prose (`.prose`, default) | Draft 35 vectors (`.vectors`) |
 |---|---|---|
@@ -342,8 +330,8 @@ The GP v0.8.1 crypto readings are still to be confirmed by 0.8.1 vectors or fuzz
 
 * The 96-octet Thin VRF signature is read as O ⌢ R ⌢ s. GP gives 96 octets; the VRF spec encodes only
   R ⌢ s (Adam, 2026-11-25; raised as gavofyork/graypaper#593).
-* The ring domain is fixed at 2048 for every chain, per Draft 35 §5 (Adam, 2026-11-25). v0.8.0
-  stays sized by V.
+* The ring domain is fixed at 2048 for every chain, per Draft 35 §5 (Adam, 2026-11-25); the closed
+  model takes it as a parameter since the draft v0.8.1 vectors size it by V (above).
 * Where Draft 35's prose and vectors disagree (Z_pad, the fixed points, the ring transcript label),
   the default is the prose (`Reading.prose`) and the vectors are a switch (`Reading.vectors`); Adam,
   2026-11-25. Only 0.8.1 vectors or fuzzer blocks can say which one JAM implementations use.

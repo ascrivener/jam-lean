@@ -1,7 +1,7 @@
 import JAM.BlockImport
 import Tests.TraceState
 import Tests.V080
-import JamCrypto.Bandersnatch
+import Tests.V080Output
 import JAM.Model
 
 /-!
@@ -32,7 +32,7 @@ GP #562); each block is read with `Tests.V080.step080`, which drops the anchors.
 The cryptographic primitives (`JAM.Crypto`) are supplied as follows:
 * verification (Ed25519, Bandersnatch VRF signatures, Ring VRF): accepts every signature and proof,
   as the trace blocks are known to be validly signed;
-* the VRF output Y (`bsOut`, `bsRingOut`): `JamCrypto.Bandersnatch.octetOutput`, the output-point hash
+* the VRF output Y (`bsOut`, `bsRingOut`): `JAM.V080.octetOutput`, the output-point hash
   of the Bandersnatch VRF specification over the signature's first 32 octets as given;
 * the ring root O (`bsRingRoot`): the pairs (keys of γ_P, γ_Z) of the states seen so far, since
   every state satisfies γ_Z = O(γ_P); an unknown key sequence yields the empty root.
@@ -47,10 +47,10 @@ def hexS (l : List UInt8) : String :=
 def oracle (roots : List (List (List UInt8) × List UInt8)) : Crypto :=
   { edVerify := fun _ _ _ => true
     bsVerify := fun _ _ _ _ => true
-    bsOut := JamCrypto.Bandersnatch.octetOutput
+    bsOut := JAM.V080.octetOutput
     bsRingRoot := fun ks => (roots.lookup ks).getD []
     bsRingVerify := fun _ _ _ _ => true
-    bsRingOut := JamCrypto.Bandersnatch.octetOutput }
+    bsRingOut := JAM.V080.octetOutput }
 
 /-- The names of the state components, by the first octet of C(i). -/
 def componentName (k : List UInt8) : String :=
@@ -257,8 +257,8 @@ def closedAgrees (dir : System.FilePath) (name : String) : IO Bool := do
   let srs ← JamCrypto.Ring.Srs.load "JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin"
   let chain : Chain := { ancestors := [gh] }
   let composed := JamCrypto.withSignatures
-    (JamCrypto.Ring.crypto srs 6 (oracle []) (gp := .v081) (rd := .vectors))
-    (gp := .v081) (rd := .vectors)
+    (JamCrypto.Ring.crypto srs 6 (oracle []) (rd := .vectors))
+    (rd := .vectors)
   let outcome (r : Except BlockError (State × ImportTrace)) : String :=
     match r with
     | .ok (s', _) => s!"ok {hexS s'.root}"

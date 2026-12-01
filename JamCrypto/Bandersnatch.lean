@@ -2,25 +2,18 @@ import JamCrypto.Edwards
 import JAM.Sha512
 
 /-!
-# Bandersnatch IETF VRF (GP v0.8.0 Appendix G)
+# Bandersnatch: the curve, point encoding and the Elligator 2 map
 
-$\bssignaturebase{}_k^{m}\langle c\rangle$ is the IETF VRF of the Bandersnatch VRF-AD
-specification (Hosseini–Galassi, the draft GP cites), suite `Bandersnatch_SHA-512_ELL2`, with VRF
-input data $c$ and additional data $m$; $\mathcal{Y}$ is its output. The 96-octet signature is the
-output point $O$, then the proof $(c, s)$, 32 octets each.
+The Bandersnatch curve (eprint 2021/1152) over the BLS12-381 scalar field $\mathbb{F}_q$, as the
+VRF spec's Draft 35 (cited by GP v0.8.1) and arkworks use it, and what the Thin and Pedersen VRFs
+(`ThinVrf`, `PedersenVrf`) build on:
 
-Choices the spec's prose leaves open or states differently from its own test vectors follow those
-vectors and ark-vrf 0.1.0, which produce them:
-
-* the challenge is the first 32 octets of the SHA-512 transcript hash read **big-endian**, reduced
-  $\bmod r$, and stored little-endian (the prose says cLen = 16 and little-endian, which would not
-  fit GP's 96-octet signatures);
-* hash-to-curve is RFC 9380 `expand_message_xmd` (SHA-512) with a zero prefix $Z_{\text{pad}}$ of 48
-  octets (arkworks 0.5; RFC 9380 uses the hash block size, 128), field elements read big-endian
-  $\bmod q$, and the arkworks Elligator 2 map, whose sign choice is "y odd for the first candidate";
 * points: $y$ little-endian (must be $< q$), the top bit of the last octet set iff $x > (q - 1)/2$
   (the top bit is ignored when $x = 0$); decoded points must lie in the prime-order subgroup;
-* $c$ is reduced $\bmod r$; $s$ must be below $r$.
+* the arkworks Elligator 2 map $\mathbb{F}_q \to$ curve, whose sign choice is "y odd for the first
+  candidate", which the Draft 35 hash to curve (`Thin.hashToCurve`) uses.
+
+(The IETF VRF of GP v0.8.0, which also lived here, was removed on 2026-12-01.)
 -/
 
 namespace JamCrypto.Bandersnatch
@@ -77,23 +70,6 @@ def decode (bs : List UInt8) : Option Point := do
   guard (inSubgroup P)
   return P
 
-/-- The suite string. -/
-def suiteString : List UInt8 := "Bandersnatch_SHA-512_ELL2".toUTF8.toList
-
-/-- The hash-to-curve domain separation tag:
-    $\text{"ECVRF}\_\text{"} \frown \text{h2c suite id} \frown \text{suite string}$. -/
-def dst : List UInt8 :=
-  "ECVRF_".toUTF8.toList ++ "Bandersnatch_XMD:SHA-512_ELL2_RO_".toUTF8.toList ++ suiteString
-
-/-- expand_message_xmd (RFC 9380 §5.3.1) with SHA-512, 96 output octets, and the arkworks 0.5
-    zero prefix of 48 octets. -/
-def expandMessage (msg : List UInt8) : List UInt8 :=
-  let dstPrime := dst ++ [UInt8.ofNat dst.length]
-  let b0 := JAM.Sha512.hash (List.replicate 48 0 ++ msg ++ [0, 96, 0] ++ dstPrime)
-  let b1 := JAM.Sha512.hash (b0 ++ [1] ++ dstPrime)
-  let b2 := JAM.Sha512.hash ((b0.zip b1).map (fun (u, v) => u ^^^ v) ++ [2] ++ dstPrime)
-  (b1 ++ b2).take 96
-
 /-- Montgomery-form constants of arkworks' Bandersnatch `Elligator2Config`. -/
 def montB : Nat := 25465760566081946422412445027709227188579564747101592991722834452325077642517
 def montAoverB : Nat := 22511181562295907836254750456843438087744031914659733450388350895537307167857
@@ -119,58 +95,5 @@ def elligator2 (u : Nat) : Option Point := do
   if tv2 == 0 then return curve.ofAffine 0 1
   let inv := invMod tv2 q
   return curve.ofAffine (inv * tv1 % q * s % q) (inv * t % q * subMod s 1 q % q)
-
-/-- hash_to_curve (RFC 9380 §3) with Elligator 2, as ark-vrf 0.1.0 instantiates it. -/
-def hashToCurve (data : List UInt8) : Option Point := do
-  let u := expandMessage data
-  let P0 ← elligator2 (beToNat (u.take 48) % q)
-  let P1 ← elligator2 (beToNat (u.drop 48) % q)
-  let P := curve.smul 4 (curve.add P0 P1)
-  guard (curve.valid P)
-  return P
-
-/-- The challenge for the points and additional data (spec §1.10, ark-vrf 0.1.0). -/
-def challenge (pts : List Point) (ad : List UInt8) : Nat :=
-  let h := JAM.Sha512.hash (suiteString ++ [2] ++ pts.flatMap encode ++ ad ++ [0])
-  beToNat (h.take 32) % r
-
-/-- $x \in \bssignaturebase{}_k^{m}\langle c\rangle$: the IETF VRF signature `sig`
-    $= O \frown c \frown s$ is valid under the public key `key` for VRF input data `ctx` and
-    additional data `msg` (spec §2.3). -/
-def ietfVerify (key ctx msg sig : List UInt8) : Bool := Id.run do
-  if key.length != 32 || sig.length != 96 then return false
-  let s := leToNat (slice sig 64 32)
-  if s ≥ r then return false
-  let c := leToNat (slice sig 32 32) % r
-  let some Y := decode key | return false
-  let some O := decode (sig.take 32) | return false
-  let some I := hashToCurve ctx | return false
-  let E := curve
-  let U := E.sub (E.smul s G) (E.smul c Y)
-  let V := E.sub (E.smul s I) (E.smul c O)
-  if !(E.valid U && E.valid V) then return false
-  return challenge [Y, I, O, U, V] msg == c
-
-/-- The output hash of the first 32 octets of a signature or ring proof taken as they are, without
-    decoding them: the first 32 octets of
-    $\text{SHA-512}(\mathtt{Bandersnatch\_SHA\text{-}512\_ELL2} \frown [3] \frown \text{point} \frown [0])$.
-    For a canonical point encoding this is `vrfOutput`; it is what `vrfOutput` falls back to for an
-    encoding that does not decode, and the trace runner's oracle ([`Tests/TraceTest.lean`](https://github.com/ascrivener/jam-lean/blob/main/Tests/TraceTest.lean)) uses it as
-    $\mathcal{Y}$. Moved from `JAM.Sha512.vrfOutput`: the model never uses it. -/
-def octetOutput (sig : List UInt8) : List UInt8 :=
-  (JAM.Sha512.hash (suiteString ++ [3] ++ sig.take 32 ++ [0])).take 32
-
-/-- The output hash of an output point:
-    $\text{SHA-512}(\text{suite} \frown 3 \frown \text{point} \frown 0)$ (RFC 9381 §5.2). -/
-def pointToHash (O : Point) : List UInt8 :=
-  JAM.Sha512.hash (suiteString ++ [3] ++ encode O ++ [0])
-
-/-- $\mathcal{Y}(\mathit{sig})$ (GP Appendix G): the first 32 octets of the output hash of the
-    output point $O$, the first 32 octets of the signature. For an encoding that does not decode (no
-    valid signature has one) it hashes the octets as given (`octetOutput`). -/
-def vrfOutput (sig : List UInt8) : List UInt8 :=
-  match decodeOnCurve (sig.take 32) with
-  | some O => (pointToHash O).take 32
-  | none => octetOutput sig
 
 end JamCrypto.Bandersnatch

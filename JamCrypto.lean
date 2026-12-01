@@ -24,7 +24,7 @@ The JAM model's parametric core (`JAM.importBlockWith`) takes its cryptography a
 ([`docs/jamcrypto.md`](https://github.com/ascrivener/jam-lean/blob/main/docs/jamcrypto.md)):
 
 * Ed25519 signatures (`JamCrypto.Ed25519`, `JamCrypto.Ed25519Sign`);
-* the Bandersnatch IETF, Thin and Pedersen VRFs (`JamCrypto.Bandersnatch`, `JamCrypto.ThinVrf`,
+* the Bandersnatch Thin and Pedersen VRFs of GP v0.8.1 (`JamCrypto.Bandersnatch`, `JamCrypto.ThinVrf`,
   `JamCrypto.PedersenVrf`) and the ring root and ring VRF (`JamCrypto.Ring`), the latter over
   BLS12-381;
 * the BLS12-381 group G2 (`JamCrypto.G2`): group law, scalar multiplication, subgroup check and

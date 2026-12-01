@@ -12,11 +12,11 @@ has order `N` and cofactor 4.
 * `decode`: the compressed 32-octet encoding of the Bandersnatch VRF spec (arkworks): $y$ little
   endian, the top bit of the last octet set when $x$ is the larger of $\pm x$. A key decodes only
   when it is on the curve and in the prime-order subgroup.
-* The constants of the ring: the Pedersen blinding base `blindingBase` ($H$), the ring's
-  `accumulatorBase` (seed) and `padding` point, as fixed by the Bandersnatch VRF spec and ark-vrf
-  0.1.0 (`suites::bandersnatch`).
+* The constants of the ring under `Reading.vectors`: the Pedersen blinding base `blindingBase081`,
+  the ring's `accumulatorBase081` (seed) and `padding081` point, as the VRF spec's Draft 35 prints
+  them.
 
-This file is private to the ring code; the IETF VRF has its own Bandersnatch module.
+This file is private to the ring code; the Thin and Pedersen VRFs use the Bandersnatch module (`JamCrypto.Bandersnatch`).
 -/
 
 namespace JamCrypto.Ring.Curve
@@ -140,22 +140,7 @@ def decode (bs : List UInt8) : Option Aff := do
   let p ← decodeUnchecked bs
   if onCurve p && inSubgroup p then some p else none
 
-/-- The Pedersen blinding base $H$. -/
-def blindingBase : Aff :=
-  ⟨6150229251051246713677296363717454238956877613358614224171740096471278798312,
-   28442734166467795856797249030329035618871580593056783094884474814923353898473⟩
-
-/-- The ring accumulator base (the ring proof's seed point). -/
-def accumulatorBase : Aff :=
-  ⟨37805570861274048643170021838972902516980894313648523898085159469000338764576,
-   14738305321141000190236674389841754997202271418876976886494444739226156422510⟩
-
-/-- The ring padding point. -/
-def padding : Aff :=
-  ⟨26287722405578650394504321825321286533153045350760430979437739593351290020913,
-   19058981610000167534379068105702216971787064146691007947119244515951752366738⟩
-
-/-! ### GP v0.8.1: the same points of the VRF spec's Draft 35
+/-! ### The ring's points (GP v0.8.1: the VRF spec's Draft 35)
 
 hash_to_curve of "pedersen-blinding", "ring-accumulator" and "ring-padding" under suite
 `Bandersnatch-SHA512-ELL2-v1` (§4 and §5), as the draft prints them: the derivation with the

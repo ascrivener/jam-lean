@@ -4,6 +4,11 @@ The code and vectors moved to jam-lean on 2026-11-25 (`JamCrypto`, `JamCryptoTes
 jam-lean `docs/jamcrypto.md`). File paths below refer to jam-lean; ring vectors are under
 `JamCryptoTest/ring/` there. These notes stay as the target's record of the decisions.
 
+On 2026-12-01 JamCrypto's GP v0.8.0 path was removed (Adam): the IETF VRF, the v0.8.0 ring VRF,
+`JamCrypto.GpVersion` and the v0.8.0 crypto vectors. Names below such as `Ring.verify`,
+`Bandersnatch.ietfVerify`, `GpVersion.v081` and the v0.8.0 ring vector files no longer exist; the
+current state is in jam-lean `docs/jamcrypto.md`.
+
 Points where the GP v0.8.0 leaves the cryptography to its references, and where the model and the
 references disagree. One section per point.
 

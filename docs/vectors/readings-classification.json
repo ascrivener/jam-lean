@@ -1,293 +1,987 @@
 {
-  "_doc": "Hand-written classification for scripts/gen_readings_inventory.py. Keys are inventory ids (N<n> README notes, A<n> v0.8.1-A<n>, D35-<k>, BS<k>, C:<file>#<hash> code candidates). v: yes | no | covered (an existing davxy/koute vector already pins it). eff: S | M | L. 'parts' splits a note with several separable readings. Code candidates may instead say same_as (attach to a note) or noise (not a reading of the paper).",
-
-  "N1": {"v": "yes", "fmt": "pvm", "eff": "M", "sum": "𝔓_S compares register indices r_A = r_D, not register values φ_A = φ_D.",
+  "_doc": "Hand-written classification for scripts/gen_readings_inventory.py. Keys are inventory ids (N<n> README notes, A<n> v0.8.1-A<n>, D35-<k>, BS<k>, C:<file>#<hash> code candidates). v: yes | no | covered (an existing davxy/koute vector already pins it). eff: S | M | L. 'parts' splits a note with several separable readings. Code candidates may instead say same_as (attach to a note) or noise (not a reading of the paper). Every row needs a status: a vector in vectors/readings/ (named <id>.json or <id>-<n>.json), a reason (v no/covered with 'why'), or 'pending': 'chunk N' while the backlog is built (CLAUDE.md, 'Every reading gets a vector'; chunk 1: pvm and STFs without crypto, chunk 2: signed STFs and VRF proofs, chunk 3: PVM programs, accumulate and traces).",
+  "N1": {
+    "v": "yes",
+    "fmt": "pvm",
+    "eff": "M",
+    "sum": "𝔓_S compares register indices r_A = r_D, not register values φ_A = φ_D.",
     "input": "A basic block with a three-register instruction followed by one whose r_A ≠ r_D index-wise but whose registers hold equal values (and the converse), so the two readings give different block gas.",
-    "out": "the block cost with the index comparison", "alt": "a different block cost (value comparison)",
-    "why": ""},
-  "N2": {"v": "yes", "fmt": "pvm", "eff": "M", "sum": "𝔟 reads ζ at a negative branch target as 0 (trap), so 𝔟 = 1.",
+    "out": "the block cost with the index comparison",
+    "alt": "a different block cost (value comparison)",
+    "why": "",
+    "pending": "chunk 1"
+  },
+  "N2": {
+    "v": "yes",
+    "fmt": "pvm",
+    "eff": "M",
+    "sum": "𝔟 reads ζ at a negative branch target as 0 (trap), so 𝔟 = 1.",
     "input": "A program with a conditional branch whose offset makes ı + 𝒵(…) < 0, not taken, so only its cost differs.",
-    "out": "block gas with 𝔟 = 1 at that branch", "alt": "undefined (ζ at a negative index); an implementation wrapping the index modulo 2^32 reads some other octet"},
-  "N3": {"v": "yes", "fmt": "pvm", "eff": "S", "sum": "An accessible RAM index below 2^16 does not panic (the formula), though the prose says it always does.",
+    "out": "block gas with 𝔟 = 1 at that branch",
+    "alt": "undefined (ζ at a negative index); an implementation wrapping the index modulo 2^32 reads some other octet",
+    "pending": "chunk 1"
+  },
+  "N3": {
+    "v": "yes",
+    "fmt": "pvm",
+    "eff": "S",
+    "sum": "An accessible RAM index below 2^16 does not panic (the formula), though the prose says it always does.",
     "input": "A pvm vector whose initial page map makes a page below 2^16 readable, and a load from it.",
-    "out": "status halt, the loaded value in the register", "alt": "panic at the load (the prose)"},
-  "N4": {"v": "yes", "fmt": "pvm", "eff": "S", "sum": "Three-register r_D = min(12, ζ_{ı+2} mod 16) (v0.8.1 #554); v0.8.0 had no mod 16.",
+    "out": "status halt, the loaded value in the register",
+    "alt": "panic at the load (the prose)",
+    "pending": "chunk 1"
+  },
+  "N4": {
+    "v": "yes",
+    "fmt": "pvm",
+    "eff": "S",
+    "sum": "Three-register r_D = min(12, ζ_{ı+2} mod 16) (v0.8.1 #554); v0.8.0 had no mod 16.",
     "input": "A three-register instruction whose third octet is ≥ 16 (e.g. 0x13, so r_D = 3 under v0.8.1, 12 under v0.8.0).",
-    "out": "the result lands in register 3", "alt": "register 12 (v0.8.0 text)"},
-  "N5": {"v": "covered", "fmt": "pvm", "why": "the koute pvm vectors report the exiting instruction; the paper's ı = 0 is a harness difference (`Tests.exitIndex`), not a model reading"},
-  "N6": {"v": "covered", "fmt": "pvm", "why": "6 koute pvm vectors fail without the register write on halt/panic"},
-  "N7": {"v": "covered", "fmt": "pvm", "why": "the multi-step ecalli pvm vectors charge each block once"},
-  "N8": {"v": "covered", "fmt": "pvm", "why": "the pvm vectors' block costs break without it (10 and 65 vectors)"},
-  "N9": {"v": "covered", "fmt": "pvm", "why": "riscv_rv64ui_subw"},
-  "N10": {"v": "yes", "fmt": "pvm", "eff": "S", "sum": "ε^μ takes min(x) before reducing mod 2^32, so a wrapping access faults at the unreduced minimum's residue.",
+    "out": "the result lands in register 3",
+    "alt": "register 12 (v0.8.0 text)",
+    "pending": "chunk 1"
+  },
+  "N5": {
+    "v": "covered",
+    "fmt": "pvm",
+    "why": "the koute pvm vectors report the exiting instruction; the paper's ı = 0 is a harness difference (`Tests.exitIndex`), not a model reading"
+  },
+  "N6": {
+    "v": "covered",
+    "fmt": "pvm",
+    "why": "6 koute pvm vectors fail without the register write on halt/panic"
+  },
+  "N7": {
+    "v": "covered",
+    "fmt": "pvm",
+    "why": "the multi-step ecalli pvm vectors charge each block once"
+  },
+  "N8": {
+    "v": "covered",
+    "fmt": "pvm",
+    "why": "the pvm vectors' block costs break without it (10 and 65 vectors)"
+  },
+  "N9": {
+    "v": "covered",
+    "fmt": "pvm",
+    "why": "riscv_rv64ui_subw"
+  },
+  "N10": {
+    "v": "yes",
+    "fmt": "pvm",
+    "eff": "S",
+    "sum": "ε^μ takes min(x) before reducing mod 2^32, so a wrapping access faults at the unreduced minimum's residue.",
     "input": "A 2-octet load at address 2^32 − 1 (wrapping to 0), with no page mapped at either end.",
-    "out": "page fault at 2^32 − 1 rounded to its page", "alt": "page fault at address 0 (min after reducing)"},
-  "N11": {"v": "yes", "fmt": "pvm", "eff": "S", "sum": "No vector contains cmov_nz_imm (opcode 148).",
+    "out": "page fault at 2^32 − 1 rounded to its page",
+    "alt": "page fault at address 0 (min after reducing)",
+    "pending": "chunk 1"
+  },
+  "N11": {
+    "v": "yes",
+    "fmt": "pvm",
+    "eff": "S",
+    "sum": "No vector contains cmov_nz_imm (opcode 148).",
     "input": "A program using cmov_nz_imm with ω_A ≠ 0 and with ω_A = 0.",
-    "out": "ω_D = ν_X when ω_A ≠ 0, unchanged otherwise", "alt": "(coverage gap, not a reading)"},
-  "N12": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "Host functions return max(ϱ − g, 0) in ℕ_G (v0.8.1 #533).",
+    "out": "ω_D = ν_X when ω_A ≠ 0, unchanged otherwise",
+    "alt": "(coverage gap, not a reading)",
+    "pending": "chunk 1"
+  },
+  "N12": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "Host functions return max(ϱ − g, 0) in ℕ_G (v0.8.1 #533).",
     "input": "A service whose accumulate code makes a host call with less gas left than the call's base cost.",
-    "out": "out-of-gas at the host call, no state change from it", "alt": "v0.8.0's ℤ_G: negative gas, then out-of-gas (same visible result unless an implementation underflows)",
-    "why": "needs a PVM program (later chunk): hand-assembled accumulate code that burns gas to just under 10 and calls any host function"},
-  "N13": {"v": "no", "why": "non-termination: a handler that adds gas can recurse forever; there is no finite output to pin"},
-  "N14": {"v": "no", "why": "the fit condition is vacuous: Y's bound is at most about 2^28.3 < 2^32, so no blob violates it"},
-  "N15": {"v": "covered", "fmt": "accumulate", "why": "the davxy accumulate vectors bless_from_non_manager-1/-2 pin it (listed deviation; v0.8.1 changed bless, #558)"},
-  "N16": {"v": "no", "why": "sets and dictionaries have no observable order or multiplicity; nothing to separate"},
-  "N17": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "Y returns ∅ (Ψ_M panics) for an argument longer than 𝖹_I.",
+    "out": "out-of-gas at the host call, no state change from it",
+    "alt": "v0.8.0's ℤ_G: negative gas, then out-of-gas (same visible result unless an implementation underflows)",
+    "why": "needs a PVM program (later chunk): hand-assembled accumulate code that burns gas to just under 10 and calls any host function",
+    "pending": "chunk 3"
+  },
+  "N13": {
+    "v": "no",
+    "why": "non-termination: a handler that adds gas can recurse forever; there is no finite output to pin"
+  },
+  "N14": {
+    "v": "no",
+    "why": "the fit condition is vacuous: Y's bound is at most about 2^28.3 < 2^32, so no blob violates it"
+  },
+  "N15": {
+    "v": "covered",
+    "fmt": "accumulate",
+    "why": "the davxy accumulate vectors bless_from_non_manager-1/-2 pin it (listed deviation; v0.8.1 changed bless, #558)"
+  },
+  "N16": {
+    "v": "no",
+    "why": "sets and dictionaries have no observable order or multiplicity; nothing to separate"
+  },
+  "N17": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "Y returns ∅ (Ψ_M panics) for an argument longer than 𝖹_I.",
     "input": "An accumulate whose encoded argument exceeds 𝖹_I = 2^24 octets (about 16 MiB of operands).",
-    "out": "the run panics: no state change, gas charged", "alt": "undefined; an implementation might truncate or run",
-    "why": ""},
-  "N18": {"v": "no", "why": "an interface choice (Ψ_R takes x̄ and d as arguments); it changes no output"},
-  "N19": {"v": "no", "why": "refine (Ψ_R) is guarantor-side; no davxy format covers it (resolved in v0.8.1, #582)"},
-  "N20": {"v": "no", "why": "`pages` is a refine host call; no davxy format covers refine"},
-  "N21": {"v": "covered", "fmt": "authorizations", "why": "the authorizations vectors agree; the input pairs (core, authorizer) make the binding explicit"},
-  "N22": {"v": "covered", "fmt": "history", "why": "the history vectors agree throughout"},
-  "N23": {"v": "covered", "fmt": "statistics", "why": "stats_epoch_change_with_set_resize-1 (full) pins |κ'| and (κ'_v)_e; π_V† over |π_V| equals |κ| in every representable state"},
-  "N24": {"v": "covered", "fmt": "preimages", "why": "preimages_order_check-3 provides to two services (resolved in v0.8.1, #567)"},
-  "N25": {"v": "yes", "fmt": "preimages", "eff": "S", "sum": "E_P's ordering is checked before providability; the error names are the vectors'.",
+    "out": "the run panics: no state change, gas charged",
+    "alt": "undefined; an implementation might truncate or run",
+    "why": "",
+    "pending": "chunk 3"
+  },
+  "N18": {
+    "v": "no",
+    "why": "an interface choice (Ψ_R takes x̄ and d as arguments); it changes no output"
+  },
+  "N19": {
+    "v": "no",
+    "why": "refine (Ψ_R) is guarantor-side; no davxy format covers it (resolved in v0.8.1, #582)"
+  },
+  "N20": {
+    "v": "no",
+    "why": "`pages` is a refine host call; no davxy format covers refine"
+  },
+  "N21": {
+    "v": "covered",
+    "fmt": "authorizations",
+    "why": "the authorizations vectors agree; the input pairs (core, authorizer) make the binding explicit"
+  },
+  "N22": {
+    "v": "covered",
+    "fmt": "history",
+    "why": "the history vectors agree throughout"
+  },
+  "N23": {
+    "v": "covered",
+    "fmt": "statistics",
+    "why": "stats_epoch_change_with_set_resize-1 (full) pins |κ'| and (κ'_v)_e; π_V† over |π_V| equals |κ| in every representable state"
+  },
+  "N24": {
+    "v": "covered",
+    "fmt": "preimages",
+    "why": "preimages_order_check-3 provides to two services (resolved in v0.8.1, #567)"
+  },
+  "N25": {
+    "v": "yes",
+    "fmt": "preimages",
+    "eff": "S",
+    "sum": "E_P's ordering is checked before providability; the error names are the vectors'.",
     "input": "E_P out of order and containing an unneeded pair: [(2, needed blob), (1, unneeded blob)].",
-    "out": "err preimages_not_sorted_unique, state unchanged", "alt": "err preimage_unneeded (providability first)"},
-  "N26": {"v": "covered", "fmt": "codec", "why": "resolved in v0.8.1 (C.3); the codec vectors' verdicts and faults agree"},
-  "N27": {"v": "no", "fmt": "trie", "why": "a trie vector with keys equal in their first 31 octets has no jam-lean output (M takes 31-octet keys; such a case is invalid input); the finding is for the vectors' README"},
-  "N28": {"v": "covered", "fmt": "erasure", "why": "resolved in v0.8.1 (#580); all 12 erasure vectors match"},
-  "N29": {"v": "yes", "fmt": "disputes",
+    "out": "err preimages_not_sorted_unique, state unchanged",
+    "alt": "err preimage_unneeded (providability first)"
+  },
+  "N26": {
+    "v": "covered",
+    "fmt": "codec",
+    "why": "resolved in v0.8.1 (C.3); the codec vectors' verdicts and faults agree"
+  },
+  "N27": {
+    "v": "no",
+    "fmt": "trie",
+    "why": "a trie vector with keys equal in their first 31 octets has no jam-lean output (M takes 31-octet keys; such a case is invalid input); the finding is for the vectors' README"
+  },
+  "N28": {
+    "v": "covered",
+    "fmt": "erasure",
+    "why": "resolved in v0.8.1 (#580); all 12 erasure vectors match"
+  },
+  "N29": {
+    "v": "yes",
+    "fmt": "disputes",
     "parts": [
-      {"part": "a", "v": "yes", "eff": "M", "sum": "Disputes error order (§10.2 names none): bounds, verdict order, per-verdict age/judgment order/count/index/signature, then culprits, faults, (10.13).",
-       "input": "One vector per adjacent pair of conditions, each failing exactly those two.",
-       "out": "the earlier condition's error (e.g. verdicts_not_sorted_unique before bad_judgement_age)", "alt": "the later condition's error",
-       "why": ""},
-      {"part": "b", "v": "yes", "eff": "M", "sum": "The fault condition r ∈ ψ_B' ⇔ r ∉ ψ_G' ⇔ v is a chain of two equivalences.",
-       "input": "A good verdict on r (r ∈ ψ_G') with a fault for r whose vote v = ⊤.",
-       "out": "err fault_verdict_wrong", "alt": "accepted, under ((r ∈ ψ_B' ⇔ r ∉ ψ_G') ⇔ v)"},
-      {"part": "c", "v": "yes", "eff": "M", "sum": "A culprit/fault key outside k: offender_already_reported if in ψ_O, else bad_guarantor_key / bad_auditor_key.",
-       "input": "A culprit whose key is in ψ_O, and one whose key is in no validator set.",
-       "out": "offender_already_reported; bad_guarantor_key", "alt": "one error for both (any key outside k)"}
+      {
+        "part": "a",
+        "v": "yes",
+        "eff": "M",
+        "sum": "Disputes error order (§10.2 names none): bounds, verdict order, per-verdict age/judgment order/count/index/signature, then culprits, faults, (10.13).",
+        "input": "One vector per adjacent pair of conditions, each failing exactly those two.",
+        "out": "the earlier condition's error (e.g. verdicts_not_sorted_unique before bad_judgement_age)",
+        "alt": "the later condition's error",
+        "why": "",
+        "pending": "chunk 2"
+      },
+      {
+        "part": "b",
+        "v": "yes",
+        "eff": "M",
+        "sum": "The fault condition r ∈ ψ_B' ⇔ r ∉ ψ_G' ⇔ v is a chain of two equivalences.",
+        "input": "A good verdict on r (r ∈ ψ_G') with a fault for r whose vote v = ⊤.",
+        "out": "err fault_verdict_wrong",
+        "alt": "accepted, under ((r ∈ ψ_B' ⇔ r ∉ ψ_G') ⇔ v)",
+        "pending": "chunk 2"
+      },
+      {
+        "part": "c",
+        "v": "yes",
+        "eff": "M",
+        "sum": "A culprit/fault key outside k: offender_already_reported if in ψ_O, else bad_guarantor_key / bad_auditor_key.",
+        "input": "A culprit whose key is in ψ_O, and one whose key is in no validator set.",
+        "out": "offender_already_reported; bad_guarantor_key",
+        "alt": "one error for both (any key outside k)",
+        "pending": "chunk 2"
+      }
     ],
-    "why": "", "input": "", "out": ""},
-  "N30": {"v": "yes", "fmt": "assurances", "eff": "M", "sum": "Assurance conditions checked per assurance in turn: index range, order, signature, bits.",
+    "why": "",
+    "input": "",
+    "out": ""
+  },
+  "N30": {
+    "v": "yes",
+    "fmt": "assurances",
+    "eff": "M",
+    "sum": "Assurance conditions checked per assurance in turn: index range, order, signature, bits.",
     "input": "Pairs of failing conditions on one assurance (e.g. out of order and a bad signature; a bad signature and a bit on an empty core), with real Ed25519 signatures elsewhere.",
-    "out": "the earlier condition's error", "alt": "the later one's",
-    "why": "needs Ed25519 signing for the other implementations to get past signature checks (JamCrypto verifies only)"},
-  "N31": {"v": "yes", "fmt": "safrole",
+    "out": "the earlier condition's error",
+    "alt": "the later one's",
+    "why": "needs Ed25519 signing for the other implementations to get past signature checks (JamCrypto verifies only)",
+    "pending": "chunk 2"
+  },
+  "N31": {
+    "v": "yes",
+    "fmt": "safrole",
     "parts": [
-      {"part": "a", "v": "yes", "eff": "S", "sum": "Safrole error order: slot, |E_T|, each entry index, each proof, order of n, disjointness, n ⊆ γ_A'.",
-       "input": "Pairs failing before any proof is verified: a non-increasing slot with too many tickets; a bad entry index with a garbage proof.",
-       "out": "bad_slot; bad_ticket_attempt", "alt": "unexpected_ticket / bad_ticket_proof (proof or count first)"},
-      {"part": "b", "v": "yes", "eff": "L", "sum": "The entry index e is appended to the ticket context as one octet.",
-       "input": "A ticket with a real ring proof over `jam_ticket_seal` ⌢ η_2' ⌢ [e].",
-       "out": "accepted", "alt": "bad_ticket_proof under another encoding of e (e.g. ℰ_4)",
-       "why": "needs a ring VRF prover"},
-      {"part": "c", "v": "yes", "eff": "L", "sum": "A valid ticket that falls outside γ_A' (n ⊄ γ_A') is rejected (no vector covers it).",
-       "input": "A full accumulator γ_A and a valid ticket whose id is larger than every kept one.",
-       "out": "err (the model's `useless_ticket`; no vector name)", "alt": "accepted and dropped",
-       "why": "needs a ring VRF prover and an error name the vectors lack"},
-      {"part": "d", "v": "covered", "sum": "Ticket identifiers are ordered lexicographically on octets.", "why": "the safrole vectors use it"}
-    ]},
-  "N32": {"v": "yes", "fmt": "reports",
+      {
+        "part": "a",
+        "v": "yes",
+        "eff": "S",
+        "sum": "Safrole error order: slot, |E_T|, each entry index, each proof, order of n, disjointness, n ⊆ γ_A'.",
+        "input": "Pairs failing before any proof is verified: a non-increasing slot with too many tickets; a bad entry index with a garbage proof.",
+        "out": "bad_slot; bad_ticket_attempt",
+        "alt": "unexpected_ticket / bad_ticket_proof (proof or count first)",
+        "pending": "chunk 1"
+      },
+      {
+        "part": "b",
+        "v": "yes",
+        "eff": "L",
+        "sum": "The entry index e is appended to the ticket context as one octet.",
+        "input": "A ticket with a real ring proof over `jam_ticket_seal` ⌢ η_2' ⌢ [e].",
+        "out": "accepted",
+        "alt": "bad_ticket_proof under another encoding of e (e.g. ℰ_4)",
+        "why": "needs a ring VRF prover",
+        "pending": "chunk 2"
+      },
+      {
+        "part": "c",
+        "v": "yes",
+        "eff": "L",
+        "sum": "A valid ticket that falls outside γ_A' (n ⊄ γ_A') is rejected (no vector covers it).",
+        "input": "A full accumulator γ_A and a valid ticket whose id is larger than every kept one.",
+        "out": "err (the model's `useless_ticket`; no vector name)",
+        "alt": "accepted and dropped",
+        "why": "needs a ring VRF prover and an error name the vectors lack",
+        "pending": "chunk 2"
+      },
+      {
+        "part": "d",
+        "v": "covered",
+        "sum": "Ticket identifiers are ordered lexicographically on octets.",
+        "why": "the safrole vectors use it"
+      }
+    ]
+  },
+  "N32": {
+    "v": "yes",
+    "fmt": "reports",
     "parts": [
-      {"part": "a", "v": "yes", "eff": "M", "sum": "Guarantee error order (§11.4 names none), as listed at `JAM.guarantees`.",
-       "input": "One vector per adjacent pair of conditions in the model's order, each failing exactly those two, with real signatures.",
-       "out": "the earlier condition's error", "alt": "the later one's",
-       "why": "needs Ed25519 signing"},
-      {"part": "b", "v": "yes", "eff": "M", "sum": "A null (banned) key is reported as banned_validator before its signature is checked.",
-       "input": "A guarantee signed by an offender, whose key Φ nulls.",
-       "out": "err banned_validator", "alt": "bad_signature", "why": "needs Ed25519 signing for the other signers"},
-      {"part": "c", "v": "yes", "eff": "M", "sum": "An anchor found by hash with another field wrong names the first differing field.",
-       "input": "A context whose anchor hash is in β_H but whose state root and slot both differ.",
-       "out": "err bad_state_root", "alt": "anchor_not_recent or bad_beefy_mmr_root", "why": "needs Ed25519 signing"},
-      {"part": "d", "v": "covered", "sum": "The tiny chain's 𝖫 is 24.", "why": "stf/reports/tiny/lookup_anchor_not_recent-1 (master)"}
-    ]},
-  "N33": {"v": "covered", "fmt": "trace", "why": "the v0.8.0 traces (fuzzy, fuzzy_light; bless from a non-manager, GP #519); v0.8.1 traces will supersede them"},
-
-  "A1": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "N(o) discards a run back to the round's input state (filed, graypaper#592).",
+      {
+        "part": "a",
+        "v": "yes",
+        "eff": "M",
+        "sum": "Guarantee error order (§11.4 names none), as listed at `JAM.guarantees`.",
+        "input": "One vector per adjacent pair of conditions in the model's order, each failing exactly those two, with real signatures.",
+        "out": "the earlier condition's error",
+        "alt": "the later one's",
+        "why": "needs Ed25519 signing",
+        "pending": "chunk 2"
+      },
+      {
+        "part": "b",
+        "v": "yes",
+        "eff": "M",
+        "sum": "A null (banned) key is reported as banned_validator before its signature is checked.",
+        "input": "A guarantee signed by an offender, whose key Φ nulls.",
+        "out": "err banned_validator",
+        "alt": "bad_signature",
+        "why": "needs Ed25519 signing for the other signers",
+        "pending": "chunk 2"
+      },
+      {
+        "part": "c",
+        "v": "yes",
+        "eff": "M",
+        "sum": "An anchor found by hash with another field wrong names the first differing field.",
+        "input": "A context whose anchor hash is in β_H but whose state root and slot both differ.",
+        "out": "err bad_state_root",
+        "alt": "anchor_not_recent or bad_beefy_mmr_root",
+        "why": "needs Ed25519 signing",
+        "pending": "chunk 2"
+      },
+      {
+        "part": "d",
+        "v": "covered",
+        "sum": "The tiny chain's 𝖫 is 24.",
+        "why": "stf/reports/tiny/lookup_anchor_not_recent-1 (master)"
+      }
+    ]
+  },
+  "N33": {
+    "v": "covered",
+    "fmt": "trace",
+    "why": "the v0.8.0 traces (fuzzy, fuzzy_light; bless from a non-manager, GP #519); v0.8.1 traces will supersede them"
+  },
+  "A1": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "N(o) discards a run back to the round's input state (filed, graypaper#592).",
     "input": "Two services in one round where the second's run modifies the first, so the first's run is discarded and it had created a service / changed a privilege.",
-    "out": "the discarded run's new service and privilege changes are dropped", "alt": "they are kept (N(o) reads o's post-state)",
-    "why": "needs PVM programs that call new/bless and modify another service"},
-  "A2": {"v": "yes", "fmt": "reports", "eff": "M", "sum": "Work-package limits on a report: vectors' errors 28–31, rows in the paper's order, after ∑ d_g ≤ 𝖦_A.",
+    "out": "the discarded run's new service and privilege changes are dropped",
+    "alt": "they are kept (N(o) reads o's post-state)",
+    "why": "needs PVM programs that call new/bless and modify another service",
+    "pending": "chunk 3"
+  },
+  "A2": {
+    "v": "yes",
+    "fmt": "reports",
+    "eff": "M",
+    "sum": "Work-package limits on a report: vectors' errors 28–31, rows in the paper's order, after ∑ d_g ≤ 𝖦_A.",
     "input": "A report failing two load rows at once (e.g. exports count and bundle size).",
-    "out": "the first row's error (bad_exports_count)", "alt": "another order", "why": "needs Ed25519 signing"},
-  "A3": {"v": "yes", "fmt": "preimages", "eff": "M", "sum": "|E_P| and its total data size are bounded; no error is named and no order given.",
+    "out": "the first row's error (bad_exports_count)",
+    "alt": "another order",
+    "why": "needs Ed25519 signing",
+    "pending": "chunk 2"
+  },
+  "A3": {
+    "v": "yes",
+    "fmt": "preimages",
+    "eff": "M",
+    "sum": "|E_P| and its total data size are bounded; no error is named and no order given.",
     "input": "E_P over the count (or data) bound and also unsorted.",
-    "out": "the model's own error (too_many / too_much_data) before the order check", "alt": "preimages_not_sorted_unique",
-    "why": "needs an error name the davxy preimages enum lacks (ErrorCode has 2 values); agree one first"},
-  "A4": {"v": "covered", "fmt": "codec", "why": "resolved in v0.8.1 (ZIP 215); JamCrypto's Ed25519 vectors cover it"},
-  "A5": {"v": "covered", "fmt": "safrole", "why": "the draft v0.8.1 safrole vectors (jam-conformance/jam-test-vectors#117) size the ring by V; the paper still does not fix it"},
-  "A6": {"v": "yes", "fmt": "trace", "eff": "L", "sum": "Thin VRF signatures are 96 octets O ⌢ R ⌢ s (filed, graypaper#593).",
+    "out": "the model's own error (too_many / too_much_data) before the order check",
+    "alt": "preimages_not_sorted_unique",
+    "why": "needs an error name the davxy preimages enum lacks (ErrorCode has 2 values); agree one first",
+    "pending": "chunk 1"
+  },
+  "A4": {
+    "v": "covered",
+    "fmt": "codec",
+    "why": "resolved in v0.8.1 (ZIP 215); JamCrypto's Ed25519 vectors cover it"
+  },
+  "A5": {
+    "v": "covered",
+    "fmt": "safrole",
+    "why": "the draft v0.8.1 safrole vectors (jam-conformance/jam-test-vectors#117) size the ring by V; the paper still does not fix it"
+  },
+  "A6": {
+    "v": "yes",
+    "fmt": "trace",
+    "eff": "L",
+    "sum": "Thin VRF signatures are 96 octets O ⌢ R ⌢ s (filed, graypaper#593).",
     "input": "A block whose seal is a Thin VRF signature in the 96-octet layout.",
-    "out": "accepted", "alt": "a 64-octet (R, s) seal under Draft 35's encoding",
-    "why": "needs a Thin VRF prover and a block-import trace"},
-  "A7": {"v": "covered", "fmt": "safrole", "why": "58 v0.8.0 vector signatures verify only without the `$`"},
-  "A8": {"v": "no", "why": "auditing (§17.3) is off-chain; no davxy format"},
-  "A9": {"v": "no", "why": "auditing announcements are off-chain; no davxy format"},
-  "A10": {"v": "no", "why": "auditing tranches are off-chain; no davxy format"},
-  "A11": {"v": "no", "why": "auditing / best-block rule; no davxy format"},
-  "A12": {"v": "no", "why": "auditing; no davxy format"},
-  "A13": {"v": "no", "why": "segment-justification checking is guarantor/auditor-side; no davxy format"},
-  "A14": {"v": "no", "why": "J_x/L_x page indices: guarantor-side; no davxy format"},
-  "A15": {"v": "no", "why": "paged proofs are guarantor-side; no davxy format"},
-  "A16": {"v": "no", "why": "Ξ's data source is guarantor-side; no davxy format"},
-  "A17": {"v": "no", "why": "settled by the formula; refine-side, no davxy format"},
-  "A18": {"v": "no", "why": "bundle checks are auditor-side; no davxy format"},
-  "A19": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "Deviation: Ω_N's check tests the current (x_e)_d, not the base state.",
+    "out": "accepted",
+    "alt": "a 64-octet (R, s) seal under Draft 35's encoding",
+    "why": "needs a Thin VRF prover and a block-import trace",
+    "pending": "chunk 3"
+  },
+  "A7": {
+    "v": "covered",
+    "fmt": "safrole",
+    "why": "58 v0.8.0 vector signatures verify only without the `$`"
+  },
+  "A8": {
+    "v": "no",
+    "why": "auditing (§17.3) is off-chain; no davxy format"
+  },
+  "A9": {
+    "v": "no",
+    "why": "auditing announcements are off-chain; no davxy format"
+  },
+  "A10": {
+    "v": "no",
+    "why": "auditing tranches are off-chain; no davxy format"
+  },
+  "A11": {
+    "v": "no",
+    "why": "auditing / best-block rule; no davxy format"
+  },
+  "A12": {
+    "v": "no",
+    "why": "auditing; no davxy format"
+  },
+  "A13": {
+    "v": "no",
+    "why": "segment-justification checking is guarantor/auditor-side; no davxy format"
+  },
+  "A14": {
+    "v": "no",
+    "why": "J_x/L_x page indices: guarantor-side; no davxy format"
+  },
+  "A15": {
+    "v": "no",
+    "why": "paged proofs are guarantor-side; no davxy format"
+  },
+  "A16": {
+    "v": "no",
+    "why": "Ξ's data source is guarantor-side; no davxy format"
+  },
+  "A17": {
+    "v": "no",
+    "why": "settled by the formula; refine-side, no davxy format"
+  },
+  "A18": {
+    "v": "no",
+    "why": "bundle checks are auditor-side; no davxy format"
+  },
+  "A19": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "Deviation: Ω_N's check tests the current (x_e)_d, not the base state.",
     "input": "Accumulate code that ejects account X (or creates one) and then calls `new` with the next-free index i* = X, from a pre-state whose next-free index is X.",
-    "out": "new skips nothing it should not: returns X after its ejection (current state)", "alt": "skips X (in the base state) / returns an id created earlier in the invocation, overwriting it",
-    "why": "needs a PVM program: eject then new, with the pre-state's next-free index chosen to hit the ejected id"},
-  "A20": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "Ω_N registrar case with i = s: CASH tested on s's own balances, then FULL.",
+    "out": "new skips nothing it should not: returns X after its ejection (current state)",
+    "alt": "skips X (in the base state) / returns an id created earlier in the invocation, overwriting it",
+    "why": "needs a PVM program: eject then new, with the pre-state's next-free index chosen to hit the ejected id",
+    "pending": "chunk 3"
+  },
+  "A20": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "Ω_N registrar case with i = s: CASH tested on s's own balances, then FULL.",
     "input": "The registrar χ_R calls new with i = its own id and too little balance.",
-    "out": "CASH (or FULL) as the model orders it", "alt": "the other order",
-    "why": "needs a PVM program calling new as χ_R"},
-  "A21": {"v": "no", "why": "best-chain selection (§19) is fork choice; no davxy format"},
-  "A22": {"v": "no", "why": "best-chain selection; no davxy format"},
-  "A23": {"v": "no", "why": "best-chain selection; no davxy format"},
-  "A24": {"v": "no", "why": "best-chain selection; no davxy format"},
-  "A25": {"v": "no", "why": "best-chain selection; no davxy format"},
-  "A26": {"v": "covered", "fmt": "history", "why": "davxy stf/history progress_blocks_history-1 starts from an empty β_H (jam-lean leaves it empty, then appends)"},
-  "A27": {"v": "yes", "fmt": "history", "eff": "S", "sum": "The reported-packages dictionary p built from two guarantees with one package hash keeps the later pair.",
+    "out": "CASH (or FULL) as the model orders it",
+    "alt": "the other order",
+    "why": "needs a PVM program calling new as χ_R",
+    "pending": "chunk 3"
+  },
+  "A21": {
+    "v": "no",
+    "why": "best-chain selection (§19) is fork choice; no davxy format"
+  },
+  "A22": {
+    "v": "no",
+    "why": "best-chain selection; no davxy format"
+  },
+  "A23": {
+    "v": "no",
+    "why": "best-chain selection; no davxy format"
+  },
+  "A24": {
+    "v": "no",
+    "why": "best-chain selection; no davxy format"
+  },
+  "A25": {
+    "v": "no",
+    "why": "best-chain selection; no davxy format"
+  },
+  "A26": {
+    "v": "covered",
+    "fmt": "history",
+    "why": "davxy stf/history progress_blocks_history-1 starts from an empty β_H (jam-lean leaves it empty, then appends)"
+  },
+  "A27": {
+    "v": "yes",
+    "fmt": "history",
+    "eff": "S",
+    "sum": "The reported-packages dictionary p built from two guarantees with one package hash keeps the later pair.",
     "input": "A history input whose work_packages list names one hash twice with different exports roots.",
-    "out": "the new entry maps the hash to the later exports root", "alt": "the earlier root, or rejection (two values for one key)"},
-  "A28": {"v": "yes", "fmt": "authorizations", "eff": "S", "sum": "F(c) with several guarantees on core c removes each one's authorizer in turn.",
+    "out": "the new entry maps the hash to the later exports root",
+    "alt": "the earlier root, or rejection (two values for one key)"
+  },
+  "A28": {
+    "v": "yes",
+    "fmt": "authorizations",
+    "eff": "S",
+    "sum": "F(c) with several guarantees on core c removes each one's authorizer in turn.",
     "input": "Authorizations input with two auths for one core.",
-    "out": "both authorizers removed from α[c]", "alt": "only one removed (F(c) assumes one guarantee)"},
-  "A29": {"v": "no", "fmt": "authorizations", "why": "the authorizations schema fixes every queue at 𝖰 entries, so an empty queue is unrepresentable"},
-  "A30": {"v": "no", "why": "Υ(σ, B) does not take the wall clock; no format carries it"},
-  "A31": {"v": "yes", "fmt": "trace", "eff": "M", "sum": "With no retained headers the H_P check is skipped.",
+    "out": "both authorizers removed from α[c]",
+    "alt": "only one removed (F(c) assumes one guarantee)",
+    "pending": "chunk 1"
+  },
+  "A29": {
+    "v": "no",
+    "fmt": "authorizations",
+    "why": "the authorizations schema fixes every queue at 𝖰 entries, so an empty queue is unrepresentable"
+  },
+  "A30": {
+    "v": "no",
+    "why": "Υ(σ, B) does not take the wall clock; no format carries it"
+  },
+  "A31": {
+    "v": "yes",
+    "fmt": "trace",
+    "eff": "M",
+    "sum": "With no retained headers the H_P check is skipped.",
     "input": "A trace whose first block's parent header is not in the trace.",
-    "out": "the block is imported", "alt": "rejected (unknown parent)"},
-  "A32": {"v": "no", "fmt": "trace", "why": "the trace format records only post-states: an invalid block leaves the state unchanged whichever check fails, so the order is unobservable"},
-  "A33": {"v": "no", "why": "settled (original Keccak padding); not for upstream, and no davxy format tests ℋ_K"},
-  "A34": {"v": "no", "why": "withdrawn: 𝒟's domain is 𝕍, so v/3 is exact"},
-  "A35": {"v": "no", "why": "R's arity: no alternative reading changes an output"},
-  "A36": {"v": "no", "why": "Ψ_R with a missing item is refine-side; no davxy format"},
-  "A37": {"v": "no", "why": "number not used in the repository"},
-  "A38": {"v": "no", "why": "number not used in the repository"},
-  "A39": {"v": "no", "why": "number not used in the repository"},
-  "A40": {"v": "no", "why": "relies on C having no collisions on keys that occur (a Blake2b collision)"},
-  "A41": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "A request lookup at a length outside ℕ_P gives no request.",
+    "out": "the block is imported",
+    "alt": "rejected (unknown parent)",
+    "pending": "chunk 3"
+  },
+  "A32": {
+    "v": "no",
+    "fmt": "trace",
+    "why": "the trace format records only post-states: an invalid block leaves the state unchanged whichever check fails, so the order is unobservable"
+  },
+  "A33": {
+    "v": "no",
+    "why": "settled (original Keccak padding); not for upstream, and no davxy format tests ℋ_K"
+  },
+  "A34": {
+    "v": "no",
+    "why": "withdrawn: 𝒟's domain is 𝕍, so v/3 is exact"
+  },
+  "A35": {
+    "v": "no",
+    "why": "R's arity: no alternative reading changes an output"
+  },
+  "A36": {
+    "v": "no",
+    "why": "Ψ_R with a missing item is refine-side; no davxy format"
+  },
+  "A37": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A38": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A39": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A40": {
+    "v": "no",
+    "why": "relies on C having no collisions on keys that occur (a Blake2b collision)"
+  },
+  "A41": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "A request lookup at a length outside ℕ_P gives no request.",
     "input": "Accumulate code calling query(h, z) with z = 2^32 − 1.",
-    "out": "HUH (z ∉ ℕ_P)", "alt": "undefined", "why": "needs a PVM program"},
-  "A42": {"v": "yes", "fmt": "trace", "eff": "M", "sum": "A request value that does not decode as ⟦ℕ_T⟧_{:3} reads as no request.",
+    "out": "HUH (z ∉ ℕ_P)",
+    "alt": "undefined",
+    "why": "needs a PVM program",
+    "pending": "chunk 3"
+  },
+  "A42": {
+    "v": "yes",
+    "fmt": "trace",
+    "eff": "M",
+    "sum": "A request value that does not decode as ⟦ℕ_T⟧_{:3} reads as no request.",
     "input": "A raw trace state with a request entry whose value is not a valid timeslot list, and a block that solicits that preimage.",
-    "out": "the request is treated as absent", "alt": "the state is rejected as invalid"},
-  "A43": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "a_i and a_o are carried fields, not recomputed.",
+    "out": "the request is treated as absent",
+    "alt": "the state is rejected as invalid",
+    "pending": "chunk 3"
+  },
+  "A43": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "a_i and a_o are carried fields, not recomputed.",
     "input": "A pre-state whose items/bytes fields disagree with its storage, and code calling `info`.",
-    "out": "info reports the carried values", "alt": "recomputed sums", "why": "needs a PVM program; the pre-state is inconsistent, so arguably invalid input"},
-  "A44": {"v": "no", "why": "the decoders bound every field; unbounded naturals are not observable through any format"},
-  "A45": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "d[s]_e = s for a service without an account; I is ⊥ for request histories longer than 3.",
+    "out": "info reports the carried values",
+    "alt": "recomputed sums",
+    "why": "needs a PVM program; the pre-state is inconsistent, so arguably invalid input",
+    "pending": "chunk 3"
+  },
+  "A44": {
+    "v": "no",
+    "why": "the decoders bound every field; unbounded naturals are not observable through any format"
+  },
+  "A45": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "d[s]_e = s for a service without an account; I is ⊥ for request histories longer than 3.",
     "input": "A deferred transfer to a non-existent destination (the first part); the second is unrepresentable (the codec bounds histories at 3).",
-    "out": "the model's choice for d[s]_e", "alt": "undefined", "why": "needs a PVM program"},
-  "A46": {"v": "yes", "fmt": "accumulate", "eff": "M", "sum": "θ' lists each (s, h) once, ordered by s then h.",
+    "out": "the model's choice for d[s]_e",
+    "alt": "undefined",
+    "why": "needs a PVM program",
+    "pending": "chunk 3"
+  },
+  "A46": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "M",
+    "sum": "θ' lists each (s, h) once, ordered by s then h.",
     "input": "Two services yielding in one block, the higher id accumulating first.",
-    "out": "accumulate root over θ' ordered by s", "alt": "the root over θ' in accumulation order",
-    "why": "needs yielding service code (the davxy accumulate vectors' service blobs may be reused)"},
-  "A47": {"v": "no", "why": "the fuel bound is not reached by any run; no input makes the readings differ"},
-  "A48": {"v": "no", "why": "number not used in the repository"},
-  "A49": {"v": "no", "why": "number not used in the repository"},
-  "A50": {"v": "no", "fmt": "disputes", "why": "|k| ≥ 6 for every validator count in 𝕍, and the schema fixes the set size; unreachable"},
-  "A51": {"v": "no", "why": "an implementation note: encoding comparison agrees with value equality"},
-  "A52": {"v": "no", "fmt": "shuffle", "why": "the shuffle format passes entropy through 𝒬_l(h), which always has l entries; unrepresentable"},
-  "A53": {"v": "yes", "fmt": "reports", "eff": "M", "sum": "A digest naming a service with no account is bad_service_id, before the minimum-gas condition.",
+    "out": "accumulate root over θ' ordered by s",
+    "alt": "the root over θ' in accumulation order",
+    "why": "needs yielding service code (the davxy accumulate vectors' service blobs may be reused)",
+    "pending": "chunk 3"
+  },
+  "A47": {
+    "v": "no",
+    "why": "the fuel bound is not reached by any run; no input makes the readings differ"
+  },
+  "A48": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A49": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A50": {
+    "v": "no",
+    "fmt": "disputes",
+    "why": "|k| ≥ 6 for every validator count in 𝕍, and the schema fixes the set size; unreachable"
+  },
+  "A51": {
+    "v": "no",
+    "why": "an implementation note: encoding comparison agrees with value equality"
+  },
+  "A52": {
+    "v": "no",
+    "fmt": "shuffle",
+    "why": "the shuffle format passes entropy through 𝒬_l(h), which always has l entries; unrepresentable"
+  },
+  "A53": {
+    "v": "yes",
+    "fmt": "reports",
+    "eff": "M",
+    "sum": "A digest naming a service with no account is bad_service_id, before the minimum-gas condition.",
     "input": "A report whose digest names a missing service and has gas below any minimum.",
-    "out": "err bad_service_id", "alt": "service_item_gas_too_low", "why": "needs Ed25519 signing"},
-  "A54": {"v": "yes", "fmt": "disputes", "eff": "M", "sum": "The disputes extrinsic's bounds 𝖭_V, 𝖭_O are checked first, under the model's own error names.",
+    "out": "err bad_service_id",
+    "alt": "service_item_gas_too_low",
+    "why": "needs Ed25519 signing",
+    "pending": "chunk 2"
+  },
+  "A54": {
+    "v": "yes",
+    "fmt": "disputes",
+    "eff": "M",
+    "sum": "The disputes extrinsic's bounds 𝖭_V, 𝖭_O are checked first, under the model's own error names.",
     "input": "17 verdicts (or culprits/faults).",
-    "out": "the model's tooManyVerdicts", "alt": "another error (or acceptance by an implementation without the bound)",
-    "why": "needs an error name the davxy disputes enum lacks, and Ed25519 signing"},
-  "A55": {"v": "no", "why": "number not used in the repository"},
-  "A56": {"v": "no", "why": "number not used in the repository"},
-  "A57": {"v": "no", "why": "number not used in the repository"},
-  "A58": {"v": "no", "why": "number not used in the repository"},
-  "A59": {"v": "no", "why": "number not used in the repository"},
-  "A60": {"v": "covered", "fmt": "codec", "why": "the codec work_report and the traces' recent history use one length prefix"},
-  "A61": {"v": "yes", "fmt": "accumulate", "eff": "M", "sum": "Ψ_A's gas g ≥ 2^64 saturates at 2^64 − 1 (was: wrapped).",
+    "out": "the model's tooManyVerdicts",
+    "alt": "another error (or acceptance by an implementation without the bound)",
+    "why": "needs an error name the davxy disputes enum lacks, and Ed25519 signing",
+    "pending": "chunk 2"
+  },
+  "A55": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A56": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A57": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A58": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A59": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A60": {
+    "v": "covered",
+    "fmt": "codec",
+    "why": "the codec work_report and the traces' recent history use one length prefix"
+  },
+  "A61": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "M",
+    "sum": "Ψ_A's gas g ≥ 2^64 saturates at 2^64 − 1 (was: wrapped).",
     "input": "χ_Z = {s ↦ 2^64 − 1} plus a digest with gas for s, so g ≥ 2^64; s's code writes storage.",
-    "out": "the run has gas, the write lands", "alt": "wrapping gives g mod 2^64 (0 for g = 2^64): out of gas, no write",
-    "why": "needs storage-writing service code (a davxy accumulate service blob may be reused)"},
-  "A62": {"v": "no", "why": "number not used in the repository"},
-  "A63": {"v": "no", "why": "export is a refine host call; no davxy format"},
-  "A64": {"v": "no", "why": "Ψ_I / authorizer code lookup is guarantor-side; no davxy format"},
-  "A65": {"v": "no", "why": "number not used in the repository"},
-  "A66": {"v": "yes", "fmt": "reports", "eff": "M", "sum": "A segment-root lookup matching any β_H entry with that package hash is accepted.",
+    "out": "the run has gas, the write lands",
+    "alt": "wrapping gives g mod 2^64 (0 for g = 2^64): out of gas, no write",
+    "why": "needs storage-writing service code (a davxy accumulate service blob may be reused)",
+    "pending": "chunk 3"
+  },
+  "A62": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A63": {
+    "v": "no",
+    "why": "export is a refine host call; no davxy format"
+  },
+  "A64": {
+    "v": "no",
+    "why": "Ψ_I / authorizer code lookup is guarantor-side; no davxy format"
+  },
+  "A65": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A66": {
+    "v": "yes",
+    "fmt": "reports",
+    "eff": "M",
+    "sum": "A segment-root lookup matching any β_H entry with that package hash is accepted.",
     "input": "A pre-state β_H with one package hash in two entries (different roots), and a report looking up the root of the earlier one.",
-    "out": "accepted", "alt": "segment_root_lookup_invalid (right-biased union keeps one)", "why": "needs Ed25519 signing; the pre-state is unreachable from genesis"},
-  "A67": {"v": "no", "why": "number not used in the repository"},
-  "A68": {"v": "no", "why": "number not used in the repository"},
-  "A69": {"v": "no", "why": "number not used in the repository"},
-  "A70": {"v": "no", "why": "number not used in the repository"},
-  "A71": {"v": "no", "why": "number not used in the repository"},
-  "A72": {"v": "no", "why": "BEEFY signing is off-chain; no davxy format"},
-  "A73": {"v": "no", "why": "BLS hash-to-curve: no davxy format (would be BLS signature vectors, JamCryptoTest has its own)"},
-  "A74": {"v": "no", "why": "BLS key layout: no davxy format"},
-  "A75": {"v": "no", "why": "BLS signature form: no davxy format"},
-  "A76": {"v": "no", "why": "BLS proof of possession: no davxy format"},
-  "A77": {"v": "no", "why": "needs every index in [S, 2^32 − 2^8) to be a service (about 2^32 accounts)"},
-  "A78": {"v": "no", "why": "needs accumulation gas G(s) ≥ 2^64 (Σχ_Z ≈ 2^96 and that much gas actually used)"},
-  "A79": {"v": "no", "why": "needs a Blake2b collision between a storage key and a request/preimage key"},
-  "A80": {"v": "yes", "fmt": "preimages", "eff": "S", "sum": "E_P is ordered by service index numerically, then data; E_4's little-endian encoding would swap 1 and 256.",
+    "out": "accepted",
+    "alt": "segment_root_lookup_invalid (right-biased union keeps one)",
+    "why": "needs Ed25519 signing; the pre-state is unreachable from genesis",
+    "pending": "chunk 2"
+  },
+  "A67": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A68": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A69": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A70": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A71": {
+    "v": "no",
+    "why": "number not used in the repository"
+  },
+  "A72": {
+    "v": "no",
+    "why": "BEEFY signing is off-chain; no davxy format"
+  },
+  "A73": {
+    "v": "no",
+    "why": "BLS hash-to-curve: no davxy format (would be BLS signature vectors, JamCryptoTest has its own)"
+  },
+  "A74": {
+    "v": "no",
+    "why": "BLS key layout: no davxy format"
+  },
+  "A75": {
+    "v": "no",
+    "why": "BLS signature form: no davxy format"
+  },
+  "A76": {
+    "v": "no",
+    "why": "BLS proof of possession: no davxy format"
+  },
+  "A77": {
+    "v": "no",
+    "why": "needs every index in [S, 2^32 − 2^8) to be a service (about 2^32 accounts)"
+  },
+  "A78": {
+    "v": "no",
+    "why": "needs accumulation gas G(s) ≥ 2^64 (Σχ_Z ≈ 2^96 and that much gas actually used)"
+  },
+  "A79": {
+    "v": "no",
+    "why": "needs a Blake2b collision between a storage key and a request/preimage key"
+  },
+  "A80": {
+    "v": "yes",
+    "fmt": "preimages",
+    "eff": "S",
+    "sum": "E_P is ordered by service index numerically, then data; E_4's little-endian encoding would swap 1 and 256.",
     "input": "E_P = [(1, d), (256, d')], both requested (A80-1); and the reverse order (A80-2).",
-    "out": "A80-1 ok (preimages provided); A80-2 err preimages_not_sorted_unique", "alt": "ordering by E_4(s) ⌢ d: A80-1 err preimages_not_sorted_unique; A80-2 ok"},
-  "A81": {"v": "yes", "fmt": "accumulate", "eff": "L", "sum": "|∅| = 0 in Ω_L/Ω_R/Ω_Y/Ω_I: a missing value gives NONE whatever o is.",
+    "out": "A80-1 ok (preimages provided); A80-2 err preimages_not_sorted_unique",
+    "alt": "ordering by E_4(s) ⌢ d: A80-1 err preimages_not_sorted_unique; A80-2 ok"
+  },
+  "A81": {
+    "v": "yes",
+    "fmt": "accumulate",
+    "eff": "L",
+    "sum": "|∅| = 0 in Ω_L/Ω_R/Ω_Y/Ω_I: a missing value gives NONE whatever o is.",
     "input": "Accumulate code calling read with a missing key, o = 0 (unwritable) and z = 1, then writing ω_7 to storage.",
-    "out": "ω_7 = NONE, the run continues and stores it", "alt": "panic (l = z, ℕ_{o…+l} ⊄ 𝕍*_μ): no state change",
-    "why": "needs a PVM program: set φ_7.. for read, ecalli, then write ω_7 under a fixed key"},
-  "A82": {"v": "no", "why": "the dependency graph is documentation; the sections' equations define behaviour"},
-
-  "D35-1": {"v": "no", "why": "a Draft 35 crypto reading (hash_to_curve padding); no davxy format: belongs in the VRF spec's own vectors"},
-  "D35-2": {"v": "no", "why": "Draft 35 fixed points; no davxy format"},
-  "D35-3": {"v": "no", "why": "Draft 35 ring-proof transcript label; no davxy format"},
-  "D35-4": {"v": "no", "why": "Draft 35 `push R`: underdetermined, not modelled under either reading"},
-  "BS1": {"v": "no", "why": "a quirk of the bootstrap service binary, not of a JAM implementation; the evidence is the Lean proof"},
-  "BS2": {"v": "no", "why": "a quirk of the bootstrap service binary (Q18), not of a JAM implementation"},
-  "BS3": {"v": "no", "why": "a quirk of the bootstrap service binary (Q19), not of a JAM implementation"},
-  "BS4": {"v": "no", "why": "SDK `get` ambiguity in the service binary; needs a 2^64 − 1 octet value"},
-  "BS5": {"v": "no", "why": "SDK foreign_historical_lookup in the service binary; needs preimages ≥ 2^63 octets"},
-
-  "C:PVM/Blob.lean#fd03d9": {"v": "yes", "fmt": "pvm", "eff": "S", "sum": "k_i outside k reads as 0, so the index |c| after a final terminator is not a basic-block start (ϖ).",
+    "out": "ω_7 = NONE, the run continues and stores it",
+    "alt": "panic (l = z, ℕ_{o…+l} ⊄ 𝕍*_μ): no state change",
+    "why": "needs a PVM program: set φ_7.. for read, ecalli, then write ω_7 under a fixed key",
+    "pending": "chunk 3"
+  },
+  "A82": {
+    "v": "no",
+    "why": "the dependency graph is documentation; the sections' equations define behaviour"
+  },
+  "D35-1": {
+    "v": "no",
+    "why": "a Draft 35 crypto reading (hash_to_curve padding); no davxy format: belongs in the VRF spec's own vectors"
+  },
+  "D35-2": {
+    "v": "no",
+    "why": "Draft 35 fixed points; no davxy format"
+  },
+  "D35-3": {
+    "v": "no",
+    "why": "Draft 35 ring-proof transcript label; no davxy format"
+  },
+  "D35-4": {
+    "v": "no",
+    "why": "Draft 35 `push R`: underdetermined, not modelled under either reading"
+  },
+  "BS1": {
+    "v": "no",
+    "why": "a quirk of the bootstrap service binary, not of a JAM implementation; the evidence is the Lean proof"
+  },
+  "BS2": {
+    "v": "no",
+    "why": "a quirk of the bootstrap service binary (Q18), not of a JAM implementation"
+  },
+  "BS3": {
+    "v": "no",
+    "why": "a quirk of the bootstrap service binary (Q19), not of a JAM implementation"
+  },
+  "BS4": {
+    "v": "no",
+    "why": "SDK `get` ambiguity in the service binary; needs a 2^64 − 1 octet value"
+  },
+  "BS5": {
+    "v": "no",
+    "why": "SDK foreign_historical_lookup in the service binary; needs preimages ≥ 2^63 octets"
+  },
+  "C:PVM/Blob.lean#fd03d9": {
+    "v": "yes",
+    "fmt": "pvm",
+    "eff": "S",
+    "sum": "k_i outside k reads as 0, so the index |c| after a final terminator is not a basic-block start (ϖ).",
     "input": "A program ending in a jump whose target is |c|.",
-    "out": "panic at the jump (target ∉ ϖ)", "alt": "with k padded by 1s and c by 0s (as skip and ζ do), |c| ∈ ϖ: the jump lands, trap panics at |c| after charging that block's gas"},
-  "C:PVM/Machine.lean#c1efcc": {"v": "no", "why": "the trap default for an undecodable octet is unreachable (`PVM.Program.step_decode`)"},
-  "C:PVM/Theorems/Termination.lean#49305c": {"same_as": "C:PVM/Machine.lean#c1efcc"},
-  "C:PVM/Gas.lean#92e668": {"noise": true, "_why": "fallbacks proved unreachable in the same comment"},
-  "C:PVM/Gas.lean#dca3f6": {"noise": true, "_why": "internal Option, impossible case"},
-  "C:PVM/Logic/View.lean#dca3f6": {"noise": true, "_why": "internal Option, impossible case"},
-  "C:PVM/Instr.lean#1bb128": {"same_as": "N2"},
-  "C:PVM/Blob.lean#c5079e": {"same_as": "N2"},
-  "C:JAM/Assurances.lean#f866a9": {"same_as": "N30"},
-  "C:JAM/Assurances.lean#80b9cb": {"same_as": "N30"},
-  "C:JAM/Auditing.lean#f615cd": {"same_as": "A8"},
-  "C:JAM/Auditing.lean#def0a5": {"same_as": "A8"},
-  "C:JAM/Auditing.lean#0fdece": {"same_as": "A9"},
-  "C:JAM/Auditing.lean#6cc426": {"same_as": "A9"},
-  "C:JAM/Auditing.lean#62c3e5": {"same_as": "A12"},
-  "C:JAM/Auditing.lean#ad98b5": {"same_as": "A9"},
-  "C:JAM/Auditing.lean#ade101": {"same_as": "A9"},
-  "C:JAM/Auditing.lean#b5ab71": {"same_as": "A8"},
-  "C:JAM/Auditing.lean#944069": {"same_as": "A11"},
-  "C:JAM/Theorems/Auditing.lean#e8fd2d": {"same_as": "A8"},
-  "C:JAM/Authorization.lean#ebbc0d": {"same_as": "N21"},
-  "C:JAM/Disputes.lean#1e6365": {"same_as": "N29"},
-  "C:JAM/Disputes.lean#f65aac": {"same_as": "A50"},
-  "C:JAM/Disputes.lean#fdbdef": {"same_as": "A50"},
-  "C:JAM/Guarantee.lean#35f8e4": {"same_as": "A16"},
-  "C:JAM/Model.lean#f55ce6": {"same_as": "A5"},
-  "C:JAM/Model.lean#42daa5": {"same_as": "D35-1"},
-  "C:JAM/Model.lean#bc8814": {"same_as": "D35-1"},
-  "C:JAM/Model.lean#1023e9": {"same_as": "A5"},
-  "C:JAM/Model.lean#a493e1": {"same_as": "A5"},
-  "C:JAM/Model.lean#089cf0": {"same_as": "D35-1"},
-  "C:JAM/Preimages.lean#c99525": {"same_as": "N25"},
-  "C:JAM/Reports.lean#f866a9": {"same_as": "N32"},
-  "C:JAM/Reports.lean#84f13a": {"same_as": "N32"},
-  "C:JAM/Reports.lean#44d21c": {"same_as": "A2"},
-  "C:JAM/Safrole.lean#152e0e": {"same_as": "N31"},
-  "C:JAM/Safrole.lean#afc713": {"same_as": "N31"},
-  "C:JAM/Segments.lean#4da164": {"same_as": "A13"},
-  "C:JAM/Segments.lean#8d6131": {"same_as": "A13"},
-  "C:JAM/Segments.lean#f977c5": {"same_as": "A14"},
-  "C:JAM/Segments.lean#eaeb7f": {"same_as": "A13"},
-  "C:JAM/Segments.lean#3333bc": {"same_as": "A13"},
-  "C:JAM/Shuffle.lean#1c498c": {"same_as": "A52"},
-  "C:JAM/Statistics.lean#94d7ad": {"same_as": "N23"},
-  "C:JAM/Theorems/BestChain.lean#e23f25": {"same_as": "A21"},
-  "C:JAM/Theorems/BestChain.lean#0e1535": {"same_as": "A21"},
-  "C:JAM/Theorems/BestChain.lean#43ad67": {"same_as": "A21"}
+    "out": "panic at the jump (target ∉ ϖ)",
+    "alt": "with k padded by 1s and c by 0s (as skip and ζ do), |c| ∈ ϖ: the jump lands, trap panics at |c| after charging that block's gas",
+    "pending": "chunk 1"
+  },
+  "C:PVM/Machine.lean#c1efcc": {
+    "v": "no",
+    "why": "the trap default for an undecodable octet is unreachable (`PVM.Program.step_decode`)"
+  },
+  "C:PVM/Theorems/Termination.lean#49305c": {
+    "same_as": "C:PVM/Machine.lean#c1efcc"
+  },
+  "C:PVM/Gas.lean#92e668": {
+    "noise": true,
+    "_why": "fallbacks proved unreachable in the same comment"
+  },
+  "C:PVM/Gas.lean#dca3f6": {
+    "noise": true,
+    "_why": "internal Option, impossible case"
+  },
+  "C:PVM/Logic/View.lean#dca3f6": {
+    "noise": true,
+    "_why": "internal Option, impossible case"
+  },
+  "C:PVM/Instr.lean#1bb128": {
+    "same_as": "N2"
+  },
+  "C:PVM/Blob.lean#c5079e": {
+    "same_as": "N2"
+  },
+  "C:JAM/Assurances.lean#f866a9": {
+    "same_as": "N30"
+  },
+  "C:JAM/Assurances.lean#80b9cb": {
+    "same_as": "N30"
+  },
+  "C:JAM/Auditing.lean#f615cd": {
+    "same_as": "A8"
+  },
+  "C:JAM/Auditing.lean#def0a5": {
+    "same_as": "A8"
+  },
+  "C:JAM/Auditing.lean#0fdece": {
+    "same_as": "A9"
+  },
+  "C:JAM/Auditing.lean#6cc426": {
+    "same_as": "A9"
+  },
+  "C:JAM/Auditing.lean#62c3e5": {
+    "same_as": "A12"
+  },
+  "C:JAM/Auditing.lean#ad98b5": {
+    "same_as": "A9"
+  },
+  "C:JAM/Auditing.lean#ade101": {
+    "same_as": "A9"
+  },
+  "C:JAM/Auditing.lean#b5ab71": {
+    "same_as": "A8"
+  },
+  "C:JAM/Auditing.lean#944069": {
+    "same_as": "A11"
+  },
+  "C:JAM/Theorems/Auditing.lean#e8fd2d": {
+    "same_as": "A8"
+  },
+  "C:JAM/Authorization.lean#ebbc0d": {
+    "same_as": "N21"
+  },
+  "C:JAM/Disputes.lean#1e6365": {
+    "same_as": "N29"
+  },
+  "C:JAM/Disputes.lean#f65aac": {
+    "same_as": "A50"
+  },
+  "C:JAM/Disputes.lean#fdbdef": {
+    "same_as": "A50"
+  },
+  "C:JAM/Guarantee.lean#35f8e4": {
+    "same_as": "A16"
+  },
+  "C:JAM/Model.lean#f55ce6": {
+    "same_as": "A5"
+  },
+  "C:JAM/Model.lean#42daa5": {
+    "same_as": "D35-1"
+  },
+  "C:JAM/Model.lean#bc8814": {
+    "same_as": "D35-1"
+  },
+  "C:JAM/Model.lean#1023e9": {
+    "same_as": "A5"
+  },
+  "C:JAM/Model.lean#a493e1": {
+    "same_as": "A5"
+  },
+  "C:JAM/Model.lean#089cf0": {
+    "same_as": "D35-1"
+  },
+  "C:JAM/Preimages.lean#c99525": {
+    "same_as": "N25"
+  },
+  "C:JAM/Reports.lean#f866a9": {
+    "same_as": "N32"
+  },
+  "C:JAM/Reports.lean#84f13a": {
+    "same_as": "N32"
+  },
+  "C:JAM/Reports.lean#44d21c": {
+    "same_as": "A2"
+  },
+  "C:JAM/Safrole.lean#152e0e": {
+    "same_as": "N31"
+  },
+  "C:JAM/Safrole.lean#afc713": {
+    "same_as": "N31"
+  },
+  "C:JAM/Segments.lean#4da164": {
+    "same_as": "A13"
+  },
+  "C:JAM/Segments.lean#8d6131": {
+    "same_as": "A13"
+  },
+  "C:JAM/Segments.lean#f977c5": {
+    "same_as": "A14"
+  },
+  "C:JAM/Segments.lean#eaeb7f": {
+    "same_as": "A13"
+  },
+  "C:JAM/Segments.lean#3333bc": {
+    "same_as": "A13"
+  },
+  "C:JAM/Shuffle.lean#1c498c": {
+    "same_as": "A52"
+  },
+  "C:JAM/Statistics.lean#94d7ad": {
+    "same_as": "N23"
+  },
+  "C:JAM/Theorems/BestChain.lean#e23f25": {
+    "same_as": "A21"
+  },
+  "C:JAM/Theorems/BestChain.lean#0e1535": {
+    "same_as": "A21"
+  },
+  "C:JAM/Theorems/BestChain.lean#43ad67": {
+    "same_as": "A21"
+  }
 }

@@ -44,7 +44,7 @@ in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).
 | yes | safrole | 1 | 0 | 2 | 0 |
 | yes | trace | 0 | 2 | 1 | 0 |
 
-134 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 30, reason 94, vector 10.
+134 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 29, reason 94, vector 11.
 
 ## Items
 
@@ -93,7 +93,7 @@ in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).
 | N33 | README.md:1056 (+2 more) | Block import Υ (§4, §5, Appendix D). *Block import over the traces is suspended until | covered: the v0.8.0 traces (fuzzy, fuzzy_light; bless from a non-manager, GP #519); v0.8.1 traces will supersede them | trace |  |  |  | reason |  |
 | A1 | upstream-candidates.md:48 (Gray Paper issues) (+1 more) | N(o) discards a run back to the round's input state (filed, graypaper#592). | yes | accumulate | Two services in one round where the second's run modifies the first, so the first's run is discarded and it had created a service / changed a privilege. | jam-lean: the discarded run's new service and privilege changes are dropped; other: they are kept (N(o) reads o's post-state) | L | pending (chunk 3) |  |
 | A2 | upstream-candidates.md:49 (Gray Paper issues) (+1 more) | Work-package limits on a report: vectors' errors 28–31, rows in the paper's order, after ∑ d_g ≤ 𝖦_A. | yes | reports | A report failing two load rows at once (e.g. exports count and bundle size). | jam-lean: the first row's error (bad_exports_count); other: another order | M | pending (chunk 2) |  |
-| A3 | upstream-candidates.md:50 (Gray Paper issues) | \|E_P\| and its total data size are bounded; no error is named and no order given. | yes | preimages | E_P over the count (or data) bound and also unsorted. | jam-lean: the model's own error (too_many / too_much_data) before the order check; other: preimages_not_sorted_unique | M | pending (chunk 1) |  |
+| A3 | upstream-candidates.md:50 (Gray Paper issues) | \|E_P\| and its total data size are bounded; no error is named and no order given. | yes | preimages | 257 pairs from service 1, 2-octet blobs in strictly decreasing order, none requested. | jam-lean: err too_many_preimages (jam-lean's name; davxy has none) before the order check; other: preimages_not_sorted_unique (order first); the data bound has no vector (needs > 2^25 octets) | M | vector | `vectors/readings/preimages/A3.json` |
 | A4 | upstream-candidates.md:113 (Resolved in GP v0.8.1) | GP v0.8.1 §3.8.2: "Where [RFC 8032] admits alternative validation criteria, we adopt those of [ZIP 215]", which the model follows (JamCrypto/Ed25519.lean, verify, Rules.… | covered: resolved in v0.8.1 (ZIP 215); JamCrypto's Ed25519 vectors cover it | codec |  |  |  | reason |  |
 | A5 | upstream-candidates.md:51 (Gray Paper issues) (+3 more) | The ring root's ring size (hence the ring proof's domain) is not fixed. The v0.8.0 path uses the chain's V whatever \|k\| is, as stf/safrole/full/enact-epoch-change-with-s… | covered: the draft v0.8.1 safrole vectors (jam-conformance/jam-test-vectors#117) size the ring by V; the paper still does not fix it | safrole |  |  |  | reason |  |
 | A6 | upstream-candidates.md:52 (Gray Paper issues) | Thin VRF signatures are 96 octets O ⌢ R ⌢ s (filed, graypaper#593). | yes | trace | A block whose seal is a Thin VRF signature in the 96-octet layout. | jam-lean: accepted; other: a 64-octet (R, s) seal under Draft 35's encoding | L | pending (chunk 3) |  |

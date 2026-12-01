@@ -347,11 +347,9 @@
     "fmt": "preimages",
     "eff": "M",
     "sum": "|E_P| and its total data size are bounded; no error is named and no order given.",
-    "input": "E_P over the count (or data) bound and also unsorted.",
-    "out": "the model's own error (too_many / too_much_data) before the order check",
-    "alt": "preimages_not_sorted_unique",
-    "why": "needs an error name the davxy preimages enum lacks (ErrorCode has 2 values); agree one first",
-    "pending": "chunk 1"
+    "input": "257 pairs from service 1, 2-octet blobs in strictly decreasing order, none requested.",
+    "out": "err too_many_preimages (jam-lean's name; davxy has none) before the order check",
+    "alt": "preimages_not_sorted_unique (order first); the data bound has no vector (needs > 2^25 octets)"
   },
   "A4": {
     "v": "covered",

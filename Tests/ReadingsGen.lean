@@ -1,5 +1,6 @@
 import Tests.PreimagesHarness
 import Tests.HistoryHarness
+import Tests.DisputesHarness
 import Tests.PvmHarness
 
 /-!
@@ -12,8 +13,10 @@ readings vectors in `vectors/readings/` are made this way (`scripts/gen-readings
 their expected outputs are jam-lean's, not hand-written; the STF runners then check them like
 any other vector.
 
-Formats: `preimages` (§12.4, `JAM.preimages`, with π_S' of §13.2) and `history` (§7,
-`JAM.recentHistory`), for which the tiny chain's parameters are used (`JAM.V080.tiny080`); and
+Formats: `preimages` (§12.4, `JAM.preimages`, with π_S' of §13.2), `history` (§7,
+`JAM.recentHistory`) and `disputes` (§10, `JAM.disputesTransition`; its seeds are rejected before
+any signature is checked, so every signature is accepted, and a seed the model accepts is refused),
+for which the tiny chain's parameters are used (`JAM.V080.tiny080`); and
 `pvm` (Appendix A, `PVM.psi`), whose seed is a koute pvm vector whose `assert` steps may be empty:
 the steps run as `PVM.Tests.runVector` runs them, each `assert` is filled from the machine state
 after the preceding `run`, and `block-gas-costs` lists ϱ^Δ (GP eq. `gascostforblock`) at every
@@ -176,15 +179,32 @@ def pvmCase (j : Json) : Except String Json := do
     ("initial-gas", ← field j "initial-gas"), ("program", ← field j "program"),
     ("steps", Lean.Json.arr steps), ("block-gas-costs", Lean.Json.arr costs)]
 
+/-- A rejecting disputes case: the output is the model's error, and the post-state is the
+    pre-state. -/
+def disputesCase (params : Params) (j : Json) : Except String Json := do
+  let pre ← field j "pre_state"
+  let x ← JAM.Tests.Json.disputes (← field (← field j "input") "disputes")
+  let input : DisputesInput :=
+    { slot := ← natField pre "tau", activeEd := ← JAM.Tests.Json.edKeys pre "kappa",
+      previousEd := ← JAM.Tests.Json.edKeys pre "lambda" }
+  let res := JAM.disputesTransition params (JAM.Tests.Json.sigOracle none) input
+    (← JAM.Tests.Disputes.psi (← field pre "psi")) (← JAM.Tests.Json.rho (← field pre "rho")) x
+  match res with
+  | .ok _ => die "the model accepts this seed; readings disputes seeds must be rejected"
+  | .error e =>
+    return Json.mkObj [("input", ← field j "input"), ("pre_state", pre),
+      ("output", Json.mkObj [("err", Json.str (JAM.Tests.Disputes.errName e))]), ("post_state", pre)]
+
 end JAM.Tests.ReadingsGen
 
 open JAM.Tests.ReadingsGen in
 def main (args : List String) : IO UInt32 := do
-  let [fmt, seed] := args | IO.eprintln "usage: readingsgen <preimages|history|pvm> <seed.json>"; return 2
+  let [fmt, seed] := args | IO.eprintln "usage: readingsgen <preimages|history|disputes|pvm> <seed.json>"; return 2
   let j ← PVM.Tests.readJson seed
   let r := match fmt with
     | "preimages" => preimagesCase j
     | "history" => historyCase JAM.V080.tiny080 j
+    | "disputes" => disputesCase JAM.V080.tiny080 j
     | "pvm" => pvmCase j
     | _ => .error s!"unknown format {fmt}"
   match r with

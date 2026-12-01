@@ -17,7 +17,7 @@ possible. The inventory of every item, vectorisable or not, is
   `scripts/gen-readings-vectors.sh` runs `readingsgen` (`Tests/ReadingsGen.lean`) on each seed in
   `Tests/readings-seeds/<format>/<id>.json` (input and pre-state only; for `pvm`, the program and
   steps with empty `assert`s); `--check` compares.
-* CI runs them with the davxy and koute vectors: `lake build preimagestest`, `lake build historytest`, `lake build disputestest`, `lake build authtest`,
+* CI runs them with the davxy and koute vectors: `lake build preimagestest`, `lake build historytest`, `lake build disputestest`, `lake build authtest`, `lake build safroletest`,
   `lake build pvmtest` and `lake build gascheck`.
 
 These vectors record what jam-lean does. Where the paper is ambiguous, another implementation's

@@ -2,7 +2,8 @@ import Tests.SafroleHarness
 import JamCrypto.Ring
 
 /-! The runner's entry point; the harness (parsers, checks, and the documentation of what is
-    compared) is `Tests.SafroleHarness`. -/
+    compared) is `Tests.SafroleHarness`. The tiny chain also runs the readings vectors of
+    `vectors/readings/safrole`, with the tiny vectors' oracle (see `docs/vectors/readings-inventory.md`). -/
 
 open JAM.Tests in
 def main (args : List String) : IO UInt32 := do
@@ -18,12 +19,14 @@ def main (args : List String) : IO UInt32 := do
       match o.add params (← PVM.Tests.readJson f) with
       | .ok o' => o := o'
       | .error e => IO.eprintln s!"oracle {f}: {e}"; return 1
-    let r ← Stf.runSuite "safroletest" [(label, params, dir)] (Safrole.check o.crypto) Safrole.known
+    let dirs := [(label, params, dir)] ++
+      (if label == "tiny" then [("readings", params, System.FilePath.mk "vectors/readings/safrole")] else [])
+    let r ← Stf.runSuite "safroletest" dirs (Safrole.check o.crypto) Safrole.known
     if r != 0 then code := r
     -- The same vectors with JamCrypto's ring VRF (GP v0.8.0 path): O, 𝔹̄° and Y computed, not looked up.
     let real := JamCrypto.Ring.crypto srs validators o.crypto .v080
     let t0 ← IO.monoMsNow
-    let r ← Stf.runSuite "safroletest (JamCrypto ring VRF)" [(label, params, dir)]
+    let r ← Stf.runSuite "safroletest (JamCrypto ring VRF)" dirs
       (Safrole.check real) Safrole.known
     IO.println s!"  ({(← IO.monoMsNow) - t0} ms)"
     if r != 0 then code := r

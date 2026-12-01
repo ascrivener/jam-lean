@@ -1,5 +1,6 @@
 import Tests.PreimagesHarness
 import Tests.HistoryHarness
+import Tests.SafroleHarness
 import Tests.AuthorizationsHarness
 import Tests.DisputesHarness
 import Tests.PvmHarness
@@ -15,7 +16,10 @@ their expected outputs are jam-lean's, not hand-written; the STF runners then ch
 any other vector.
 
 Formats: `preimages` (§12.4, `JAM.preimages`, with π_S' of §13.2), `history` (§7,
-`JAM.recentHistory`), `authorizations` (§8, `JAM.authorizations`; φ' = φ) and `disputes` (§10, `JAM.disputesTransition`; its seeds are rejected before
+`JAM.recentHistory`), `authorizations` (§8, `JAM.authorizations`; φ' = φ), `safrole` (§6,
+`JAM.safrole`; its seeds are rejected before any proof is verified, so the crypto parameter accepts
+nothing, and the runner checks them with the vectors' oracle and with JamCrypto's ring VRF) and
+`disputes` (§10, `JAM.disputesTransition`; its seeds are rejected before
 any signature is checked, so every signature is accepted, and a seed the model accepts is refused),
 for which the tiny chain's parameters are used (`JAM.V080.tiny080`); and
 `pvm` (Appendix A, `PVM.psi`), whose seed is a koute pvm vector whose `assert` steps may be empty:
@@ -206,17 +210,29 @@ def authorizationsCase (params : Params) (j : Json) : Except String Json := do
   return Json.mkObj [("input", i), ("pre_state", pre), ("output", Json.null),
     ("post_state", Json.mkObj [("auth_pools", pools), ("auth_queues", ← field pre "auth_queues")])]
 
+/-- A rejecting safrole case: the output is the model's error, and the post-state is the
+    pre-state. -/
+def safroleCase (params : Params) (j : Json) : Except String Json := do
+  let preJ ← field j "pre_state"
+  let crypto : Crypto := (({} : JAM.Tests.Safrole.Oracle)).crypto
+  match safrole params crypto (← JAM.Tests.Safrole.state preJ) (← JAM.Tests.Safrole.input j) with
+  | .ok _ => die "the model accepts this seed; readings safrole seeds must be rejected"
+  | .error e =>
+    return Json.mkObj [("input", ← field j "input"), ("pre_state", preJ),
+      ("output", Json.mkObj [("err", Json.str (JAM.Tests.Safrole.errName e))]), ("post_state", preJ)]
+
 end JAM.Tests.ReadingsGen
 
 open JAM.Tests.ReadingsGen in
 def main (args : List String) : IO UInt32 := do
-  let [fmt, seed] := args | IO.eprintln "usage: readingsgen <preimages|history|authorizations|disputes|pvm> <seed.json>"; return 2
+  let [fmt, seed] := args | IO.eprintln "usage: readingsgen <preimages|history|authorizations|safrole|disputes|pvm> <seed.json>"; return 2
   let j ← PVM.Tests.readJson seed
   let r := match fmt with
     | "preimages" => preimagesCase j
     | "history" => historyCase JAM.V080.tiny080 j
     | "disputes" => disputesCase JAM.V080.tiny080 j
     | "authorizations" => authorizationsCase JAM.V080.tiny080 j
+    | "safrole" => safroleCase JAM.V080.tiny080 j
     | "pvm" => pvmCase j
     | _ => .error s!"unknown format {fmt}"
   match r with

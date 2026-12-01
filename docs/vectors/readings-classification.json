@@ -235,10 +235,9 @@
         "v": "yes",
         "eff": "S",
         "sum": "Safrole error order: slot, |E_T|, each entry index, each proof, order of n, disjointness, n ⊆ γ_A'.",
-        "input": "Pairs failing before any proof is verified: a non-increasing slot with too many tickets; a bad entry index with a garbage proof.",
-        "out": "bad_slot; bad_ticket_attempt",
-        "alt": "unexpected_ticket / bad_ticket_proof (proof or count first)",
-        "pending": "chunk 1"
+        "input": "Pairs where exactly two conditions fail, before any proof is verified: a non-increasing slot in the epoch tail with one ticket (N31a-1); entry index 4 ≥ n with a garbage proof (N31a-2).",
+        "out": "bad_slot (N31a-1); bad_ticket_attempt (N31a-2)",
+        "alt": "unexpected_ticket / bad_ticket_proof (the ticket limit or the proof checked first)"
       },
       {
         "part": "b",

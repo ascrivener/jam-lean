@@ -210,6 +210,9 @@ jobs:
       - name: Disputes vectors (tiny and full, and vectors/readings/disputes)
         run: lake build disputestest
 
+      - name: Readings block-import sessions replayed through the model (vectors/readings/session)
+        run: lake build sessiontest
+
       - name: Assurances vectors (tiny and full)
         run: lake build assurancestest
 

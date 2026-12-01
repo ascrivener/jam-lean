@@ -390,11 +390,10 @@
     "fmt": "session",
     "eff": "L",
     "sum": "Thin VRF signatures are 96 octets O ⌢ R ⌢ s (filed, graypaper#593).",
-    "input": "A block whose seal is a Thin VRF signature in the 96-octet layout.",
-    "out": "accepted",
-    "alt": "a 64-octet (R, s) seal under Draft 35's encoding",
-    "why": "needs a Thin VRF prover and a block-import trace",
-    "pending": "chunk 3",
+    "input": "Two empty blocks on the dev-key genesis, sealed in fallback mode with 96-octet Thin VRF signatures H_V, H_S (vectors/readings/session/A6).",
+    "out": "both blocks imported",
+    "alt": "a 64-octet (R, s) seal under Draft 35's encoding: the header does not decode, or Y(H_S) cannot be read, so the first block is rejected",
+    "why": "",
     "blk": "yes"
   },
   "A7": {

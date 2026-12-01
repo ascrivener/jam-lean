@@ -1,0 +1,11 @@
+# v0.8.1-A80: E_P ordered by service index numerically, then data (GP v0.8.1 eq. 12.39).
+# Services 1 and 256 each solicit one preimage; the block provides (1, d) then (256, d').
+# jam-lean: accepted. Ordering by E_4(s) ⌢ d (little-endian) would put 256 (00 01 00 00) before
+# 1 (01 00 00 00) and reject the block.
+service 1 0x0000000000000000000000000000000000000000000000000000000000000001 1000000
+service 256 0x0000000000000000000000000000000000000000000000000000000000000002 1000000
+solicit 1 0xaa
+solicit 256 0xbb
+block
+preimage 1 0xaa
+preimage 256 0xbb

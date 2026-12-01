@@ -1,0 +1,2 @@
+1 initialize: state_root 0xd4d6cbf2608318f9342786069cdbbc1879b38c6b1dc6e69d90f26898e621ef3d
+2 import_block (slot 1): error JAM.BlockError.preimages (JAM.PreimageError.notSortedUnique)

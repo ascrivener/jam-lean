@@ -9,6 +9,16 @@ possible. The inventory of every item, vectorisable or not, is
   (`stf/<format>`, tiny chain), so an implementation's existing runner can read it. Only the JSON
   is given, not the `.bin` encoding. `pvm/` uses the koute jamtestvectors `pvm/programs` schema
   instead (steps with `assert`s, and `block-gas-costs` at every basic-block start).
+* `session/<id>/` is a block-import session in the conformance fuzzer's format (jam-fuzzing
+  `fuzz-proto/examples`, raw unframed messages): `00000000_fuzzer_peer_info.bin`,
+  `00000001_fuzzer_initialize.bin` (the genesis header and state), one
+  `0000000N_fuzzer_import_block.bin` per block, and the model's answer to each
+  (`_target_peer_info`, `_target_state_root`, `_target_error`). `trace/` holds the accepted blocks
+  as fuzz-reports trace steps, and `messages.txt` lists the answers. A reading gets a session
+  whenever a block can tell the readings apart (CLAUDE.md, "Every reading gets a vector"). The
+  blocks are crafted and signed with the JIP-5 dev keys by `Tests/Craft.lean` (ported from
+  jam-lean-target at `15f6305`), on a genesis of 6 dev-key validators (tiny chain). Errors match
+  by kind only, since the text of an error is not specified.
 * A code candidate `C:<file>#<hash>` is filed as `C-<file with / and . as ->-<hash>`, e.g.
   `pvm/C-PVM-Blob-lean-fd03d9.json`. An item with several vectors adds `-1`, `-2`, ….
 * `<format>/<id>.md` is its note: the id, the paper reference, the input, jam-lean's output and
@@ -16,9 +26,11 @@ possible. The inventory of every item, vectorisable or not, is
 * The expected `output` and `post_state` come from running the model, not from hand-writing:
   `scripts/gen-readings-vectors.sh` runs `readingsgen` (`Tests/ReadingsGen.lean`) on each seed in
   `Tests/readings-seeds/<format>/<id>.json` (input and pre-state only; for `pvm`, the program and
-  steps with empty `assert`s); `--check` compares.
+  steps with empty `assert`s); `--check` compares. Sessions come from `sessiongen`
+  (`Tests/SessionGen.lean`) on `Tests/readings-seeds/session/<id>.txt`.
 * CI runs them with the davxy and koute vectors: `lake build preimagestest`, `lake build historytest`, `lake build disputestest`, `lake build authtest`, `lake build safroletest`,
-  `lake build pvmtest` and `lake build gascheck`.
+  `lake build pvmtest`, `lake build gascheck` and `lake build sessiontest` (each session replayed
+  through Υ, `Tests/SessionTest.lean`).
 
 These vectors record what jam-lean does. Where the paper is ambiguous, another implementation's
 different output is evidence for an upstream report, not necessarily a bug.

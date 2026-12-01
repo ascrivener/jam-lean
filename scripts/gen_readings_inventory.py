@@ -187,8 +187,13 @@ def vectors_for(iid):
     if not VECTORS.exists():
         return []
     st = file_stem(iid)
-    return sorted(p.relative_to(ROOT).as_posix() for p in VECTORS.rglob("*.json")
-                  if p.stem == st or p.stem.startswith(st + "-") or p.stem.startswith(st + "_"))
+    match = lambda n: n == st or n.startswith(st + "-") or n.startswith(st + "_")
+    files = [p.relative_to(ROOT).as_posix() for p in VECTORS.rglob("*.json") if match(p.stem)]
+    # Block-import sessions are directories: vectors/readings/session/<id>/.
+    sess = VECTORS / "session"
+    dirs = [p.relative_to(ROOT).as_posix() + "/" for p in sess.iterdir()
+            if p.is_dir() and match(p.name)] if sess.exists() else []
+    return sorted(files + dirs)
 
 
 def esc(s):

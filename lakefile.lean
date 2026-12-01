@@ -62,7 +62,7 @@ lean_lib Tests where
     .one `Tests.SafroleHarness, .one `Tests.AccumulateHarness, .one `Tests.PvmHarness,
     .one `Tests.HistoryHarness, .one `Tests.AuthorizationsHarness, .one `Tests.StatisticsHarness,
     .one `Tests.PreimagesHarness, .one `Tests.DisputesHarness, .one `Tests.AssurancesHarness,
-    .one `Tests.ReportsHarness,
+    .one `Tests.ReportsHarness, .one `Tests.Craft, .one `Tests.Session,
     .submodules `Tests.Examples]
 
 lean_exe «pvmtest-exe» where
@@ -222,6 +222,20 @@ target preimagestest pkg : Unit := do
 lean_exe «readingsgen-exe» where
   root := `Tests.ReadingsGen
   exeName := "readingsgen"
+
+/-- Writes a readings session (`vectors/readings/session/<id>/`) from a description
+    (`Tests/SessionGen.lean`, `scripts/gen-readings-vectors.sh`). -/
+lean_exe «sessiongen-exe» where
+  root := `Tests.SessionGen
+  exeName := "sessiongen"
+
+lean_exe «sessiontest-exe» where
+  root := `Tests.SessionTest
+  exeName := "sessiontest"
+
+/-- Replay every readings session in `vectors/readings/session` through the model. -/
+target sessiontest pkg : Unit := do
+  runOnVectors `«sessiontest-exe» #[(pkg.dir / "vectors" / "readings" / "session").toString]
 
 lean_exe «disputestest-exe» where
   root := `Tests.DisputesTest

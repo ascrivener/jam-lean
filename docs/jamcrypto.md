@@ -184,23 +184,22 @@ takes the ring size explicitly. (The v0.8.0 ring vectors that checked this, `rin
 removed with the v0.8.0 path on 2026-12-01. For v0.8.1, see "Ring domain" below: the draft v0.8.1
 vectors size the ring by V as well.)
 
-## Context strings: `$jam_…` is notation, not octets (model issue in jam-lean)
+## Context strings: `$jam_…` is notation, not octets (note v0.8.1-A7)
 
-The GP writes contexts as `$jam_ticket_seal`, `$jam_valid`, …; the `$` marks a string token and is
-not part of the octets. Ring VRF tickets in jam-test-vectors 0.8.0 (`stf/safrole`) verify with the
-context "jam_ticket_seal" ⌢ η'_2 ⌢ attempt, and fail with a leading `$`
-(`JamCryptoTest/ring/ring-ticket-jam.txt`, checked by `ringtest`).
+The GP writes contexts as `$jam_ticket_seal`, `$jam_valid`, …; the model reads the `$` as marking a
+string token, not as an octet of it: `JAM.contextString` (`JAM/Crypto.lean`) drops a leading `$`,
+and the crypto functions take the context octets as given.
 
-jam-lean's `JAM.contextString "$jam_ticket_seal"` (Safrole.lean) keeps the `$`, as do `Xvalid`,
-`Xinvalid`, `Xguarantee` (Disputes.lean) and `Xavailable` (Assurances.lean). jam-lean #196 has
-since dropped the `$` from these context strings. `JamCrypto.Ring.verify` takes the context as given.
+For GP v0.8.1 the official fuzzer sessions decide it. Every Thin VRF seal (`jam_fallback_seal` ⌢
+η'_3) and entropy source (`jam_entropy` ⌢ Y(H_S)) in jam-fuzzing's `fuzz-proto/examples/0.8.1`
+sessions (`no_forks`, `forks`; they hold no ticket proofs) verifies with the context octets
+without `$`, and both sessions replay in CI. Four of these signatures are kept in
+`JamCryptoTest/vectors/context-strings.txt`; cryptotest checks that each verifies without the `$`
+and fails with it.
 
-The same holds for the Bandersnatch IETF VRF and Ed25519 contexts: in the 0.8.0 `no_forks` session
-and the 0.8.0 fuzz-report traces, every seal (`jam_fallback_seal` ⌢ η'_3), entropy source
-(`jam_entropy` ⌢ Y(H_S)) and Ed25519 assurance, guarantee and judgment signature verifies with the
-context octets without `$` (`JamCrypto.Bandersnatch.ietfVerify`, `JamCrypto.Ed25519.verify`, and
-ark-vrf 0.1.0 / ed25519-dalek), and none with it; the one IETF signature that fails is in a trace
-step polkajam also rejects.
+The v0.8.0 vectors agreed: ring VRF tickets in jam-test-vectors 0.8.0 (`stf/safrole`), the seals,
+entropy sources and Ed25519 signatures of the 0.8.0 `no_forks` session and fuzz-report traces all
+verified only without the `$` (checked until the v0.8.0 crypto path was removed on 2026-12-01).
 
 ## Ed25519 acceptance rules: ZIP 215 (GP leaves it open; Adam's decision 2026-11-15)
 

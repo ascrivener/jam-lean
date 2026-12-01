@@ -399,8 +399,8 @@
   },
   "A7": {
     "v": "covered",
-    "fmt": "safrole",
-    "why": "58 v0.8.0 vector signatures verify only without the `$`"
+    "fmt": "trace",
+    "why": "the official GP 0.8.1 fuzzer sessions (CI) replay only without the `$`: four of their Thin VRF seals and entropy sources, in `JamCryptoTest/vectors/context-strings.txt`, verify without it and fail with it (cryptotest)"
   },
   "A8": {
     "v": "no",

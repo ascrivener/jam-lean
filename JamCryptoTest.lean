@@ -8,7 +8,7 @@ import JamCryptoTest.Fast
 Runs every vector of `DIR/ed25519.txt`, `DIR/bandersnatch_thin.txt`,
 `DIR/bandersnatch_pedersen.txt`, `DIR/expand_message_xmd_sha512.txt`, `DIR/signing.txt`,
 `DIR/expand_message_xmd_sha256.txt`, `DIR/h2c_bls12381g1.txt`, `DIR/h2c_bls12381g2.txt` and
-`DIR/bls_w3f.txt` (default
+`DIR/bls_w3f.txt` and `DIR/context-strings.txt` (default
 `JamCryptoTest/vectors`, see its README) and exits non-zero on a mismatch. Prints the time per
 verification. First it runs self-checks of the BLS12-381 group G2 (`g2Checks`), which read the
 ring VRF's SRS (`JamCryptoTest/data`).
@@ -350,6 +350,20 @@ def main (args : List String) : IO UInt32 := do
       check s!"thin {tag} other key rejected" (!T (Bandersnatch.Thin.publicKey (x + 1)) alpha ad sig) failures
       check s!"thin {tag} 95 octets rejected" (!T pk alpha ad (sig.take 95)) failures
     | _ => if line != "" then check s!"thin malformed line: {line}" false failures
+  -- Context strings (note v0.8.1-A7): Thin VRF seals and entropy sources of the official GP 0.8.1
+  -- fuzzer sessions (jam-fuzzing fuzz-proto/examples/0.8.1), tag key ctx msg sig, with `-` for an
+  -- empty msg; ctx is the paper's context string written without the `$` (`jam_fallback_seal`,
+  -- `jam_entropy`) followed by the rest of the VRF input. Each verifies with the context as
+  -- given (`JAM.contextString` drops the `$`) and fails when the `$` is an octet of the string.
+  for line in (← IO.FS.lines s!"{dir}/context-strings.txt") do
+    match line.splitOn " " with
+    | [tag, key, ctx, msg, sig] =>
+      let (key, ctx, sig) := (unhex key, unhex ctx, unhex sig)
+      let msg := if msg == "-" then [] else unhex msg
+      let T := fun ctx => Bandersnatch.Thin.verify key ctx msg sig .vectors
+      check s!"context {tag} verifies without the $" (T ctx) failures
+      check s!"context {tag} rejected with the $" (!T ("$".toUTF8.toList ++ ctx)) failures
+    | _ => if line != "" then check s!"context malformed line: {line}" false failures
   -- Bandersnatch Pedersen VRF (GP v0.8.1 ring VRF component): the spec's Draft 35 vectors,
   -- tag sk pk alpha ad h gamma beta blinding pk_com r ok s sb.
   for line in (← IO.FS.lines s!"{dir}/bandersnatch_pedersen.txt") do

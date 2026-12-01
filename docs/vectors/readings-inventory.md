@@ -30,9 +30,9 @@ cheaply (e.g. one PVM instruction). Those two use an STF, PVM or codec vector.
 | covered | preimages | 0 | 0 | 0 | 1 |
 | covered | pvm | 0 | 0 | 0 | 5 |
 | covered | reports | 0 | 0 | 0 | 1 |
-| covered | safrole | 0 | 0 | 0 | 3 |
+| covered | safrole | 0 | 0 | 0 | 2 |
 | covered | statistics | 0 | 0 | 0 | 1 |
-| covered | trace | 0 | 0 | 0 | 1 |
+| covered | trace | 0 | 0 | 0 | 2 |
 | no | authorizations | 0 | 0 | 0 | 1 |
 | no | disputes | 0 | 0 | 0 | 1 |
 | no | session | 0 | 1 | 0 | 0 |
@@ -103,7 +103,7 @@ cheaply (e.g. one PVM instruction). Those two use an STF, PVM or codec vector.
 | A4 | upstream-candidates.md:113 (Resolved in GP v0.8.1) | GP v0.8.1 §3.8.2: "Where [RFC 8032] admits alternative validation criteria, we adopt those of [ZIP 215]", which the model follows (JamCrypto/Ed25519.lean, verify, Rules.… | covered: resolved in v0.8.1 (ZIP 215); JamCrypto's Ed25519 vectors cover it | — | codec |  |  |  | reason |  |
 | A5 | upstream-candidates.md:51 (Gray Paper issues) (+3 more) | The ring root's ring size (hence the ring proof's domain) is not fixed. JamCrypto's v0.8.0 path (removed on 2026-12-01) used the chain's V whatever \|k\| is, as the v0.8.0… | covered: the draft v0.8.1 safrole vectors (jam-conformance/jam-test-vectors#117) size the ring by V; the paper still does not fix it | — | safrole |  |  |  | reason |  |
 | A6 | upstream-candidates.md:52 (Gray Paper issues) | Thin VRF signatures are 96 octets O ⌢ R ⌢ s (filed, graypaper#593). | yes | yes | session | A block whose seal is a Thin VRF signature in the 96-octet layout. | jam-lean: accepted; other: a 64-octet (R, s) seal under Draft 35's encoding | L | pending (chunk 3) |  |
-| A7 | upstream-candidates.md:53 (Gray Paper issues) | $jam_ticket_seal, $jam_valid, …: the wording leaves open whether $ is an octet of the string. Every v0.8.0 vector signature (58 ticket proofs, seals, entropy sources, Ed… | covered: 58 v0.8.0 vector signatures verify only without the `$` | — | safrole |  |  |  | reason |  |
+| A7 | upstream-candidates.md:53 (Gray Paper issues) (+1 more) | $jam_ticket_seal, $jam_valid, …: the wording leaves open whether $ is an octet of the string. The model drops a leading $ (JAM/Crypto.lean, contextString). Every signatu… | covered: the official GP 0.8.1 fuzzer sessions (CI) replay only without the `$`: four of their Thin VRF seals and entropy sources, in `JamCryptoTest/vectors/context-strings.txt`, verify without it and fail with it (cryptotest) | — | trace |  |  |  | reason |  |
 | A8 | upstream-candidates.md:54 (Gray Paper issues) (+4 more) | U(w) ⇔ (J_⊥(w) = ∅ ∧ ∃ n : A_n(w) ⊆ J_⊤(w)) ∨ … leaves n unbounded. Eq. latertranches makes A_n(w) = ∅ for every tranche after one with no no-shows (a_n needs a positive… | no: auditing (§17.3) is off-chain; no davxy format | — |  |  |  |  | reason |  |
 | A9 | upstream-candidates.md:55 (Gray Paper issues) (+4 more) | X_I ⧺ n and ℋ(w) ⧺ n append n as one element (x ⧺ i ≡ x ⌢ [i], §3), relying on the implicit natural/octet coercion, which is undefined for n ≥ 256 (as note 31 for Safrol… | no: auditing announcements are off-chain; no davxy format | — |  |  |  |  | reason |  |
 | A10 | upstream-candidates.md:56 (Gray Paper issues) | The prose says later tranches contain a report either because a negative judgment was received ("the validator is always required to issue a judgment") or because of no-… | no: auditing tranches are off-chain; no davxy format | — |  |  |  |  | reason |  |

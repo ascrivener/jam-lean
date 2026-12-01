@@ -115,3 +115,16 @@ cargo run --release -- verify < LINES     # `ed KEY MSG SIG`, hex
 
 `rfc8032_ed25519.txt` holds the RFC 8032 §7.1 vectors (`name key msg sig`). The generator is not
 part of the Lean build and CI does not run it.
+
+## `context-strings.txt`
+
+Note v0.8.1-A7: whether the `$` of a GP context string such as `$jam_fallback_seal` is an octet.
+Four Thin VRF signatures (fallback seals and entropy sources) taken from the official GP 0.8.1
+fuzzer sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, `no_forks` and `forks`), extracted by
+replaying them through the fuzzer target with the crypto calls logged.
+
+* `TAG key ctx msg sig`, hex, `-` for an empty `msg`; `ctx` is the context written without the `$`
+  followed by the rest of the VRF input (η'_3 for a seal, Y(H_S) for an entropy source).
+
+cryptotest checks each under `Reading.vectors` (the sessions' reading): it verifies with `ctx` and
+is rejected with `$` ⌢ `ctx`.

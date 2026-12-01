@@ -1,0 +1,19 @@
+# Readings vectors
+
+Test vectors that pin jam-lean's behaviour on exactly the input where two readings of the Gray
+Paper v0.8.1 differ: one per upstream candidate, reading or recorded deviation where a vector is
+possible. The inventory of every item, vectorisable or not, is
+[`docs/vectors/readings-inventory.md`](../../docs/vectors/readings-inventory.md).
+
+* `<format>/<id>.json` is a case in the JSON schema of the matching davxy jam-test-vectors format
+  (`stf/<format>`, tiny chain), so an implementation's existing runner can read it. Only the JSON
+  is given, not the `.bin` encoding.
+* `<format>/<id>.md` is its note: the id, the paper reference, the input, jam-lean's output and
+  the other reading's output.
+* The expected `output` and `post_state` come from running the model, not from hand-writing:
+  `scripts/gen-readings-vectors.sh` runs `readingsgen` (`Tests/ReadingsGen.lean`) on each seed in
+  `Tests/readings-seeds/<format>/<id>.json` (input and pre-state only); `--check` compares.
+* CI runs them with the davxy vectors: `lake build preimagestest`, `lake build historytest`.
+
+These vectors record what jam-lean does. Where the paper is ambiguous, another implementation's
+different output is evidence for an upstream report, not necessarily a bug.

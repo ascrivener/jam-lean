@@ -1,0 +1,50 @@
+{
+    "input": {
+        "preimages": [
+            {
+                "requester": 256,
+                "blob": "0x6a616d2d6c65616e2072656164696e677320766563746f723a20626c6f622074776f"
+            },
+            {
+                "requester": 1,
+                "blob": "0x6a616d2d6c65616e2072656164696e677320766563746f723a20626c6f62206f6e65"
+            }
+        ],
+        "slot": 42
+    },
+    "pre_state": {
+        "accounts": [
+            {
+                "id": 1,
+                "data": {
+                    "preimage_blobs": [],
+                    "preimage_requests": [
+                        {
+                            "key": {
+                                "hash": "0x7839cd79f4477cb88a87930f449ef39cb2e1d17fb5586bbf44a72546addf738b",
+                                "length": 34
+                            },
+                            "value": []
+                        }
+                    ]
+                }
+            },
+            {
+                "id": 256,
+                "data": {
+                    "preimage_blobs": [],
+                    "preimage_requests": [
+                        {
+                            "key": {
+                                "hash": "0x5f4fc8437f48866703e91f5be4b92fbeb9fbe4e91f97621dfa1135ee42d3fdae",
+                                "length": 34
+                            },
+                            "value": []
+                        }
+                    ]
+                }
+            }
+        ],
+        "statistics": []
+    }
+}

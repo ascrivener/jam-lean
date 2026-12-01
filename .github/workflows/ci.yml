@@ -89,6 +89,9 @@ jobs:
       - name: The book's glossary names only declarations the model has, and only the paper's macros (scripts/check-glossary.py)
         run: python3 -I scripts/check-glossary.py
 
+      - name: Every reading has a vector, a reason or a pending chunk, and the inventory lists every candidate (scripts/gen_readings_inventory.py)
+        run: python3 -I scripts/gen_readings_inventory.py --check
+
       - name: No forbidden constructs
         run: |
           if grep -rnE '\bsorry\b|partial def|implemented_by|native_decide|bv_decide' PVM JAM Services Tests PVM.lean JAM.lean Services.lean JamCrypto JamCrypto.lean JamCryptoTest.lean RingTest.lean; then
@@ -189,7 +192,7 @@ jobs:
       - name: Accumulate vectors (suspended until v0.8.1 vectors; build only)
         run: lake build acctest-exe
 
-      - name: Recent-history vectors (tiny and full)
+      - name: Recent-history vectors (tiny and full, and vectors/readings/history)
         run: lake build historytest
 
       - name: Authorizations vectors (tiny and full)
@@ -198,8 +201,11 @@ jobs:
       - name: Statistics vectors (tiny and full)
         run: lake build statstest
 
-      - name: Preimages vectors (tiny and full)
+      - name: Preimages vectors (tiny and full, and vectors/readings/preimages)
         run: lake build preimagestest
+
+      - name: The readings vectors are the model's output (scripts/gen-readings-vectors.sh --check)
+        run: scripts/gen-readings-vectors.sh --check
 
       - name: Disputes vectors (tiny and full)
         run: lake build disputestest

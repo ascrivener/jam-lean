@@ -31,7 +31,7 @@ preimage S DATA              a preimage for service S
 
 namespace JAM.Tests.ReadingsSession
 
-open JAM JamTarget JamTarget.Craft
+open JAM JamCrypto JamTarget JamTarget.Craft
 
 /-! ## The dev-key genesis -/
 

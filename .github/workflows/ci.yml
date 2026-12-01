@@ -216,7 +216,7 @@ jobs:
       - name: Reports vectors (tiny and full)
         run: lake build reportstest
 
-      - name: Safrole vectors (tiny and full; Bandersnatch as an oracle read from the vectors, then JamCrypto's ring VRF)
+      - name: Safrole vectors (tiny, full and vectors/readings/safrole; Bandersnatch as an oracle read from the vectors, then JamCrypto's ring VRF)
         run: lake build safroletest
 
       - name: The companion book's worked examples are what the model computes (docs/site/examples)

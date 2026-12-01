@@ -44,7 +44,7 @@ in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).
 | yes | safrole | 1 | 0 | 2 | 0 |
 | yes | trace | 0 | 2 | 1 | 0 |
 
-134 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 27, reason 94, vector 13.
+134 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 26, reason 94, vector 14.
 
 ## Items
 
@@ -82,7 +82,7 @@ in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).
 | N29b | README.md:957 (+3 more) | The fault condition r ∈ ψ_B' ⇔ r ∉ ψ_G' ⇔ v is a chain of two equivalences. | yes | disputes | A good verdict on r (r ∈ ψ_G') with a fault for r whose vote v = ⊤. | jam-lean: err fault_verdict_wrong; other: accepted, under ((r ∈ ψ_B' ⇔ r ∉ ψ_G') ⇔ v) | M | pending (chunk 2) |  |
 | N29c | README.md:957 (+3 more) | A culprit/fault key outside k: offender_already_reported if in ψ_O, else bad_guarantor_key / bad_auditor_key. | yes | disputes | A culprit whose key is in ψ_O, and one whose key is in no validator set. | jam-lean: offender_already_reported; bad_guarantor_key; other: one error for both (any key outside k) | M | pending (chunk 2) |  |
 | N30 | README.md:979 (+3 more) | Assurance conditions checked per assurance in turn: index range, order, signature, bits. | yes | assurances | Pairs of failing conditions on one assurance (e.g. out of order and a bad signature; a bad signature and a bit on an empty core), with real Ed25519 signatures elsewhere. | jam-lean: the earlier condition's error; other: the later one's | M | pending (chunk 2) |  |
-| N31a | README.md:990 (+4 more) | Safrole error order: slot, \|E_T\|, each entry index, each proof, order of n, disjointness, n ⊆ γ_A'. | yes | safrole | Pairs failing before any proof is verified: a non-increasing slot with too many tickets; a bad entry index with a garbage proof. | jam-lean: bad_slot; bad_ticket_attempt; other: unexpected_ticket / bad_ticket_proof (proof or count first) | S | pending (chunk 1) |  |
+| N31a | README.md:990 (+4 more) | Safrole error order: slot, \|E_T\|, each entry index, each proof, order of n, disjointness, n ⊆ γ_A'. | yes | safrole | Pairs where exactly two conditions fail, before any proof is verified: a non-increasing slot in the epoch tail with one ticket (N31a-1); entry index 4 ≥ n with a garbage proof (N31a-2). | jam-lean: bad_slot (N31a-1); bad_ticket_attempt (N31a-2); other: unexpected_ticket / bad_ticket_proof (the ticket limit or the proof checked first) | S | vector | `vectors/readings/safrole/N31a-1.json`, `vectors/readings/safrole/N31a-2.json` |
 | N31b | README.md:990 (+4 more) | The entry index e is appended to the ticket context as one octet. | yes | safrole | A ticket with a real ring proof over `jam_ticket_seal` ⌢ η_2' ⌢ [e]. | jam-lean: accepted; other: bad_ticket_proof under another encoding of e (e.g. ℰ_4) | L | pending (chunk 2) |  |
 | N31c | README.md:990 (+4 more) | A valid ticket that falls outside γ_A' (n ⊄ γ_A') is rejected (no vector covers it). | yes | safrole | A full accumulator γ_A and a valid ticket whose id is larger than every kept one. | jam-lean: err (the model's `useless_ticket`; no vector name); other: accepted and dropped | L | pending (chunk 2) |  |
 | N31d | README.md:990 (+4 more) | Ticket identifiers are ordered lexicographically on octets. | covered: the safrole vectors use it | safrole |  |  |  | reason |  |

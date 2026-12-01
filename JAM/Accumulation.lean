@@ -167,9 +167,12 @@ def collectNew (d : Accounts) (outs : List Accounts) : Except AccumulationError 
   (GP v0.8.1 §12.2, after the definitions of $I$ and $Y$).
 * Privileges, staging set and authorizer queue through $X(s)$ and $R$ (unchanged from GP v0.8.0).
 
-A service that is neither accumulated nor needed for the privileges has no inputs and no gas; its
-$\Delta_1$ is the unchanged state with nothing modified ($\Psi_A$ with $g = 0$ runs out of gas at
-once, or has no code), which `acc` returns for it without running $\Psi_A$. -/
+Besides the services of $\mathbf{s}$, `needed` runs $\Delta_1$ for every effective supervisor
+$E(s)$ (of each service of $\mathbf{s}$ and of each account of $\mathbf{d}$) and every privileged
+service ($m$, $v$, $r$ and $\mathbf{a}$). Such a service outside $\mathbf{s}$ is run with no
+inputs and gas 0, which changes nothing: $\Psi_A$ with $g = 0$ runs out of gas at once, or the
+service has no code, so its $\Delta_1$ is the unchanged state with nothing modified and no gas
+used. A service outside `needed` is never run; `o` gives it that same unchanged outcome. -/
 def accPar (e : PartialState) (t : List DeferredTransfer) (r : List WorkReport)
     (f : Std.ExtTreeMap Nat Nat) :
     Except AccumulationError

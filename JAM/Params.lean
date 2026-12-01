@@ -67,15 +67,21 @@ def Params.full : Params :=
 
 /-- The test vectors' tiny chain: 2 cores, an expunge period of 32 and epochs of 12 slots, tail
     start 10, 3 tickets per extrinsic, rotation period 4, $\mathsf{G}_T = 20{,}000{,}000$ and
-    $\mathsf{G}_R = 1{,}000{,}000{,}000$ (the vectors' README), and a lookup-anchor age
-    $\mathsf{L} = 24$. The paper defines only the full chain, so these are test configuration. The
-    README does not list $\mathsf{L}$; the tiny vectors use 24: the reports vector
-    `lookup_anchor_not_recent` (master after v0.8.0) relies on it (an anchor 25 slots old is "one slot
-    older than L"). -/
+    $\mathsf{G}_R = 1{,}000{,}000{,}000$ (the vectors' README), a lookup-anchor age
+    $\mathsf{L} = 24$, $\mathsf{G}_A = 10{,}000{,}000$ and $\mathsf{G}_I = 50{,}000{,}000$. The paper
+    defines only the full chain, so these are test configuration. The README does not list
+    $\mathsf{L}$, $\mathsf{G}_A$ or $\mathsf{G}_I$. The tiny vectors use $\mathsf{L} = 24$: the
+    reports vector `lookup_anchor_not_recent` (master after v0.8.0) relies on it (an anchor 25 slots
+    old is "one slot older than L"). The conformance fuzzer's protocol table (jam-fuzzing
+    `fuzz-proto/README.md`, "Protocol Parameters", at commit `15f206d`) gives all eleven tiny values
+    above, including $\mathsf{G}_A = 10{,}000{,}000$ and $\mathsf{G}_I = 50{,}000{,}000$, and the GP
+    v0.8.1 block-import traces (davxy/jam-test-vectors at `af66762`) are made with them: with v0.8.1's
+    full-chain 47,000,000 and 235,000,000 only 494 of their 1000 post-state roots match. -/
 def Params.tiny : Params :=
   { Params.full with coreCount := 2, expungePeriod := 32, epochLen := 12, epochTailStart := 10,
                      maxBlockTickets := 3, rotationPeriod := 4, blockAccGas := 20000000,
-                     packageRefGas := 1000000000, maxLookupAnchorAge := 24 }
+                     packageRefGas := 1000000000, maxLookupAnchorAge := 24,
+                     reportAccGas := 10000000, packageAuthGas := 50000000 }
 
 /-- The conformance fuzzer's `fuzz` chain (jam-conformance/jam-fuzzing issue 215, "[Spec] Dedicated
     protocol spec for fuzzing sessions", 2026-10-20, and PR 225, "[fuzz-proto] Add fuzz spec

@@ -44,7 +44,7 @@ in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).
 | yes | safrole | 1 | 0 | 2 | 0 |
 | yes | trace | 0 | 2 | 1 | 0 |
 
-134 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 28, reason 94, vector 12.
+134 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 27, reason 94, vector 13.
 
 ## Items
 
@@ -118,7 +118,7 @@ in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).
 | A25 | upstream-candidates.md:71 (Gray Paper issues) | m sums 𝐓 over all of 𝐀^♭ back to genesis, while §5 lets nodes keep only the last 𝖫 = 24 hours of headers. The model counts the ancestors in the given store; every accept… | no: best-chain selection; no davxy format |  |  |  |  | reason |  |
 | A26 | upstream-candidates.md:72 (Gray Paper issues) | β_H^† sets the state root of β_H[\|β_H\| − 1], which does not exist when β_H is empty (as at genesis). The model leaves an empty β_H unchanged (JAM/History.lean, Recent.wi… | covered: davxy stf/history progress_blocks_history-1 starts from an empty β_H (jam-lean leaves it empty, then appends) | history |  |  |  | reason |  |
 | A27 | upstream-candidates.md:73 (Gray Paper issues) | The reported-packages dictionary p built from two guarantees with one package hash keeps the later pair. | yes | history | A history input whose work_packages list names one hash twice with different exports roots. | jam-lean: the new entry maps the hash to the later exports root; other: the earlier root, or rejection (two values for one key) | S | vector | `vectors/readings/history/A27.json` |
-| A28 | upstream-candidates.md:74 (Gray Paper issues) | F(c) with several guarantees on core c removes each one's authorizer in turn. | yes | authorizations | Authorizations input with two auths for one core. | jam-lean: both authorizers removed from α[c]; other: only one removed (F(c) assumes one guarantee) | S | pending (chunk 1) |  |
+| A28 | upstream-candidates.md:74 (Gray Paper issues) | F(c) with several guarantees on core c removes each one's authorizer in turn. | yes | authorizations | Pre-state of davxy progress_authorizations-2 (tiny), slot 45, two auths on core 0 (α[0][1] and α[0][3]). | jam-lean: both authorizers removed, φ[0][45] appended: α'[0] has 7 entries; other: only one removed: 8 entries (or the input rejected, as no valid E_G has it) | S | vector | `vectors/readings/authorizations/A28.json` |
 | A29 | upstream-candidates.md:75 (Gray Paper issues) | φ'[c][H_T]↺ is i mod \|φ'[c]\|, undefined for an empty queue; (8.1) gives every queue exactly 𝖰 entries, but the model's queues are lists of any length. For an empty queue… | no: the authorizations schema fixes every queue at 𝖰 entries, so an empty queue is unrepresentable | authorizations |  |  |  | reason |  |
 | A30 | upstream-candidates.md:76 (Gray Paper issues) | H_T·𝖯 ≤ 𝒯 depends on the wall clock 𝒯, which Υ(σ, B) does not take. The model's Υ does not check it; a caller must check it separately (the model has none) (JAM/BlockImp… | no: Υ(σ, B) does not take the wall clock; no format carries it |  |  |  |  | reason |  |
 | A31 | upstream-candidates.md:77 (Gray Paper issues) | With no retained headers the H_P check is skipped. | yes | trace | A trace whose first block's parent header is not in the trace. | jam-lean: the block is imported; other: rejected (unknown parent) | M | pending (chunk 3) |  |

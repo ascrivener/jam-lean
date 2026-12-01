@@ -482,10 +482,9 @@
     "fmt": "authorizations",
     "eff": "S",
     "sum": "F(c) with several guarantees on core c removes each one's authorizer in turn.",
-    "input": "Authorizations input with two auths for one core.",
-    "out": "both authorizers removed from α[c]",
-    "alt": "only one removed (F(c) assumes one guarantee)",
-    "pending": "chunk 1"
+    "input": "Pre-state of davxy progress_authorizations-2 (tiny), slot 45, two auths on core 0 (α[0][1] and α[0][3]).",
+    "out": "both authorizers removed, φ[0][45] appended: α'[0] has 7 entries",
+    "alt": "only one removed: 8 entries (or the input rejected, as no valid E_G has it)"
   },
   "A29": {
     "v": "no",

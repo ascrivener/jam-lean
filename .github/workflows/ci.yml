@@ -195,7 +195,7 @@ jobs:
       - name: Recent-history vectors (tiny and full, and vectors/readings/history)
         run: lake build historytest
 
-      - name: Authorizations vectors (tiny and full)
+      - name: Authorizations vectors (tiny and full, and vectors/readings/authorizations)
         run: lake build authtest
 
       - name: Statistics vectors (tiny and full)

@@ -4,6 +4,8 @@ import Tests.SafroleHarness
 import Tests.AuthorizationsHarness
 import Tests.DisputesHarness
 import Tests.PvmHarness
+import Tests.ReadingsSign
+import JAM.Model
 
 /-!
 # Expected outputs for the readings vectors (`lake build readingsgen-exe`)
@@ -19,9 +21,11 @@ Formats: `preimages` (§12.4, `JAM.preimages`, with π_S' of §13.2), `history` 
 `JAM.recentHistory`), `authorizations` (§8, `JAM.authorizations`; φ' = φ), `safrole` (§6,
 `JAM.safrole`; its seeds are rejected before any proof is verified, so the crypto parameter accepts
 nothing, and the runner checks them with the vectors' oracle and with JamCrypto's ring VRF) and
-`disputes` (§10, `JAM.disputesTransition`; its seeds are rejected before
-any signature is checked, so every signature is accepted, and a seed the model accepts is refused),
-for which the tiny chain's parameters are used (`JAM.V080.tiny080`); and
+`disputes` (§10, `JAM.disputesTransition`), `assurances` (§11.2, `JAM.assurances`) and `reports`
+(§11.3–§11.5, `JAM.guarantees`), whose seeds may carry signature placeholders that are signed with
+the development keys (`Tests.ReadingsSign`) and whose signatures are checked with JamCrypto's GP
+v0.8.1 Ed25519 (`JAM.cryptoFor`); their seeds must be rejected, and a seed the model accepts is
+refused; for all of these the tiny chain's parameters are used (`JAM.V080.tiny080`); and
 `pvm` (Appendix A, `PVM.psi`), whose seed is a koute pvm vector whose `assert` steps may be empty:
 the steps run as `PVM.Tests.runVector` runs them, each `assert` is filled from the machine state
 after the preceding `run`, and `block-gas-costs` lists ϱ^Δ (GP eq. `gascostforblock`) at every
@@ -184,21 +188,45 @@ def pvmCase (j : Json) : Except String Json := do
     ("initial-gas", ← field j "initial-gas"), ("program", ← field j "program"),
     ("steps", Lean.Json.arr steps), ("block-gas-costs", Lean.Json.arr costs)]
 
-/-- A rejecting disputes case: the output is the model's error, and the post-state is the
-    pre-state. -/
-def disputesCase (params : Params) (j : Json) : Except String Json := do
+/-- A rejecting case's vector: the seed's input and pre-state, the model's error as the output,
+    and the pre-state as the post-state. -/
+def rejected (j : Json) (err : String) : Except String Json := do
+  let pre ← field j "pre_state"
+  return Json.mkObj [("input", ← field j "input"), ("pre_state", pre),
+    ("output", Json.mkObj [("err", Json.str err)]), ("post_state", pre)]
+
+/-- A rejecting disputes case, its signature placeholders signed (`Tests.ReadingsSign`) and its
+    signatures checked with `c`, JamCrypto's GP v0.8.1 Ed25519 (ZIP 215). -/
+def disputesCase (params : Params) (c : Crypto) (j0 : Json) : Except String Json := do
+  let j ← JAM.Tests.ReadingsSign.fillDisputes params j0
   let pre ← field j "pre_state"
   let x ← JAM.Tests.Json.disputes (← field (← field j "input") "disputes")
-  let input : DisputesInput :=
-    { slot := ← natField pre "tau", activeEd := ← JAM.Tests.Json.edKeys pre "kappa",
-      previousEd := ← JAM.Tests.Json.edKeys pre "lambda" }
-  let res := JAM.disputesTransition params (JAM.Tests.Json.sigOracle none) input
+  let res := JAM.disputesTransition params c (← JAM.Tests.ReadingsSign.disputesInput pre)
     (← JAM.Tests.Disputes.psi (← field pre "psi")) (← JAM.Tests.Json.rho (← field pre "rho")) x
   match res with
   | .ok _ => die "the model accepts this seed; readings disputes seeds must be rejected"
-  | .error e =>
-    return Json.mkObj [("input", ← field j "input"), ("pre_state", pre),
-      ("output", Json.mkObj [("err", Json.str (JAM.Tests.Disputes.errName e))]), ("post_state", pre)]
+  | .error e => rejected j (JAM.Tests.Disputes.errName e)
+
+/-- A rejecting assurances case, signed and checked as `disputesCase` is. -/
+def assurancesCase (params : Params) (c : Crypto) (j0 : Json) : Except String Json := do
+  let j ← JAM.Tests.ReadingsSign.fillAssurances params j0
+  let xs ← list (← field j "input") "assurances" (assurance params.coreCount)
+  let res := JAM.assurances params c (← JAM.Tests.ReadingsSign.assurancesInput j)
+    (← JAM.Tests.Json.rho (← field (← field j "pre_state") "avail_assignments")) xs
+  match res with
+  | .ok _ => die "the model accepts this seed; readings assurances seeds must be rejected"
+  | .error e => rejected j (JAM.Tests.Assurances.errName e)
+
+/-- A rejecting reports (guarantees) case, signed and checked as `disputesCase` is. -/
+def reportsCase (params : Params) (c : Crypto) (j0 : Json) : Except String Json := do
+  let j ← JAM.Tests.ReadingsSign.fillReports params j0
+  let pre ← field j "pre_state"
+  let xs ← list (← field j "input") "guarantees" guarantee
+  let res := JAM.guarantees params c (← JAM.Tests.ReadingsSign.reportsInput j)
+    (← JAM.Tests.Reports.accounts pre) (← JAM.Tests.Json.rho (← field pre "avail_assignments")) xs
+  match res with
+  | .ok _ => die "the model accepts this seed; readings reports seeds must be rejected"
+  | .error e => rejected j (JAM.Tests.Reports.errName e)
 
 def authorizationsCase (params : Params) (j : Json) : Except String Json := do
   let pre ← field j "pre_state"
@@ -225,12 +253,17 @@ end JAM.Tests.ReadingsGen
 
 open JAM.Tests.ReadingsGen in
 def main (args : List String) : IO UInt32 := do
-  let [fmt, seed] := args | IO.eprintln "usage: readingsgen <preimages|history|authorizations|safrole|disputes|pvm> <seed.json>"; return 2
+  let [fmt, seed] := args | IO.eprintln "usage: readingsgen <preimages|history|authorizations|safrole|disputes|assurances|reports|pvm> <seed.json>"; return 2
   let j ← PVM.Tests.readJson seed
+  -- GP v0.8.1 crypto (`JAM.cryptoFor`); only its Ed25519 is used here
+  let srs ← JamCrypto.Ring.Srs.load "JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin"
+  let c := JAM.cryptoFor srs (JamCrypto.Ring.domainSize 6)
   let r := match fmt with
     | "preimages" => preimagesCase j
     | "history" => historyCase JAM.V080.tiny080 j
-    | "disputes" => disputesCase JAM.V080.tiny080 j
+    | "disputes" => disputesCase JAM.V080.tiny080 c j
+    | "assurances" => assurancesCase JAM.V080.tiny080 c j
+    | "reports" => reportsCase JAM.V080.tiny080 c j
     | "authorizations" => authorizationsCase JAM.V080.tiny080 j
     | "safrole" => safroleCase JAM.V080.tiny080 j
     | "pvm" => pvmCase j

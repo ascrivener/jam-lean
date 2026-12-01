@@ -223,10 +223,10 @@ jobs:
       - name: Readings traces replayed through the model (vectors/readings/trace)
         run: lake build readingstrace
 
-      - name: Assurances vectors (tiny and full)
+      - name: Assurances vectors (tiny and full, and vectors/readings/assurances)
         run: lake build assurancestest
 
-      - name: Reports vectors (tiny and full)
+      - name: Reports vectors (tiny and full, and vectors/readings/reports)
         run: lake build reportstest
 
       - name: Safrole vectors (tiny, full and vectors/readings/safrole; Bandersnatch as an oracle read from the vectors, then JamCrypto's ring VRF)

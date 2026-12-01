@@ -257,6 +257,17 @@ lean_exe «readingsgen-exe» where
   root := `Tests.ReadingsGen
   exeName := "readingsgen"
 
+/-- Readings block-import sessions (`Tests/ReadingsSession.lean`): `readingssession gen SEED OUTDIR`
+    writes one from a description (`scripts/gen-readings-vectors.sh`), `readingssession test [DIR…]`
+    replays them through the fuzzer target's session handler. -/
+lean_exe «readingssession-exe» where
+  root := `Tests.ReadingsSession
+  exeName := "readingssession"
+
+/-- Replay every readings session in `vectors/readings/session` through the model. -/
+target sessiontest pkg : Unit := do
+  runOnVectors `«readingssession-exe» #["test", (pkg.dir / "vectors" / "readings" / "session").toString]
+
 lean_exe «disputestest-exe» where
   root := `Tests.DisputesTest
   exeName := "disputestest"

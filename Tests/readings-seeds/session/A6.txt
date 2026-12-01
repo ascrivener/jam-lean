@@ -1,0 +1,6 @@
+# v0.8.1-A6: Thin VRF signatures are 96 octets O ⌢ R ⌢ s (GP v0.8.1 Appendix G, graypaper#593).
+# Two empty blocks sealed in fallback mode; H_V and H_S are 96-octet Thin VRF signatures.
+# jam-lean: both accepted. The 64-octet (R, s) layout of Draft 35's encoding would not decode
+# the header (or not verify the seal).
+block
+block

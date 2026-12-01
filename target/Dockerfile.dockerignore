@@ -1,0 +1,16 @@
+# The build context is the repository root (docker build -f target/Dockerfile .); send only what
+# `lake build jam-lean-target` and the image need.
+*
+!lean-toolchain
+!lakefile.lean
+!lake-manifest.json
+!PVM.lean
+!PVM/
+!JAM.lean
+!JAM/
+!JamCrypto.lean
+!JamCrypto/
+!target/JamTarget/
+!target/Main.lean
+!target/scripts/entrypoint.sh
+!JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin

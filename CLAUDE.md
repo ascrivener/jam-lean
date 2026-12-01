@@ -47,8 +47,14 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
 - **Every reading gets a vector** (Adam, 2026-12-01). Whenever the model records a reading, a gap
   it fills, or a deviation from the paper (a note in code, a README note, or a row in
   `docs/upstream-candidates.md`), the same PR adds a test vector in `vectors/readings/` that only
-  that reading decides. Use the matching davxy vector schema, take the expected output from the
-  model, and record the paper reference and what the other reading would give. Where no vector is
+  that reading decides. Take the expected output from the model, and record the paper reference
+  and what the other reading would give.
+  - **Format** (Adam, 2026-12-01): a block-import trace in the conformance fuzzer's session format
+    (pre-state, block, post-state root) whenever a block can tell the readings apart. Use an STF,
+    PVM or codec vector in the matching davxy schema only where it can't: e.g. readings about which
+    of two rejections fires first (both leave the state unchanged), or about behaviour below block
+    level that no block reaches cheaply. An STF vector may be kept alongside a trace to make
+    failures easier to diagnose. Where no vector is
   possible (e.g. it needs a hash collision or non-termination), say why in
   `docs/vectors/readings-inventory.md`. CI checks that every item has a vector or a reason.
 - **Negative tests exercise each check alone** (Adam, 2026-11-28). Every rejection path in crypto or

@@ -4,8 +4,8 @@ import JamCrypto.Fast.RingCurveF
 /-!
 # The ring's Bandersnatch curve on `Fast.Fr`, swapped in for the reference by `@[csimp]`
 
-`decode`, `smulW` and `hashToCurve` compute `JamCrypto.Ring.Curve.decode`,
-`JamCrypto.Ring.Curve.smulW` and `JamCrypto.Ring.hashToCurve` with
+`decode` and `smulW` compute `JamCrypto.Ring.Curve.decode` and
+`JamCrypto.Ring.Curve.smulW` with
 `Fast.RingCurveF` on the fixed-limb field `Fast.Fr`, and are proved equal to them. A reference
 extended point is converted when its coordinates are reduced (as every point the reference
 decodes or computes is); otherwise the reference runs.
@@ -64,15 +64,6 @@ theorem decode_eq (bs : List UInt8) : decode bs = JamCrypto.Ring.Curve.decode bs
   revert h
   cases RingCurveF.decode (F := E) bs <;> cases JamCrypto.Ring.Curve.decode bs <;> simp [OR]
   exact fun h => toAff_eq h
-
-/-- `Ring.hashToCurve`. -/
-def hashToCurve (data : List UInt8) : JamCrypto.Ring.Curve.Aff := toAff (RingCurveF.hashToCurve (F := E) data)
-
-theorem hashToCurve_eq (data : List UInt8) : hashToCurve data = JamCrypto.Ring.hashToCurve data :=
-  toAff_eq (RingCurveF.hashToCurve_rel data)
-
-@[csimp] theorem hashToCurve_csimp : @JamCrypto.Ring.hashToCurve = @hashToCurve :=
-  funext fun d => (hashToCurve_eq d).symm
 
 @[csimp] theorem smulW_csimp : @JamCrypto.Ring.Curve.smulW = @smulW :=
   funext fun q => funext fun k => (smulW_eq q k).symm

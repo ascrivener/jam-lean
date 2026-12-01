@@ -108,20 +108,16 @@ proofs); see docs/jamcrypto.md. The replacements are in `JamCrypto/Fast/Crypto.l
 | spec | fast | theorem | file |
 |---|---|---|---|
 | `Ed25519.verifyWith` | `Fast.Ed25519.verifyWith` | `Fast.Ed25519.verifyWith_eq` | `JamCrypto/Fast/Ed25519.lean` |
-| `Bandersnatch.ietfVerify` | `Fast.Bandersnatch.ietfVerify` | `Fast.Bandersnatch.ietfVerify_eq` | `JamCrypto/Fast/Bandersnatch.lean` |
-| `Bandersnatch.vrfOutput` | `Fast.Bandersnatch.vrfOutput` | `Fast.Bandersnatch.vrfOutput_eq` | `JamCrypto/Fast/Bandersnatch.lean` |
 | `Bandersnatch.Thin.verify` | `Fast.Bandersnatch.Thin.verify` | `Fast.Bandersnatch.Thin.verify_eq` | `JamCrypto/Fast/Bandersnatch.lean` |
 | `Bandersnatch.Thin.vrfOutput` | `Fast.Bandersnatch.Thin.vrfOutput` | `Fast.Bandersnatch.Thin.vrfOutput_eq` | `JamCrypto/Fast/Bandersnatch.lean` |
 | `withSignatures` | `Fast.withSignatures` (restated) | `Fast.withSignatures_eq` | `JamCrypto/Fast/Crypto.lean` |
 | `Ring.Curve.decode` | `Fast.RingCurveFr.decode` | `Fast.RingCurveFr.decode_eq` | `JamCrypto/Fast/RingCurve.lean` |
 | `Ring.Curve.smulW` | `Fast.RingCurveFr.smulW` | `Fast.RingCurveFr.smulW_eq` | `JamCrypto/Fast/RingCurve.lean` |
-| `Ring.hashToCurve` | `Fast.RingCurveFr.hashToCurve` | `Fast.RingCurveFr.hashToCurve_eq` | `JamCrypto/Fast/RingCurve.lean` |
 | `G1.smul` | `Fast.G1Fq.smul` | `Fast.G1Fq.smul_eq` | `JamCrypto/Fast/G1.lean` |
 | `G1.msm` | `Fast.G1Fq.msm` | `Fast.G1Fq.msm_eq` | `JamCrypto/Fast/G1.lean` |
 | `G1.decompress` | `Fast.G1Fq.decompress` | `Fast.G1Fq.decompress_eq` | `JamCrypto/Fast/G1.lean` |
 | `Pairing.pairingCheck` | `Fast.PairingFq.pairingCheck` | `Fast.PairingFq.pairingCheck_eq` | `JamCrypto/Fast/Pairing.lean` |
 | `Ring.root` | `Ring.Fast.root` (restated) | `Ring.Fast.root_eq` | `JamCrypto/Fast/Ring.lean` |
 | `Ring.withSelectors` | `Ring.Fast.withSelectors` (restated) | `Ring.Fast.withSelectors_eq` | `JamCrypto/Fast/Ring.lean` |
-| `Ring.verify` | `Ring.Fast.verify` (restated) | `Ring.Fast.verify_eq` | `JamCrypto/Fast/Ring.lean` |
 | `Ring.verify081` | `Ring.Fast.verify081` (restated) | `Ring.Fast.verify081_eq` | `JamCrypto/Fast/Ring.lean` |
 | `Ring.crypto` | `Ring.Fast.crypto` (restated) | `Ring.Fast.crypto_eq` | `JamCrypto/Fast/Ring.lean` |

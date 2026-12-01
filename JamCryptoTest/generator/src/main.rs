@@ -1,9 +1,9 @@
-//! Generates the JamCrypto test vectors (see JamCryptoTest/vectors/README.md).
-//! Usage: gen RFC8032_VECTORS JAM_ED25519_JSON ARK_VRF_IETF_JSON OUT_DIR
-//!        gen signing RFC8032_VECTORS RFC8032_SECRETS ARK_VRF_IETF_JSON OUT_DIR
+//! Generates the JamCrypto Ed25519 test vectors (see JamCryptoTest/vectors/README.md).
+//! Usage: gen RFC8032_VECTORS JAM_ED25519_JSON OUT_DIR
+//!        gen signing RFC8032_VECTORS RFC8032_SECRETS OUT_DIR
 //!        gen verify < LINES
-use ark_serialize::{CanonicalDeserialize, CanonicalSerialize};
-use ark_vrf::suites::bandersnatch::{AffinePoint, IetfProof, Input, Output, Public, Secret};
+//! (The Bandersnatch IETF VRF vectors of GP v0.8.0, made with ark-vrf 0.1.0, were removed on
+//! 2026-12-01 with JamCrypto's v0.8.0 path.)
 use curve25519_dalek::{edwards::CompressedEdwardsY, scalar::Scalar, EdwardsPoint, traits::IsIdentity};
 use rand_chacha::ChaCha20Rng;
 use rand_core::{RngCore, SeedableRng};
@@ -45,30 +45,8 @@ fn ed_line(out: &mut String, tag: &str, key: &[u8], msg: &[u8], sig: &[u8]) {
         b(ed_ref(true, false, key, msg, sig)), h(key), h(msg), h(sig)).unwrap();
 }
 
-fn bs_verify(key: &[u8], ctx: &[u8], msg: &[u8], sig: &[u8]) -> bool {
-    use ark_vrf::ietf::Verifier;
-    if key.len() != 32 || sig.len() != 96 { return false; }
-    let Ok(pk) = Public::deserialize_compressed(key) else { return false };
-    let Ok(o) = Output::deserialize_compressed(&sig[..32]) else { return false };
-    let Ok(p) = IetfProof::deserialize_compressed(&sig[32..]) else { return false };
-    let Some(i) = Input::new(ctx) else { return false };
-    pk.verify(i, o, msg, &p).is_ok()
-}
-
-fn bs_out(sig: &[u8]) -> Vec<u8> {
-    Output::deserialize_compressed_unchecked(&sig[..32]).map(|o| o.hash()[..32].to_vec()).unwrap_or_default()
-}
-
-fn bs_line(out: &mut String, tag: &str, key: &[u8], ctx: &[u8], msg: &[u8], sig: &[u8]) {
-    let ok = bs_verify(key, ctx, msg, sig);
-    let y = if ok { bs_out(sig) } else { vec![] };
-    writeln!(out, "{} {} {} {} {} {} {}", tag, if ok { 1 } else { 0 }, h(key), h(ctx), h(msg), h(sig), h(&y)).unwrap();
-}
-
-fn enc<T: CanonicalSerialize>(x: &T) -> Vec<u8> { let mut v = vec![]; x.serialize_compressed(&mut v).unwrap(); v }
-
-/// `gen signing RFC8032_VECTORS RFC8032_SECRETS ARK_VRF_IETF_JSON OUT_DIR`: signing vectors
-/// (JamCryptoTest/vectors/signing.txt), signatures by ed25519-dalek and ark-vrf 0.1.0.
+/// `gen signing RFC8032_VECTORS RFC8032_SECRETS OUT_DIR`: signing vectors
+/// (JamCryptoTest/vectors/signing.txt), signatures by ed25519-dalek.
 fn signing(a: &[String]) {
     let mut out = String::new();
     let rfc: Vec<Vec<String>> = std::fs::read_to_string(&a[2]).unwrap().lines()
@@ -94,28 +72,11 @@ fn signing(a: &[String]) {
         let sig = sk.sign(&msg).to_bytes().to_vec();
         writeln!(out, "ed gen-{i} {} {} {} {}", h(&seed), h(&msg), h(&sig), h(&sk.verifying_key().to_bytes())).unwrap();
     }
-    let ark: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&a[4]).unwrap()).unwrap();
-    for (n, v) in ark.as_array().unwrap().iter().enumerate() {
-        let g = |k: &str| unh(match v[k].as_str().unwrap() { "" => "-", s => s });
-        let sig = [g("gamma"), g("proof_c"), g("proof_s")].concat();
-        writeln!(out, "bssk ark-vrf-{} {} {} {} {} {}", n + 1, h(&g("sk")), h(&g("alpha")), h(&g("ad")), h(&sig), h(&g("pk"))).unwrap();
-    }
-    for i in 0..10 {
-        use ark_vrf::ietf::Prover;
-        let mut seed = vec![0u8; [32, 0, 1, 64][i % 4]]; rng.fill_bytes(&mut seed);
-        let sk = Secret::from_seed(&seed);
-        let mut ctx = vec![0u8; (i * 13) % 70]; rng.fill_bytes(&mut ctx);
-        let mut msg = vec![0u8; (i * 59) % 400]; rng.fill_bytes(&mut msg);
-        let input = Input::new(&ctx).unwrap();
-        let o = sk.output(input);
-        let sig = [enc(&o.0), enc(&sk.prove(input, o, &msg))].concat();
-        writeln!(out, "bsseed gen-{i} {} {} {} {} {}", h(&seed), h(&ctx), h(&msg), h(&sig), h(&enc(&sk.public().0))).unwrap();
-    }
-    std::fs::write(std::path::Path::new(&a[5]).join("signing.txt"), out).unwrap();
+    std::fs::write(std::path::Path::new(&a[4]).join("signing.txt"), out).unwrap();
 }
 
-/// `gen verify < LINES`: checks signatures with ed25519-dalek (strict RFC 8032, `verify_strict`)
-/// and ark-vrf 0.1.0. Lines: `ed KEY MSG SIG` or `bs KEY CTX MSG SIG`; prints `ok`/`BAD` per line.
+/// `gen verify < LINES`: checks signatures with ed25519-dalek (strict RFC 8032, `verify_strict`).
+/// Lines: `ed KEY MSG SIG`; prints `ok`/`BAD` per line.
 fn verify() {
     use std::io::BufRead;
     let mut bad = 0;
@@ -129,7 +90,6 @@ fn verify() {
                 ed25519_dalek::VerifyingKey::from_bytes(&key).map(|k|
                     k.verify_strict(&unh(f[2]), &ed25519_dalek::Signature::from_bytes(&sig)).is_ok()).unwrap_or(false)
             }
-            "bs" => bs_verify(&unh(f[1]), &unh(f[2]), &unh(f[3]), &unh(f[4])),
             _ => continue,
         };
         if !ok { bad += 1; }
@@ -143,7 +103,7 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a[1] == "signing" { return signing(&a); }
     if a[1] == "verify" { return verify(); }
-    let outdir = std::path::Path::new(&a[4]);
+    let outdir = std::path::Path::new(&a[3]);
     let mut rng = ChaCha20Rng::from_seed([7; 32]);
 
     // ---------------- Ed25519 ----------------
@@ -203,65 +163,4 @@ fn main() {
         }
     }
     std::fs::write(outdir.join("ed25519.txt"), ed).unwrap();
-
-    // ---------------- Bandersnatch IETF VRF ----------------
-    let mut bs = String::new();
-    let ark: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&a[3]).unwrap()).unwrap();
-    for (n, v) in ark.as_array().unwrap().iter().enumerate() {
-        let g = |k: &str| unh(match v[k].as_str().unwrap() { "" => "-", s => s });
-        assert!(g("salt").is_empty());
-        let sig = [g("gamma"), g("proof_c"), g("proof_s")].concat();
-        assert!(bs_verify(&g("pk"), &g("alpha"), &g("ad"), &sig));
-        assert_eq!(bs_out(&sig), g("beta")[..32].to_vec());
-        bs_line(&mut bs, &format!("ark-vrf-{}", n + 1), &g("pk"), &g("alpha"), &g("ad"), &sig);
-    }
-    let r_bytes = hex::decode("e1e77628b506fd7471041974008f8fff0076680202760ecc525f67cad4697bfc1c").unwrap();
-    let r_le: Vec<u8> = { let mut x = hex::decode("1cfb69d4ca675f520cce760202687600ff8f87007419047174fd06b52876e7e1").unwrap(); x.reverse(); x };
-    let _ = r_bytes;
-    let add_le = |a: &[u8], b: &[u8]| -> Option<Vec<u8>> {
-        let mut c = 0u16; let mut o = vec![0u8; 32];
-        for j in 0..32 { let t = a[j] as u16 + b[j] as u16 + c; o[j] = t as u8; c = t >> 8; }
-        if c == 0 { Some(o) } else { None }
-    };
-    // q (base field order) little-endian, for non-canonical y encodings
-    let q_le: Vec<u8> = { let mut x = hex::decode("73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001").unwrap(); x.reverse(); x };
-    let two_torsion = AffinePoint::new_unchecked(0u64.into(), -ark_ff::Fp::from(1u64));
-    for i in 0..10 {
-        use ark_vrf::ietf::Prover;
-        use ark_ec::{AffineRepr, CurveGroup};
-        let mut seed = [0u8; 32]; rng.fill_bytes(&mut seed);
-        let sk = Secret::from_seed(&seed);
-        let key = enc(&sk.public().0);
-        let mut ctx = vec![0u8; (i * 11) % 70]; rng.fill_bytes(&mut ctx);
-        let mut msg = vec![0u8; (i * 53) % 400]; rng.fill_bytes(&mut msg);
-        let input = Input::new(&ctx).unwrap();
-        let out = sk.output(input);
-        let proof = sk.prove(input, out, &msg);
-        let sig = [enc(&out.0), enc(&proof)].concat();
-        bs_line(&mut bs, &format!("gen-{i}-valid"), &key, &ctx, &msg, &sig);
-        let flip = |v: &Vec<u8>, bit: usize| { let mut w = v.clone(); w[bit / 8] ^= 1 << (bit % 8); w };
-        bs_line(&mut bs, &format!("gen-{i}-flip-out"), &key, &ctx, &msg, &flip(&sig, (i * 7) % 255));
-        bs_line(&mut bs, &format!("gen-{i}-flip-c"), &key, &ctx, &msg, &flip(&sig, 256 + (i * 19) % 250));
-        bs_line(&mut bs, &format!("gen-{i}-flip-s"), &key, &ctx, &msg, &flip(&sig, 512 + (i * 23) % 250));
-        bs_line(&mut bs, &format!("gen-{i}-flip-key"), &flip(&key, (i * 31) % 255), &ctx, &msg, &sig);
-        bs_line(&mut bs, &format!("gen-{i}-other-ctx"), &key, &[ctx.clone(), vec![i as u8]].concat(), &msg, &sig);
-        bs_line(&mut bs, &format!("gen-{i}-other-msg"), &key, &ctx, &[msg.clone(), vec![0]].concat(), &sig);
-        if let Some(c2) = add_le(&sig[32..64], &r_le) {
-            bs_line(&mut bs, &format!("gen-{i}-c-plus-r"), &key, &ctx, &msg, &[&sig[..32], &c2[..], &sig[64..]].concat());
-        }
-        let s2 = add_le(&sig[64..96], &r_le).unwrap();
-        bs_line(&mut bs, &format!("gen-{i}-s-plus-r"), &key, &ctx, &msg, &[&sig[..64], &s2[..]].concat());
-        // key and output outside the prime subgroup (plus the 2-torsion point (0, -1))
-        let key_t = enc(&(sk.public().0 + two_torsion).into_affine());
-        bs_line(&mut bs, &format!("gen-{i}-key-torsion"), &key_t, &ctx, &msg, &sig);
-        let out_t = enc(&(out.0 + two_torsion).into_affine());
-        bs_line(&mut bs, &format!("gen-{i}-out-torsion"), &key, &ctx, &msg, &[&out_t[..], &sig[32..]].concat());
-        // non-canonical y (y + q) for the key, keeping the sign bit
-        let mut y = key.clone(); let sign = y[31] & 0x80; y[31] &= 0x7f;
-        if let Some(mut y2) = add_le(&y, &q_le) { if y2[31] & 0x80 == 0 { y2[31] |= sign;
-            bs_line(&mut bs, &format!("gen-{i}-key-y-plus-q"), &y2, &ctx, &msg, &sig); } }
-        let _ = AffinePoint::generator();
-        bs_line(&mut bs, &format!("gen-{i}-short-sig"), &key, &ctx, &msg, &sig[..95]);
-    }
-    std::fs::write(outdir.join("bandersnatch_ietf.txt"), bs).unwrap();
 }

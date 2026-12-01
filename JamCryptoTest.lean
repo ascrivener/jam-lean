@@ -5,10 +5,10 @@ import JamCryptoTest.Fast
 /-!
 # `lake exe cryptotest [DIR]`: the JamCrypto test vectors
 
-Runs every vector of `DIR/ed25519.txt`, `DIR/bandersnatch_ietf.txt`, `DIR/bandersnatch_thin.txt`,
+Runs every vector of `DIR/ed25519.txt`, `DIR/bandersnatch_thin.txt`,
 `DIR/bandersnatch_pedersen.txt`, `DIR/expand_message_xmd_sha512.txt`, `DIR/signing.txt`,
 `DIR/expand_message_xmd_sha256.txt`, `DIR/h2c_bls12381g1.txt`, `DIR/h2c_bls12381g2.txt` and
-`DIR/bls_w3f.txt` (default
+`DIR/bls_w3f.txt` and `DIR/context-strings.txt` (default
 `JamCryptoTest/vectors`, see its README) and exits non-zero on a mismatch. Prints the time per
 verification. First it runs self-checks of the BLS12-381 group G2 (`g2Checks`), which read the
 ring VRF's SRS (`JamCryptoTest/data`).
@@ -231,7 +231,7 @@ def blsVectors (dir : String) (failures : IO.Ref Nat) : IO Unit := do
   for line in (← IO.FS.lines s!"{dir}/bls_w3f.txt") do
     match line.splitOn " " with
     | ["w3f-k0-m2", _, key, msg, sig] =>
-      let c := withSignatures { edVerify := fun _ _ _ => false } (gp := .v081) (rd := .vectors)
+      let c := withSignatures { edVerify := fun _ _ _ => false } (rd := .vectors)
       let root := (unhex msg).drop 9
       let vk : JAM.ValidatorKey := List.replicate 64 0 ++ unhex key ++ List.replicate 128 0
       let entry : JAM.RecentBlock :=
@@ -255,12 +255,6 @@ def main (args : List String) : IO UInt32 := do
   check "bandersnatch generator encoding"
     (toHex (Bandersnatch.encode Bandersnatch.G)
       == "664197ccb667315e6064e4ee81ad8c3586d5dcba508b7d150f3e12da9e666c2a") failures
-  check "bandersnatch hash-to-curve of the empty input (ark-vrf vector 1, h)"
-    ((Bandersnatch.hashToCurve []).map Bandersnatch.encode
-      == some (unhex "c5eaf38334836d4b10e05d2c1021959a917e08eaf4eb46a8c4c8d1bec04e2c00")) failures
-  check "bandersnatch hash-to-curve of 0a (ark-vrf vector 2, h)"
-    ((Bandersnatch.hashToCurve [0x0a]).map Bandersnatch.encode
-      == some (unhex "8c1d1425374f01d86b23bfeab770c60b58d2eeb9afc5900c8b8a918d09a6086b")) failures
   -- Ed25519: tag zip215 rfc8032Strict rfc8032Cofactorless key msg sig
   let mut edN := 0
   let mut edT := 0
@@ -286,30 +280,8 @@ def main (args : List String) : IO UInt32 := do
       check s!"ed25519 {tag} rfc8032Cofactorless"
         (Ed25519.verifyWith Ed25519.rfc8032Cofactorless key msg sig == (c == "1")) failures
     | _ => if line != "" then check s!"ed25519 malformed line: {line}" false failures
-  -- Bandersnatch IETF VRF: tag valid key ctx msg sig Y
-  let mut bsN := 0
-  let mut bsT := 0
-  let mut bsTF := 0
-  for line in (← IO.FS.lines s!"{dir}/bandersnatch_ietf.txt") do
-    match line.splitOn " " with
-    | [tag, v, key, ctx, msg, sig, y] =>
-      let (key, ctx, msg, sig) := (unhex key, unhex ctx, unhex msg, unhex sig)
-      let (ok, t) ← timed fun _ => Bandersnatch.ietfVerify key ctx msg sig
-      if v == "1" then
-        bsN := bsN + 1
-        bsT := bsT + t
-      check s!"bandersnatch {tag} verify" (ok == (v == "1")) failures
-      let (okF, tF) ← timed fun _ => Fast.Bandersnatch.ietfVerify key ctx msg sig
-      if v == "1" then bsTF := bsTF + tF
-      check s!"bandersnatch {tag} fast verify" (okF == (v == "1")) failures
-      check s!"bandersnatch {tag} fast Y" (Fast.Bandersnatch.vrfOutput sig == Bandersnatch.vrfOutput sig) failures
-      if ok then
-        check s!"bandersnatch {tag} Y" (Bandersnatch.vrfOutput sig == unhex y) failures
-        check s!"bandersnatch {tag} Y = octetOutput"
-          (Bandersnatch.vrfOutput sig == Bandersnatch.octetOutput sig) failures
-    | _ => if line != "" then check s!"bandersnatch malformed line: {line}" false failures
-  -- Signing (signing.txt): our signature must equal ed25519-dalek's / ark-vrf's byte for byte, and
-  -- verify with our verifiers.
+  -- Signing (signing.txt): our signature must equal ed25519-dalek's byte for byte, and verify with
+  -- our verifiers.
   let mut sgN := 0
   let mut sgT := 0
   for line in (← IO.FS.lines s!"{dir}/signing.txt") do
@@ -322,16 +294,6 @@ def main (args : List String) : IO UInt32 := do
       check s!"ed25519 sign {tag} = dalek" (mine == sig) failures
       check s!"ed25519 sign {tag} verifies (all rules)"
         (Ed25519.verify key msg mine && Ed25519.verifyWith Ed25519.rfc8032Cofactorless key msg mine) failures
-    | [kind, tag, secret, ctx, msg, sig, key] =>
-      if kind != "bssk" && kind != "bsseed" then check s!"signing malformed line: {line}" false failures
-      let x := if kind == "bssk" then leToNat (unhex secret) else Bandersnatch.secretOfSeed (unhex secret)
-      let (ctx, msg, sig, key) := (unhex ctx, unhex msg, unhex sig, unhex key)
-      let (mine, t) ← timed fun _ => Bandersnatch.ietfSign x ctx msg
-      sgN := sgN + 1; sgT := sgT + t
-      check s!"bandersnatch sign {tag} key" (Bandersnatch.publicKey x == key) failures
-      check s!"bandersnatch sign {tag} = ark-vrf" (mine == some sig) failures
-      check s!"bandersnatch sign {tag} verifies" (Bandersnatch.ietfVerify key ctx msg sig) failures
-      check s!"bandersnatch sign {tag} output" (Bandersnatch.ietfOutput x ctx == some (Bandersnatch.vrfOutput sig)) failures
     | _ => if line != "" then check s!"signing malformed line: {line}" false failures
   -- Bandersnatch Thin VRF (GP v0.8.1): the spec's Draft 35 vectors,
   -- tag sk pk alpha ad h gamma beta proof_r proof_s; sig = gamma ⌢ proof_r ⌢ proof_s.
@@ -359,17 +321,15 @@ def main (args : List String) : IO UInt32 := do
       thTF := thTF + tF
       check s!"thin {tag} fast verify" okF failures
       check s!"thin {tag} fast beta" (Fast.Bandersnatch.Thin.vrfOutput sig == beta) failures
-      let c081 := withSignatures { edVerify := fun _ _ _ => false } (gp := .v081) (rd := .vectors)
-      let c080 := withSignatures { edVerify := fun _ _ _ => false }
-      check s!"thin {tag} selected by GpVersion.v081 and Reading.vectors"
-        (c081.bsVerify pk alpha ad sig && c081.bsOut sig == beta && !c080.bsVerify pk alpha ad sig) failures
-      let c081f := Fast.withSignatures { edVerify := fun _ _ _ => false } (gp := .v081) (rd := .vectors)
-      let c080f := Fast.withSignatures { edVerify := fun _ _ _ => false }
-      check s!"thin {tag} selected by GpVersion.v081 and Reading.vectors (fast implementations)"
-        (c081f.bsVerify pk alpha ad sig && c081f.bsOut sig == beta && !c080f.bsVerify pk alpha ad sig) failures
+      let c081 := withSignatures { edVerify := fun _ _ _ => false } (rd := .vectors)
+      check s!"thin {tag} selected by withSignatures under Reading.vectors"
+        (c081.bsVerify pk alpha ad sig && c081.bsOut sig == beta) failures
+      let c081f := Fast.withSignatures { edVerify := fun _ _ _ => false } (rd := .vectors)
+      check s!"thin {tag} selected by withSignatures under Reading.vectors (fast implementations)"
+        (c081f.bsVerify pk alpha ad sig && c081f.bsOut sig == beta) failures
       -- the prose reading (the default) hashes the input differently, so the vector's signature
       -- does not verify under it, and its own signature does
-      let cProse := withSignatures { edVerify := fun _ _ _ => false } (gp := .v081)
+      let cProse := withSignatures { edVerify := fun _ _ _ => false }
       check s!"thin {tag} rejected under Reading.prose (default)" (!cProse.bsVerify pk alpha ad sig) failures
       match Bandersnatch.Thin.sign x alpha ad with
       | some sigP =>
@@ -389,8 +349,21 @@ def main (args : List String) : IO UInt32 := do
       check s!"thin {tag} other input rejected" (!T pk (alpha ++ [0]) ad sig) failures
       check s!"thin {tag} other key rejected" (!T (Bandersnatch.Thin.publicKey (x + 1)) alpha ad sig) failures
       check s!"thin {tag} 95 octets rejected" (!T pk alpha ad (sig.take 95)) failures
-      check s!"thin {tag} IETF verifier rejects it" (!Bandersnatch.ietfVerify pk alpha ad sig) failures
     | _ => if line != "" then check s!"thin malformed line: {line}" false failures
+  -- Context strings (note v0.8.1-A7): Thin VRF seals and entropy sources of the official GP 0.8.1
+  -- fuzzer sessions (jam-fuzzing fuzz-proto/examples/0.8.1), tag key ctx msg sig, with `-` for an
+  -- empty msg; ctx is the paper's context string written without the `$` (`jam_fallback_seal`,
+  -- `jam_entropy`) followed by the rest of the VRF input. Each verifies with the context as
+  -- given (`JAM.contextString` drops the `$`) and fails when the `$` is an octet of the string.
+  for line in (← IO.FS.lines s!"{dir}/context-strings.txt") do
+    match line.splitOn " " with
+    | [tag, key, ctx, msg, sig] =>
+      let (key, ctx, sig) := (unhex key, unhex ctx, unhex sig)
+      let msg := if msg == "-" then [] else unhex msg
+      let T := fun ctx => Bandersnatch.Thin.verify key ctx msg sig .vectors
+      check s!"context {tag} verifies without the $" (T ctx) failures
+      check s!"context {tag} rejected with the $" (!T ("$".toUTF8.toList ++ ctx)) failures
+    | _ => if line != "" then check s!"context malformed line: {line}" false failures
   -- Bandersnatch Pedersen VRF (GP v0.8.1 ring VRF component): the spec's Draft 35 vectors,
   -- tag sk pk alpha ad h gamma beta blinding pk_com r ok s sb.
   for line in (← IO.FS.lines s!"{dir}/bandersnatch_pedersen.txt") do
@@ -494,10 +467,8 @@ def main (args : List String) : IO UInt32 := do
     check s!"JIP-5 dev key {i}" (toHex k.bs == bs && toHex k.ed == ed) failures
   IO.println s!"signing: {sgT / 1000 / max sgN 1} µs per signature"
   IO.println s!"ed25519: {edT / 1000 / max edN 1} µs per valid signature (ZIP 215)"
-  IO.println s!"bandersnatch ietf: {bsT / 1000 / max bsN 1} µs per valid signature"
   IO.println s!"bandersnatch thin: {thT / 1000 / max thN 1} µs per valid signature"
   IO.println s!"ed25519 (fast): {edTF / 1000 / max edN 1} µs per valid signature (ZIP 215)"
-  IO.println s!"bandersnatch ietf (fast): {bsTF / 1000 / max bsN 1} µs per valid signature"
   IO.println s!"bandersnatch thin (fast): {thTF / 1000 / max thN 1} µs per valid signature"
   -- differential tests of the fast implementations against the reference ones
   let log := fun (msg : String) => do

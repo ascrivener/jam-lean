@@ -8,8 +8,8 @@ GP v0.8.1 (GP #550) defines the singly-contextualized Bandersnatch signatures
 $\bssignaturebase{}_k^{m}\langle c\rangle$ under the **Thin VRF** of the Bandersnatch
 VRF-AD specification (Galassi–Hosseini, **Draft 35**, 12 Aug 2026,
 github.com/davxy/bandersnatch-vrf-spec commit 181aba2), suite `Bandersnatch-SHA512-ELL2-v1`. This
-file follows that draft; section numbers below are its own. The v0.8.0 IETF VRF
-(`JamCrypto.Bandersnatch.ietfVerify`) is left as it is.
+file follows that draft; section numbers below are its own. (It replaced the IETF VRF of GP
+v0.8.0, which was removed on 2026-12-01.)
 
 * Transcript (§1.6.1, App. A.1): SHA-512 over `suite_id` and everything absorbed; a squeeze
   finalizes it to a 64-octet seed and reads the stream $\text{SHA-512}(\text{seed} \frown
@@ -33,7 +33,7 @@ file follows that draft; section numbers below are its own. The v0.8.0 IETF VRF
 $\bssignaturebase$ as 96-octet strings and reads $\mathcal{Y}$ from the signature alone, but the
 draft encodes only the proof $(R, s)$, 64 octets. We take the 96-octet signature to be
 $\text{enc}\_\text{point}(O) \frown \text{enc}\_\text{point}(R) \frown \text{enc}\_\text{scalar}(s)$, the output point
-first as in the v0.8.0 IETF signature ($O \frown c \frown s$) and the ring VRF proof ($O \frown
+first as in GP v0.8.0's IETF signature ($O \frown c \frown s$) and the ring VRF proof ($O \frown
 \text{proof}$). `thinEncode`/`thinDecode` are the only places that fix this order.
 -/
 

@@ -4,122 +4,26 @@ import JamCrypto.RingTranscript
 import JamCrypto.Bls12381Pairing
 
 /-!
-# Ring VRF verification (GP v0.8.0 Appendix G)
+# The ring proof verifier (GP v0.8.1 Appendix G)
 
-$x \in \bsringproofbase{}_r^{m}\langle c\rangle$ for a ring root $r$, context $c$
-and message $m$: the 784-octet $x$ is the VRF output point $O$ (32 octets) followed by a ring VRF
-proof (Bandersnatch VRF spec, ring VRF; as ark-vrf 0.1.0 serializes it), which is a Pedersen VRF
-proof (160 octets) and a ring proof (592 octets, eprint 2023/002 as implemented by w3f ring-proof
-0.0.2). The VRF input is $I = \text{H2C}(c)$ and $m$ is the additional data.
-
-Verification:
-1. Pedersen VRF (Bandersnatch VRF spec §4): the proof $(Y_b, R, O_k, s, s_b)$ satisfies
-   $O_k + c \cdot O = s \cdot I$ and $R + c \cdot Y_b = s \cdot G + s_b \cdot B$, with
-   $c = \text{challenge}(Y_b, I, O, R, O_k, m)$.
-2. Ring proof: the key commitment $Y_b$ is the blinded key of a ring member. The verifier replays
-   the Fiat–Shamir transcript (`Transcript`), evaluates the seven PIOP constraints at the challenge
-   point $\zeta$, and checks the two KZG openings (at $\zeta$ and $\zeta\omega$) with one pairing
-   product.
-
-Hash to curve: RFC 9380 hash_to_curve with expand_message_xmd(SHA-512) and the Elligator 2 map
-of the curve's Montgomery form, as arkworks 0.5 implements it (suite
-`Bandersnatch_XMD:SHA-512_ELL2_RO_`, DST `ECVRF_` ⌢ suite ⌢ `Bandersnatch_SHA-512_ELL2`; note
-arkworks pads with 48 zero octets, its field-element length, where RFC 9380 says the hash block
-size).
+The ring proof of a ring VRF signature (eprint 2023/002 as implemented by w3f ring-proof, 592
+octets): its decoding (`decodeRingProof`) and `ringProofOk`, which checks that a key commitment is
+the blinded key of a member of the ring with root $(cx, cy, csel)$. The verifier replays the
+Fiat–Shamir transcript (`Transcript`, starting with the label of `Consts`), evaluates the seven
+PIOP constraints at the challenge point $\zeta$, and checks the two KZG openings (at $\zeta$ and
+$\zeta\omega$) with one pairing product. `RingVerify081` builds the ring VRF verifier of GP
+v0.8.1 on it. (The GP v0.8.0 verifier that also lived here, with its own hash to curve and
+Pedersen VRF, was removed on 2026-12-01.)
 -/
 
 namespace JamCrypto.Ring
 
 open JamCrypto.Fr
 
-/-- The suite string. -/
-def suiteId : List UInt8 := "Bandersnatch_SHA-512_ELL2".toUTF8.toList
-
-def sha512 (bs : List UInt8) : List UInt8 := JAM.Sha512.hash bs
-
-/-! ## Hash to curve -/
-
-/-- The Montgomery form $B \cdot v^2 = u^3 + A \cdot u^2 + u$ of Bandersnatch (arkworks
-    `MontCurveConfig`). -/
-def montA : Nat := 29978822694968839326280996386011761570173833766074948509196803838190355340952
-def montB : Nat := 25465760566081946422412445027709227188579564747101592991722834452325077642517
-/-- The non-square $Z$ of the Elligator 2 map. -/
-def ell2Z : Nat := 5
-
-/-- expand_message_xmd(SHA-512) to 96 octets, then two field elements (48 octets each, big
-    endian, reduced). -/
-def hashToField (msg : List UInt8) : Nat × Nat :=
-  let dst := "ECVRF_Bandersnatch_XMD:SHA-512_ELL2_RO_".toUTF8.toList ++ suiteId
-  let dstPrime := dst ++ [UInt8.ofNat dst.length]
-  let b0 := sha512 (List.replicate 48 0 ++ msg ++ [0, 96, 0] ++ dstPrime)
-  let b1 := sha512 (b0 ++ [1] ++ dstPrime)
-  let b2 := sha512 ((List.zipWith (· ^^^ ·) b0 b1) ++ [2] ++ dstPrime)
-  let u := b1 ++ b2
-  (Field.ofBE (u.take 48) % R, Field.ofBE ((u.drop 48).take 48) % R)
-
-/-- $a$ is a non-zero square. -/
-def isQR (a : Nat) : Bool := a % R != 0 && pow a ((R - 1) / 2) == 1
-
-/-- The Elligator 2 map to the twisted Edwards curve (arkworks `Elligator2Map`). -/
-def ell2Map (e : Nat) : Curve.Aff :=
-  let k := montB
-  let jk := mul montA (inv montB)
-  let ksqInv := inv (sq montB)
-  let den1 := add 1 (mul ell2Z (sq e))
-  let x1 := Fr.neg (mul jk (inv (if den1 == 0 then 1 else den1)))
-  let g (x : Nat) := add (add (mul (sq x) x) (mul jk (sq x))) (mul x ksqInv)
-  let gx1 := g x1
-  let x2 := sub (Fr.neg x1) jk
-  let sgn0 := isQR gx1
-  let x := if sgn0 then x1 else x2
-  let y0 := if sgn0 then (sqrt? gx1).getD 0 else (sqrt? (g x2)).getD 0
-  let y := if (y0 % 2 == 1) != sgn0 then Fr.neg y0 else y0
-  let s := mul x k
-  let t := mul y k
-  let tv1 := add s 1
-  let tv2 := mul tv1 t
-  if tv2 == 0 then Curve.Aff.zero else
-  let i := inv tv2
-  ⟨mul (mul i tv1) s, mul (mul i t) (sub s 1)⟩
-
-/-- The VRF input point of the data: hash to curve, then clear the cofactor 4. -/
-def hashToCurve (data : List UInt8) : Curve.Aff :=
-  let (u0, u1) := hashToField data
-  let p := Curve.addE (ell2Map u0).toExt (ell2Map u1).toExt
-  (Curve.dblE (Curve.dblE p)).toAff
-
-/-! ## Pedersen VRF -/
-
-/-- The Bandersnatch generator $G$. -/
-def generator : Curve.Aff :=
-  ⟨18886178867200960497001835917649091219057080094937609519140440539760939937304,
-   19188667384257783945677642223292697773471335439753913231509108946878080696678⟩
-
-/-- $\text{challenge}(P_1, \dots, P_n, \mathit{ad})$:
-    $\text{SHA-512}(\text{suite} \frown 2 \frown \text{points} \frown \mathit{ad} \frown 0)$, first 32
-    octets as a big-endian number mod the subgroup order. -/
-def challenge (pts : List Curve.Aff) (ad : List UInt8) : Nat :=
-  let h := sha512 (suiteId ++ [2] ++ (pts.map Curve.encode).flatten ++ ad ++ [0])
-  Field.ofBE (h.take 32) % Curve.N
-
-/-- A Bandersnatch scalar: 32 octets little endian, below the subgroup order. -/
-def decodeScalar (bs : List UInt8) : Option Nat :=
-  let v := Field.ofLE bs
-  if bs.length == 32 && v < Curve.N then some v else none
-
 /-- An element of $\mathbb{F}_r$ (BLS12-381 scalar): 32 octets little endian, below $r$. -/
 def decodeFr (bs : List UInt8) : Option Nat :=
   let v := Field.ofLE bs
   if bs.length == 32 && v < R then some v else none
-
-/-- The Pedersen VRF equations. -/
-def pedersenOk (input output pkCom r ok : Curve.Aff) (s sb : Nat) (ad : List UInt8) : Bool :=
-  let c := challenge [pkCom, input, output, r, ok] ad
-  let lhs1 := Curve.addE (Curve.smulW output.toExt c) ok.toExt
-  let rhs1 := Curve.smulW input.toExt s
-  let lhs2 := Curve.addE (Curve.smulW pkCom.toExt c) r.toExt
-  let rhs2 := Curve.addE (Curve.smulW generator.toExt s) (Curve.smulW Curve.blindingBase.toExt sb)
-  lhs1.eq rhs1 && lhs2.eq rhs2
 
 /-! ## Ring proof -/
 
@@ -177,7 +81,7 @@ def frChallenges (t : Transcript) (l : String) (n : Nat) : List Nat × Transcrip
 /-- The ring proof verifier: the ring with commitment $(cx, cy, csel)$ over domain size $N$ holds
     a key $k$ with $k + b \cdot H$ = `result` for some $b$. -/
 def ringProofOk (srs : Srs) (dom : Nat) (cx cy csel : G1.Aff) (result : Curve.Aff)
-    (p : RingProof) (k : Consts := .v080) : Bool := Id.run do
+    (p : RingProof) (k : Consts) : Bool := Id.run do
   let some g2 := srs.g2Raw[0]? |>.bind Pairing.G2.decode | return false
   let some tg2 := srs.g2Raw[1]? |>.bind Pairing.G2.decode | return false
   let some g1 := srs.g1[0]? | return false
@@ -242,31 +146,5 @@ def ringProofOk (srs : Srs) (dom : Nat) (cx cy csel : G1.Aff) (result : Curve.Af
       (G1.smul (G1.addJ (G1.smul p.proofZetaOmega.toJac zetaOmega) lin) rnd)))
   let accP := G1.addJ p.proofZeta.toJac (G1.smul p.proofZetaOmega.toJac rnd)
   return Pairing.pairingCheck [(accA.toAff, g2), (accP.toAff, tg2)]
-
-/-- $x \in \bsringproofbase{}_r^{m}\langle c\rangle$ (GP Appendix G) for rings of up to
-    `ringSize` keys (JAM: $V$). -/
-def verify (srs : Srs) (ringSize : Nat) (root ctx msg proof : List UInt8) : Bool := Id.run do
-  if root.length != 144 || proof.length != 784 then return false
-  let some cx := G1.decompress (root.take 48) | return false
-  let some cy := G1.decompress ((root.drop 48).take 48) | return false
-  let some csel := G1.decompress (root.drop 96) | return false
-  let pt (i : Nat) := Curve.decode ((proof.drop i).take 32)
-  let some output := pt 0 | return false
-  let some pkCom := pt 32 | return false
-  let some r := pt 64 | return false
-  let some ok := pt 96 | return false
-  let some s := decodeScalar ((proof.drop 128).take 32) | return false
-  let some sb := decodeScalar ((proof.drop 160).take 32) | return false
-  let some rp := decodeRingProof (proof.drop 192) | return false
-  let input := hashToCurve ctx
-  if !pedersenOk input output pkCom r ok s sb msg then return false
-  let dom := domainSize ringSize
-  if srs.g1.size < dom then return false
-  return ringProofOk srs dom cx cy csel pkCom rp
-
-/-- $\mathcal{Y}(x)$ (GP Appendix G): the 32-octet VRF output of a ring VRF signature, the hash of
-    its output point: $\text{SHA-512}(\text{suite} \frown 3 \frown O \frown 0)$, first 32 octets. -/
-def output (proof : List UInt8) : List UInt8 :=
-  (sha512 (suiteId ++ [3] ++ proof.take 32 ++ [0])).take 32
 
 end JamCrypto.Ring

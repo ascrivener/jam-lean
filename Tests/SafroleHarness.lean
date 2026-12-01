@@ -35,11 +35,11 @@ They do not check any Bandersnatch arithmetic. "Valid" here means "accepted by s
 proof the oracle has not seen is invalid. Each error vector's proofs are either seen with a different
 attempt or root (rejected as bad proofs) or rejected before the proof is checked.
 
-Each chain is then run a second time with JamCrypto's ring VRF (`JamCrypto.Ring.crypto`, the GP
-v0.8.0 path the vectors were made with, ring domain sized by the chain's V): O, 𝔹̄° and Y are
-computed rather than looked up, so this run also checks the Bandersnatch ring arithmetic, that
-every accepted proof verifies, that the rejected ones do not, and that each ticket's identifier is
-the proof's Y. The paper-shaped model modules never import JamCrypto (only `JAM.Model` does, for the closed Υ).
+The paper-shaped model modules never import JamCrypto (only `JAM.Model` does, for the closed Υ).
+The vectors' proofs are v0.8.0 ring VRF proofs, which JamCrypto no longer verifies (its v0.8.0
+path was removed on 2026-12-01; until then each chain also ran a second time with it). The v0.8.1
+ring VRF is checked by `ringtest` (the VRF spec's Draft 35 vectors, `JamCryptoTest/ring/ring-d35.txt`)
+and by the official GP v0.8.1 fuzzer sessions the target replays (`docs/fuzz-target.md`).
 
 ## Vector edit dictated by GP v0.8.1 (#543)
 

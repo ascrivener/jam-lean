@@ -10,13 +10,13 @@ $x$ is the output point $O$ (32 octets), a Draft 35 Pedersen VRF proof (160 octe
 $(I, O) = (\text{hash}\_\text{to}\_\text{curve}(c), O)$ and additional data $m$, then the ring proof for the key
 commitment $\bar{Y}$ of the Pedersen proof.
 
-Against v0.8.0 (`Ring.verify`) the ring proof itself is unchanged except for its constants
+The ring proof (`ringProofOk`) is the one of eprint 2023/002 with Draft 35's constants
 (`Consts.v081`: blinding base, padding point, accumulator seed, and the transcript label, which is
 Draft 35's suite id under `Reading.vectors`, "ring-proof" under `Reading.prose`). The Pedersen
 proof, hash to curve and output hash are Draft 35's. The `Reading` (default `.prose`) selects the
 hash to curve of the input, the Pedersen blinding base and the ring constants together.
 
-The domain is `domainSize ringSize`, as for v0.8.0; the caller chooses the ring size. `Ring.crypto`
+The domain is `domainSize ringSize`; the caller chooses the ring size. `Ring.crypto`
 passes the ring size of the fixed domain 2048 of Draft 35 §5 (`Ring.domain081`).
 -/
 

@@ -4,8 +4,8 @@
 Not a primitive the Gray Paper names, and the model never uses it: `JAM.Crypto` stays a
 parameter. GP Appendix G defers the Bandersnatch VRF to its specification, which hashes with
 SHA-512; `JamCrypto` (the plain-Lean crypto parameter) uses `hash` for the VRF output
-$\mathcal{Y}$ (`JamCrypto.Bandersnatch.octetOutput`, `JamCrypto.Bandersnatch.vrfOutput`) and for
-signing. Tested in [`Tests/Sha512Test.lean`](https://github.com/ascrivener/jam-lean/blob/main/Tests/Sha512Test.lean).
+Thin VRF's transcript, hence for the VRF output $\mathcal{Y}$
+(`JamCrypto.Bandersnatch.Thin.vrfOutput`), and for signing. Tested in [`Tests/Sha512Test.lean`](https://github.com/ascrivener/jam-lean/blob/main/Tests/Sha512Test.lean).
 -/
 
 namespace JAM.Sha512

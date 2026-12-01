@@ -29,14 +29,18 @@ namespace JamTarget
 
 open JAM
 
-/-- The crypto stand-ins for what is not yet implemented (see the module note). -/
+/-- Crypto stand-ins: every signature and ring proof accepted, no ring roots, and the GP v0.8.1
+    VRF output $\mathcal{Y}$ (the Thin VRF's, `JamCrypto.Bandersnatch.Thin.vrfOutput`, for both
+    outputs; until 2026-12-01 it was the removed v0.8.0 output hash). The default of
+    `Session.crypto`, which `newSession` and `serve` replace by `sessionCrypto`; `profile` uses its
+    fields to switch checks off. -/
 def oracleCrypto : Crypto :=
   { edVerify := fun _ _ _ => true
     bsVerify := fun _ _ _ _ => true
-    bsOut := JamCrypto.Bandersnatch.octetOutput
+    bsOut := JamCrypto.Bandersnatch.Thin.vrfOutput
     bsRingRoot := fun _ => []
     bsRingVerify := fun _ _ _ _ => true
-    bsRingOut := JamCrypto.Bandersnatch.octetOutput }
+    bsRingOut := JamCrypto.Bandersnatch.Thin.vrfOutput }
 
 /-- V, the genesis number of validators, $3\mathsf{C}$: 6 for the tiny chain (the vectors' convention),
     255 for the fuzz chain (jam-fuzzing issue 215: "The genesis set has 255 validators (3C)") and

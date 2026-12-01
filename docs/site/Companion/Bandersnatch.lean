@@ -112,40 +112,37 @@ tag := "bandersnatch-jamcrypto"
 
 `JamCrypto` implements the parameter in Lean, with Lean's core library and Std only. Each part is
 written from its specification: RFC 8032 and ZIP 215 for Ed25519; the Bandersnatch VRF
-specification for the Thin VRF, the IETF VRF and the Pedersen VRF; the ring proof of eprint 2023/002,
+specification (Draft 35, which GP v0.8.1 cites) for the Thin VRF and the Pedersen VRF; the ring proof of eprint 2023/002,
 over BLS12-381 with a KZG setup; and RFC 9380 for hashing to the curve. The paper-shaped model
 modules never import it; only `JAM/Model.lean` does, to define the closed model.
 
-It carries the primitives of both GP v0.8.0 and GP v0.8.1, selected by {api}`JamCrypto.GpVersion`.
-The default is v0.8.0, because the model is tested against the published v0.8.0 test vectors until
-v0.8.1 vectors exist; the v0.8.1 path uses
-the Thin VRF and Draft 35 of the VRF specification, which GP v0.8.1 cites.
+It implements GP v0.8.1 only: the Thin VRF and Draft 35 of the VRF specification. (It also carried
+GP v0.8.0's primitives, the IETF VRF and that version's ring VRF, until 2026-12-01.)
 {api}`JamCrypto.withSignatures` fills in the Ed25519 and VRF-signature fields:
 
 {leanSource JamCrypto.withSignatures}
 
-and {api}`JamCrypto.Ring.crypto` the ring fields, from the KZG setup and, on the v0.8.0 path, the number of
-validators (on the v0.8.1 path the count is ignored and the ring's domain is 2048 by default; `dom081` is a
-parameter):
+and {api}`JamCrypto.Ring.crypto` the ring fields, from the KZG setup (the validator count is not read;
+the ring's domain is 2048 by default, and `dom081` is a parameter):
 
 {leanSource JamCrypto.Ring.crypto}
 
-On the v0.8.1 path, signature verification is {api}`JamCrypto.Bandersnatch.Thin.verify`, which follows
+Signature verification is {api}`JamCrypto.Bandersnatch.Thin.verify`, which follows
 §3.2 of Draft 35:
 
 {leanSource JamCrypto.Bandersnatch.Thin.verify}
 
 Where Draft 35's prose and its own test vectors disagree (the zero padding inside hashing to the
-curve, the three fixed points derived from it, and the ring proof's transcript label), the v0.8.1
-path takes a {api}`JamCrypto.Reading`. The default, `.prose`, follows the prose of the cited draft;
+curve, the three fixed points derived from it, and the ring proof's transcript label), JamCrypto
+takes a {api}`JamCrypto.Reading`. The default, `.prose`, follows the prose of the cited draft;
 `.vectors` follows its vectors. One step of the prose is followed under neither reading: §5's "Push R
 to the transcript after instancing", which leaves R undefined in §5 and gives no label or encoding
 for it; both readings push nothing there, as the vectors do:
 
 {leanSource JamCrypto.Reading}
 
-`JamCrypto`'s tests check it against the published vectors of the specifications it implements. On
-the v0.8.1 path those vectors agree with the `.vectors` reading. No published vector follows the
+`JamCrypto`'s tests check it against the published vectors of the specifications it implements. The
+Draft 35 vectors agree with the `.vectors` reading. No published vector follows the
 `.prose` reading. Under it, the expansion step of hashing to the curve (`expand_message_xmd`) is
 checked against RFC 9380's own vectors (Appendix K.3); the rest is tested only for internal
 consistency (signing then verifying, and the properties of the derived points). The ring VRF under

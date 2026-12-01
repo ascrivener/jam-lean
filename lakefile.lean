@@ -91,7 +91,7 @@ lean_lib Tests where
     .one `Tests.KeccakTest, .one `Tests.RefineTest, .one `Tests.BlockJson,
     .one `Tests.StfRunner, .one `Tests.ReportsJson, .one `Tests.TraceState, .one `Tests.Sha512Test,
     .one `Tests.Sha256Test,
-    .one `Tests.V080, .one `Tests.AuditingTest, .one `Tests.BeefyTest, .one `Tests.SegmentsTest,
+    .one `Tests.V080, .one `Tests.V080Output, .one `Tests.AuditingTest, .one `Tests.BeefyTest, .one `Tests.SegmentsTest,
     .one `Tests.GuaranteeTest, .one `Tests.BestChainTest,
     .one `Tests.SafroleHarness, .one `Tests.AccumulateHarness, .one `Tests.PvmHarness,
     .one `Tests.HistoryHarness, .one `Tests.AuthorizationsHarness, .one `Tests.StatisticsHarness,

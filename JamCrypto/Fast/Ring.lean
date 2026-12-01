@@ -7,11 +7,11 @@ import JamCrypto.Fast.Pairing
 
 The reference ring functions (`JamCrypto/RingRoot.lean`, `RingVerify.lean`, `RingVerify081.lean`,
 `Ring.lean`) are compiled in their spec modules, before the `@[csimp]` replacements of
-`Curve.decode`, `Curve.smulW` and `Ring.hashToCurve` (`JamCrypto/Fast/RingCurve.lean`), `G1.smul`,
+`Curve.decode` and `Curve.smulW` (`JamCrypto/Fast/RingCurve.lean`), `G1.smul`,
 `G1.msm`, `G1.decompress` (`JamCrypto/Fast/G1.lean`) and `Pairing.pairingCheck`
 (`JamCrypto/Fast/Pairing.lean`) exist.
 The definitions below are their
-text, unchanged (`verify081` and `crypto`: their elaborated terms); each is equal to its
+text, unchanged (`verify081`: its elaborated term); each is equal to its
 reference (by `rfl`, or by rewriting with the equalities of the ones it calls), and compiled here
 they call the
 replacements. `crypto_csimp` then replaces `Ring.crypto` as a whole. The namespace is
@@ -25,7 +25,7 @@ open JamCrypto.Fr
 def commitColumn (srs : Srs) (evals : Array Nat) : List UInt8 :=
   G1.compress (G1.msm srs.g1 (interpolate evals)).toAff
 
-def commitPoints (srs : Srs) (dom : Nat) (keys : List Curve.Aff) (k : Consts := .v080) : List UInt8 :=
+def commitPoints (srs : Srs) (dom : Nat) (keys : List Curve.Aff) (k : Consts) : List UInt8 :=
   let pts := pointsColumn dom keys k
   let zeros := Array.replicate (dom - pts.size) 0
   let xs := pts.map (·.x) ++ zeros
@@ -35,7 +35,7 @@ def commitPoints (srs : Srs) (dom : Nat) (keys : List Curve.Aff) (k : Consts := 
     | none => commitColumn srs (selectorColumn dom)
   commitColumn srs xs ++ commitColumn srs ys ++ sel
 
-def root (srs : Srs) (ringSize : Nat) (keys : List (List UInt8)) (k : Consts := .v080) : List UInt8 :=
+def root (srs : Srs) (ringSize : Nat) (keys : List (List UInt8)) (k : Consts) : List UInt8 :=
   let dom := domainSize ringSize
   if srs.g1.size < dom then [] else
   commitPoints srs dom (keys.map fun key => (Curve.decode key).getD k.padding) k
@@ -63,7 +63,7 @@ def combine (pts : List G1.Aff) (ks : List Nat) : G1.Jac :=
   (pts.zip ks).foldl (fun acc (p, k) => G1.addJ acc (G1.smul p.toJac k)) G1.Jac.zero
 
 def ringProofOk (srs : Srs) (dom : Nat) (cx cy csel : G1.Aff) (result : Curve.Aff)
-    (p : RingProof) (k : Consts := .v080) : Bool := Id.run do
+    (p : RingProof) (k : Consts) : Bool := Id.run do
   let some g2 := srs.g2Raw[0]? |>.bind Pairing.G2.decode | return false
   let some tg2 := srs.g2Raw[1]? |>.bind Pairing.G2.decode | return false
   let some g1 := srs.g1[0]? | return false
@@ -129,34 +129,6 @@ def ringProofOk (srs : Srs) (dom : Nat) (cx cy csel : G1.Aff) (result : Curve.Af
   let accP := G1.addJ p.proofZeta.toJac (G1.smul p.proofZetaOmega.toJac rnd)
   return Pairing.pairingCheck [(accA.toAff, g2), (accP.toAff, tg2)]
 
-/-- The Pedersen VRF equations. -/
-def pedersenOk (input output pkCom r ok : Curve.Aff) (s sb : Nat) (ad : List UInt8) : Bool :=
-  let c := challenge [pkCom, input, output, r, ok] ad
-  let lhs1 := Curve.addE (Curve.smulW output.toExt c) ok.toExt
-  let rhs1 := Curve.smulW input.toExt s
-  let lhs2 := Curve.addE (Curve.smulW pkCom.toExt c) r.toExt
-  let rhs2 := Curve.addE (Curve.smulW generator.toExt s) (Curve.smulW Curve.blindingBase.toExt sb)
-  lhs1.eq rhs1 && lhs2.eq rhs2
-
-def verify (srs : Srs) (ringSize : Nat) (root ctx msg proof : List UInt8) : Bool := Id.run do
-  if root.length != 144 || proof.length != 784 then return false
-  let some cx := G1.decompress (root.take 48) | return false
-  let some cy := G1.decompress ((root.drop 48).take 48) | return false
-  let some csel := G1.decompress (root.drop 96) | return false
-  let pt (i : Nat) := Curve.decode ((proof.drop i).take 32)
-  let some output := pt 0 | return false
-  let some pkCom := pt 32 | return false
-  let some r := pt 64 | return false
-  let some ok := pt 96 | return false
-  let some s := decodeScalar ((proof.drop 128).take 32) | return false
-  let some sb := decodeScalar ((proof.drop 160).take 32) | return false
-  let some rp := decodeRingProof (proof.drop 192) | return false
-  let input := hashToCurve ctx
-  if !pedersenOk input output pkCom r ok s sb msg then return false
-  let dom := domainSize ringSize
-  if srs.g1.size < dom then return false
-  return ringProofOk srs dom cx cy csel pkCom rp
-
 /-- `Ring.verify081`, as its elaborated term (with the reference's own match auxiliaries, so that it
     is equal to the reference by rewriting; restated from its source text, the two definitions'
     matchers make the kernel's comparison time out). -/
@@ -208,22 +180,13 @@ def verify081 (srs : Srs) (ringSize : Nat) (root ctx msg proof : List UInt8)
             fun (_ : Option JamCrypto.G1.Aff) => Pure.pure Bool.false)
         fun (_ : Option JamCrypto.G1.Aff) => Pure.pure Bool.false).run
 
-/-- `Ring.crypto`, as its elaborated term (with the reference's match auxiliary). -/
-def crypto (srs : Srs) (validators : Nat) (c : JAM.Crypto) (gp : GpVersion := .v080)
+/-- `Ring.crypto`. -/
+def crypto (srs : Srs) (_validators : Nat) (c : JAM.Crypto)
     (dom081 : Nat := domain081) (rd : Reading := .prose) : JAM.Crypto :=
-  JamCrypto.Ring.crypto.match_1 (fun (_ : JamCrypto.GpVersion) => JAM.Crypto) gp
-    (fun (_ : Unit) =>
-      { edVerify := c.edVerify, bsVerify := c.bsVerify, bsOut := c.bsOut,
-        bsRingRoot := fun (keys : List (List UInt8)) => root srs validators keys,
-        bsRingVerify := verify srs validators, bsRingOut := JamCrypto.Ring.output,
-        blsVerify := c.blsVerify })
-    fun (_ : Unit) =>
-    { edVerify := c.edVerify, bsVerify := c.bsVerify, bsOut := c.bsOut,
-      bsRingRoot := fun (keys : List (List UInt8)) =>
-        root srs (JamCrypto.Ring.keysetSize dom081) keys (JamCrypto.Ring.Consts.v081 rd),
-      bsRingVerify := fun (root ctx msg proof : List UInt8) =>
-        verify081 srs (JamCrypto.Ring.keysetSize dom081) root ctx msg proof rd,
-      bsRingOut := JamCrypto.Ring.output081, blsVerify := c.blsVerify }
+  { c with
+    bsRingRoot := fun keys => root srs (keysetSize dom081) keys (Consts.v081 rd)
+    bsRingVerify := fun root ctx msg proof => verify081 srs (keysetSize dom081) root ctx msg proof rd
+    bsRingOut := output081 }
 
 
 theorem commitColumn_eq : @commitColumn = @JamCrypto.Ring.commitColumn := rfl
@@ -233,8 +196,6 @@ theorem withSelectors_eq : @withSelectors = @JamCrypto.Ring.withSelectors := rfl
 theorem decodeRingProof_eq : @decodeRingProof = @JamCrypto.Ring.decodeRingProof := rfl
 theorem combine_eq : @combine = @JamCrypto.Ring.combine := rfl
 theorem ringProofOk_eq : @ringProofOk = @JamCrypto.Ring.ringProofOk := rfl
-theorem pedersenOk_eq : @pedersenOk = @JamCrypto.Ring.pedersenOk := rfl
-theorem verify_eq : @verify = @JamCrypto.Ring.verify := rfl
 theorem verify081_eq : @verify081 = @JamCrypto.Ring.verify081 := by
   funext srs n root ctx msg proof rd
   delta verify081 JamCrypto.Ring.verify081
@@ -242,16 +203,15 @@ theorem verify081_eq : @verify081 = @JamCrypto.Ring.verify081 := by
   rfl
 
 theorem crypto_eq : @crypto = @JamCrypto.Ring.crypto := by
-  funext srs n c gp dom rd
+  funext srs n c dom rd
   delta crypto JamCrypto.Ring.crypto
-  rewrite [root_eq, verify_eq, verify081_eq]
+  rewrite [root_eq, verify081_eq]
   rfl
 
 /-! ## Compiled replacements (`@[csimp]`, see docs/fast-paths.md) -/
 
 @[csimp] theorem root_csimp : @JamCrypto.Ring.root = @root := root_eq.symm
 @[csimp] theorem withSelectors_csimp : @JamCrypto.Ring.withSelectors = @withSelectors := withSelectors_eq.symm
-@[csimp] theorem verify_csimp : @JamCrypto.Ring.verify = @verify := verify_eq.symm
 @[csimp] theorem verify081_csimp : @JamCrypto.Ring.verify081 = @verify081 := verify081_eq.symm
 @[csimp] theorem crypto_csimp : @JamCrypto.Ring.crypto = @crypto := crypto_eq.symm
 

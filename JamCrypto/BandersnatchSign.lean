@@ -1,19 +1,15 @@
 import JamCrypto.Bandersnatch
 
 /-!
-# Bandersnatch secret keys and IETF VRF signing
-
-The prover side of the IETF VRF that `Bandersnatch.ietfVerify` checks (Bandersnatch VRF-AD
-specification §2.2, as ark-vrf 0.1.0 implements it, which produces the spec's vectors):
+# Bandersnatch secret keys of ark-vrf 0.1.0
 
 * a secret from a seed: $x = \text{SHA-512}(\text{seed})$ read little-endian $\bmod r$, with 0
-  replaced by 1 (ark-vrf `Secret::from_seed`);
-* the nonce of RFC 9381 §5.4.2.2 (the RFC 8032 style):
-  $k = \text{SHA-512}(h[32..64] \frown \text{point}(I))$ read little-endian $\bmod r$, with
-  $h = \text{SHA-512}(x \text{ as 32 little-endian octets})$;
-* $O = [x]I$, $U = [k]G$, $V = [k]I$, $c = \text{challenge}(Y, I, O, U, V, \text{ad})$,
-  $s = k + c \cdot x \bmod r$; the signature is $O \frown c \frown s$ with $c$ and $s$ as 32
-  little-endian octets.
+  replaced by 1 (ark-vrf 0.1.0 `Secret::from_seed`), which the development keys
+  (`JamCrypto.DevKeys`) use;
+* the public key $[x]G$.
+
+The Thin VRF's own key derivation (Draft 35, App. A.3) is `Bandersnatch.Thin.secretOfSeed`. (The
+IETF VRF prover of GP v0.8.0 that lived here was removed on 2026-12-01.)
 -/
 
 namespace JamCrypto.Bandersnatch
@@ -27,28 +23,5 @@ def secretOfSeed (seed : List UInt8) : Nat :=
 
 /-- The public key $[x]G$. -/
 def publicKey (x : Nat) : List UInt8 := encode (curve.smul x G)
-
-/-- The deterministic nonce (RFC 9381 §5.4.2.2, ark-vrf `nonce_rfc_8032`). -/
-def nonce (x : Nat) (I : Point) : Nat :=
-  let h := (JAM.Sha512.hash (natToLE 32 x)).drop 32
-  leToNat (JAM.Sha512.hash (h ++ encode I)) % r
-
-/-- The IETF VRF signature of the secret $x$ for VRF input data `ctx` and additional data `msg`;
-    `none` only if `ctx` does not hash to the curve (no input does in practice). -/
-def ietfSign (x : Nat) (ctx msg : List UInt8) : Option (List UInt8) := do
-  let I ← hashToCurve ctx
-  let E := curve
-  let Y := E.smul x G
-  let O := E.smul x I
-  let k := nonce x I
-  let c := challenge [Y, I, O, E.smul k G, E.smul k I] msg
-  return encode O ++ natToLE 32 c ++ natToLE 32 ((k + c * x) % r)
-
-/-- $\mathcal{Y}$ of the signature `ietfSign x ctx _` would give, without signing: the output
-    depends only on the secret and the input (needed to sign a header's entropy source before its
-    seal). -/
-def ietfOutput (x : Nat) (ctx : List UInt8) : Option (List UInt8) := do
-  let I ← hashToCurve ctx
-  return (pointToHash (curve.smul x I)).take 32
 
 end JamCrypto.Bandersnatch

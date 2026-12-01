@@ -1,14 +1,13 @@
 import JamCrypto.Ring
 import JamCrypto.Fast
 
-/-! Ring vectors (`lake exe ringtest [FILE…]`, run from the repository root). Each line of a vector
-    file is `root RINGSIZE ROOT KEY…` (hex; a key may be any octet string),
-    `proof RINGSIZE ROOT CTX MSG SIG VALID OUT` (MSG `-` for empty; VALID 1 or 0; OUT the expected
-    Y for valid ones), `ticket RINGSIZE ROOT ETA2 ATTEMPT SIG` (the ticket context is built here)
-    or a `#` comment; `root081` and `proof081` are the same for GP v0.8.1 (VRF spec Draft 35), checked
-    under `Reading.vectors` (the published vectors follow it; none follow `Reading.prose`). Exits 1 on any
-    mismatch. Vector sources: `JamCryptoTest/ring/gen/` (jam-test-vectors and jam-fuzzing states; ark-vrf 0.1.0); `ring-d35.txt`
-    from the VRF spec Draft 35 (GP v0.8.1). -/
+/-! Ring vectors of GP v0.8.1 (`lake exe ringtest [FILE…]`, run from the repository root). Each line
+    of a vector file is `root081 RINGSIZE ROOT KEY…` (hex; a key may be any octet string),
+    `proof081 RINGSIZE ROOT CTX MSG SIG VALID OUT` (MSG `-` for empty; VALID 1 or 0; OUT the expected
+    Y for valid ones) or a `#` comment, checked under `Reading.vectors` (the published vectors of the
+    VRF spec's Draft 35 follow it; none follow `Reading.prose`). Exits 1 on any mismatch. Vector
+    source: `ring-d35.txt`, from the VRF spec's Draft 35 (GP v0.8.1). (The GP v0.8.0 ring vectors and
+    their ark-vrf 0.1.0 generator were removed on 2026-12-01, with JamCrypto's v0.8.0 path.) -/
 
 open JamCrypto
 
@@ -40,17 +39,15 @@ def main (args : List String) : IO UInt32 := do
     Pairing.pairing srs.g1[0]! g2 != Pairing.Fq12.one
   IO.println s!"self-checks: shake128 {shakeOk}, frobenius {frobOk}, bilinearity {pairOk}"
   let mut bad := if shakeOk && frobOk && pairOk then 0 else 1
-  let files := if args.isEmpty then ["JamCryptoTest/ring/ring-root-jam.txt", "JamCryptoTest/ring/ring-root-ark.txt", "JamCryptoTest/ring/ring-proof-ark.txt",
-    "JamCryptoTest/ring/ring-proof-jam.txt", "JamCryptoTest/ring/ring-ticket-jam.txt", "JamCryptoTest/ring/ring-d35.txt"] else args
+  let files := if args.isEmpty then ["JamCryptoTest/ring/ring-d35.txt"] else args
   let mut n := 0
   for f in files do
     for line in (← IO.FS.lines f) do
       match (line.splitOn " ").filter (· ≠ "") with
       | kind :: size :: want :: keys =>
-      if kind == "root" || kind == "root081" then
+      if kind == "root081" then
         let s ← IO.monoMsNow
-        let k := if kind == "root081" then Ring.Consts.v081 .vectors else Ring.Consts.v080
-        let got := Ring.root srs size.toNat! (keys.map unhex) k
+        let got := Ring.root srs size.toNat! (keys.map unhex) (Ring.Consts.v081 .vectors)
         let e ← IO.monoMsNow
         n := n + 1
         if got != unhex want then
@@ -58,46 +55,29 @@ def main (args : List String) : IO UInt32 := do
           IO.println s!"FAIL root (ring size {size}, {keys.length} keys): got {hex got} want {want}"
         else IO.println s!"ok {kind} (ring size {size}, {keys.length} keys, {e - s} ms)"
         -- Reading.prose (other padding and blinding points) gives another root
-        if kind == "root081" && Ring.root srs size.toNat! (keys.map unhex) (Ring.Consts.v081 .prose) == unhex want then
+        if Ring.root srs size.toNat! (keys.map unhex) (Ring.Consts.v081 .prose) == unhex want then
           bad := bad + 1
           IO.println s!"FAIL root081 also matches under Reading.prose"
-      else if kind == "proof" || kind == "proof081" then
+      else if kind == "proof081" then
         let (root, ctx, msg, sig, valid, out) := match keys with
           | [ctx, msg, sig, valid, out] => (want, ctx, msg, sig, valid, out)
           | _ => (want, "", "", "", "0", "")
-        let v081 := kind == "proof081"
         let ctx := if ctx == "-" then [] else unhex ctx
         let s ← IO.monoMsNow
         let msg := if msg == "-" then [] else unhex msg
-        let ok := if v081 then Ring.verify081 srs size.toNat! (unhex root) ctx msg (unhex sig) .vectors
-          else Ring.verify srs size.toNat! (unhex root) ctx msg (unhex sig)
+        let ok := Ring.verify081 srs size.toNat! (unhex root) ctx msg (unhex sig) .vectors
         let e ← IO.monoMsNow
         n := n + 1
         let want := valid == "1"
         -- a valid Draft 35 proof does not verify under Reading.prose (the default)
-        if v081 && want && Ring.verify081 srs size.toNat! (unhex root) ctx msg (unhex sig) then
+        if want && Ring.verify081 srs size.toNat! (unhex root) ctx msg (unhex sig) then
           bad := bad + 1
           IO.println s!"FAIL proof081 also verifies under Reading.prose"
-        let outOk := !want || hex ((if v081 then Ring.output081 else Ring.output) (unhex sig)) == out
+        let outOk := !want || hex (Ring.output081 (unhex sig)) == out
         if ok != want || !outOk then
           bad := bad + 1
           IO.println s!"FAIL proof (ring size {size}): verify {ok} want {want}, output ok {outOk}"
         else IO.println s!"ok {kind} (ring size {size}, valid {want}, {e - s} ms)"
-      else if kind == "ticket" then
-        let (root, eta2, attempt, sig) := match keys with
-          | eta2 :: attempt :: sig :: _ => (want, eta2, attempt, sig)
-          | _ => (want, "", "0", "")
-        -- the ticket context of GP §6.7: X_T ⌢ η'_2 ⌢ attempt, X_T = the octets "jam_ticket_seal"
-        -- (the GP writes $jam_ticket_seal; the $ is notation, not an octet)
-        let ctx (xt : String) := xt.toUTF8.toList ++ unhex eta2 ++ [UInt8.ofNat attempt.toNat!]
-        let v (xt : String) := Ring.verify srs size.toNat! (unhex root) (ctx xt) [] (unhex sig)
-        let good := v "jam_ticket_seal"
-        let dollar := v "$jam_ticket_seal"
-        n := n + 1
-        if good && !dollar then IO.println s!"ok ticket context (ring size {size})"
-        else
-          bad := bad + 1
-          IO.println s!"FAIL ticket context (ring size {size}): jam_ticket_seal {good}, $jam_ticket_seal {dollar}"
       else pure ()
       | _ => pure ()
   IO.println s!"{n - bad}/{n} passed"

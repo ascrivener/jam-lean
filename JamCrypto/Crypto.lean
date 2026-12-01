@@ -11,39 +11,23 @@ import JAM.Crypto
 Bandersnatch VRF signature verification and its output $\mathcal{Y}$; the ring fields (`bsRingRoot`,
 `bsRingVerify`, `bsRingOut`) stay those of `base`.
 
-The Bandersnatch signature scheme depends on the Gray Paper version (`GpVersion`): v0.8.0 uses
-the IETF VRF (`Bandersnatch.ietfVerify`), v0.8.1 the Thin VRF of the VRF spec's Draft 35
-(`Bandersnatch.Thin.verify`, GP #550). The default stays v0.8.0: the model is tested against the
-published v0.8.0 vectors until v0.8.1 vectors exist. The ring VRF and ring root of each version are selected the same way by
-`Ring.crypto`. The v0.8.1 path also takes the `Reading` of the VRF spec's Draft 35 (default
-`.prose`; `.vectors` is what the published vectors check, see `JamCrypto.Reading`).
+The Bandersnatch signatures are GP v0.8.1's: the Thin VRF of the VRF spec's Draft 35
+(`Bandersnatch.Thin.verify`, GP #550), in the `Reading` `rd` of Draft 35 (default `.prose`;
+`.vectors` is what the published vectors check, see `JamCrypto.Reading`). The ring VRF and ring
+root are set by `Ring.crypto`. (The GP v0.8.0 path, the IETF VRF, was removed on 2026-12-01.)
 -/
 
 namespace JamCrypto
 
-/-- The Gray Paper version whose cryptography to use. -/
-inductive GpVersion where
-  | v080
-  | v081
-  deriving DecidableEq, Repr, Inhabited
-
-/-- `base` with `edVerify`, `bsVerify` and `bsOut` implemented for Gray Paper version `gp`, and for
-    v0.8.1 the reading `rd` of Draft 35 (v0.8.0 ignores `rd`). On the v0.8.1 path it also sets
-    `blsVerify` to `Bls.verify` (ePrint 2022/1611 in w3f-bls 0.3.4's conventions, readings
-    v0.8.1-A73 to A76). -/
+/-- `base` with `edVerify`, `bsVerify` and `bsOut` implemented for GP v0.8.1 in the reading `rd`
+    of Draft 35, and `blsVerify` set to `Bls.verify` (ePrint 2022/1611 in w3f-bls 0.3.4's
+    conventions, readings v0.8.1-A73 to A76). -/
 def withSignatures (base : JAM.Crypto) (rules : Ed25519.Rules := Ed25519.zip215)
-    (gp : GpVersion := .v080) (rd : Reading := .prose) : JAM.Crypto :=
-  match gp with
-  | .v080 =>
-    { base with
-      edVerify := Ed25519.verifyWith rules
-      bsVerify := Bandersnatch.ietfVerify
-      bsOut := Bandersnatch.vrfOutput }
-  | .v081 =>
-    { base with
-      edVerify := Ed25519.verifyWith rules
-      bsVerify := fun key ctx msg sig => Bandersnatch.Thin.verify key ctx msg sig rd
-      bsOut := Bandersnatch.Thin.vrfOutput
-      blsVerify := Bls.verify }
+    (rd : Reading := .prose) : JAM.Crypto :=
+  { base with
+    edVerify := Ed25519.verifyWith rules
+    bsVerify := fun key ctx msg sig => Bandersnatch.Thin.verify key ctx msg sig rd
+    bsOut := Bandersnatch.Thin.vrfOutput
+    blsVerify := Bls.verify }
 
 end JamCrypto

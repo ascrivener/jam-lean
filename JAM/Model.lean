@@ -15,7 +15,8 @@ modules never do (see [`docs/jamcrypto.md`](https://github.com/ascrivener/jam-le
 
 The spec readings `JAM.crypto` fixes:
 
-* **GP version:** the v0.8.1 path of every primitive (`JamCrypto.GpVersion.v081`).
+* **GP version:** v0.8.1, the only version JamCrypto implements (its v0.8.0 path was removed on
+  2026-12-01).
 * **Ed25519** (GP §3.8.2): ZIP 215 rules (`JamCrypto.Ed25519.zip215`: any encoding of a curve
   point, $S < L$, the cofactored equation; a project decision).
 * **Bandersnatch VRF signatures** $\bssignaturebase$ and their output $\mathcal{Y}$ (GP v0.8.1
@@ -59,8 +60,8 @@ def cryptoBase : Crypto := { edVerify := fun _ _ _ => false }
     chain `JamCrypto.Ring.domainSize 1023 = 2048`, which is `crypto srs` (`crypto_eq_cryptoFor`). -/
 def cryptoFor (srs : JamCrypto.Ring.Srs) (dom : Nat) : Crypto :=
   JamCrypto.withSignatures
-    (JamCrypto.Ring.crypto srs 0 cryptoBase (gp := .v081) (dom081 := dom) (rd := .vectors))
-    JamCrypto.Ed25519.zip215 (gp := .v081) (rd := .vectors)
+    (JamCrypto.Ring.crypto srs 0 cryptoBase (dom081 := dom) (rd := .vectors))
+    JamCrypto.Ed25519.zip215 (rd := .vectors)
 
 /-- The cryptographic primitives of GP v0.8.1, all in plain Lean (`JamCrypto`): Ed25519 under
     ZIP 215, the Bandersnatch Thin VRF, and the Draft 35 ring root and Ring VRF (GP #550, Appendix
@@ -87,16 +88,16 @@ theorem crypto_eq_cryptoFor (srs : JamCrypto.Ring.Srs) :
     `c`: the v0.8.1 ring root reads only `dom`, and every field of `c` is overridden. -/
 theorem cryptoFor_eq_compose (srs : JamCrypto.Ring.Srs) (dom validators : Nat) (c : Crypto) :
     JamCrypto.withSignatures
-      (JamCrypto.Ring.crypto srs validators c (gp := .v081) (dom081 := dom) (rd := .vectors))
-      JamCrypto.Ed25519.zip215 (gp := .v081) (rd := .vectors) = cryptoFor srs dom := rfl
+      (JamCrypto.Ring.crypto srs validators c (dom081 := dom) (rd := .vectors))
+      JamCrypto.Ed25519.zip215 (rd := .vectors) = cryptoFor srs dom := rfl
 
 /-- `crypto srs` is the composition `withSignatures (Ring.crypto srs V c)` on the v0.8.1 path with
     the `vectors` reading, for any validator count `V` and any base `c`: the v0.8.1 ring domain
     does not depend on `V`, and every field of `c` is overridden. -/
 theorem crypto_eq_compose (srs : JamCrypto.Ring.Srs) (validators : Nat) (c : Crypto) :
     JamCrypto.withSignatures
-      (JamCrypto.Ring.crypto srs validators c (gp := .v081) (rd := .vectors))
-      JamCrypto.Ed25519.zip215 (gp := .v081) (rd := .vectors) = crypto srs := rfl
+      (JamCrypto.Ring.crypto srs validators c (rd := .vectors))
+      JamCrypto.Ed25519.zip215 (rd := .vectors) = crypto srs := rfl
 
 /-- **$\Upsilon(\sigma, B)$, the closed model** (GP eq. `transitionfunctioncomposition`):
     `importBlockWith` with the crypto fixed to `crypto srs` (GP v0.8.1: Ed25519 under ZIP 215,

@@ -1,7 +1,10 @@
 name: Release
 # Creates a tag and a GitHub release at a commit on main. Manual only: Actions -> Release ->
 # Run workflow (Claude sessions can trigger it too, after Adam's go-ahead). Tags cannot be pushed
-# from Claude cloud sessions, so this is how releases are made.
+# from Claude cloud sessions, so this is how releases are made. A tag made with the workflow token
+# does not trigger other workflows, so with `image` set this one starts image.yml on the tag itself,
+# which publishes the fuzzer image ghcr.io/ascrivener/jam-lean:vX (and the transitional
+# ghcr.io/ascrivener/jam-lean-target:vX) for tag gp-vX.
 on:
   workflow_dispatch:
     inputs:
@@ -18,8 +21,14 @@ on:
         description: 'Release notes (markdown)'
         required: false
         default: ''
+      image:
+        description: 'Also build and publish the fuzzer image for the tag (gp-vX -> jam-lean:vX)'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: write
+  actions: write  # to start the image build for the tag
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -46,3 +55,9 @@ jobs:
           TITLE: ${{ inputs.title }}
           NOTES: ${{ inputs.notes }}
         run: gh release create "$TAG" --target "$TARGET" --title "$TITLE" --notes "$NOTES"
+      - name: Build and push the fuzzer image for the tag
+        if: inputs.image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh workflow run image.yml --ref "$TAG"

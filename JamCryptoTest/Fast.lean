@@ -148,16 +148,17 @@ def bsDecodeTests (n : Nat) (log : String → IO Unit) : IO Nat := do
     let f1 := (Fast.Bandersnatch.decodeOnCurve bs).map Fast.Bandersnatch.encode
     let r2 := (Bandersnatch.decode bs).map Bandersnatch.encode
     let f2 := (Fast.Bandersnatch.decode bs).map Fast.Bandersnatch.encode
-    let ok := r1 == f1 && r2 == f2 && Bandersnatch.vrfOutput (bs ++ bs ++ bs) == Fast.Bandersnatch.vrfOutput (bs ++ bs ++ bs)
+    let ok := r1 == f1 && r2 == f2
       && Bandersnatch.Thin.vrfOutput (bs ++ bs ++ bs) == Fast.Bandersnatch.Thin.vrfOutput (bs ++ bs ++ bs)
-      && (Bandersnatch.hashToCurve bs).map Bandersnatch.encode
-        == (Fast.Bandersnatch.hashToCurve bs).map Fast.Bandersnatch.encode
+      && [Reading.prose, Reading.vectors].all fun rd =>
+        (Bandersnatch.Thin.hashToCurve bs rd).map Bandersnatch.encode
+          == (Fast.Bandersnatch.Thin.hashToCurve bs rd).map Fast.Bandersnatch.encode
     unless ok do
       log s!"bandersnatch decode/output mismatch on {bs}"
       bad := bad + 1
   return bad
 
-/-- Valid IETF and Thin VRF signatures of random secrets over random inputs, their mutations, other
+/-- Valid Thin VRF signatures of random secrets over random inputs, their mutations, other
     keys and other inputs: each fast verifier and output function against its reference. -/
 def bsVerifyTests (n : Nat) (log : String → IO Unit) : IO Nat := do
   let mut bad := 0
@@ -173,28 +174,21 @@ def bsVerifyTests (n : Nat) (log : String → IO Unit) : IO Nat := do
     let key := Bandersnatch.publicKey x
     let other := Bandersnatch.publicKey (x + 1)
     let rd : Reading := if i % 2 == 0 then .prose else .vectors
-    let sigI := (Bandersnatch.ietfSign x ctx msg).getD []
     let sigT := (Bandersnatch.Thin.sign x ctx msg rd).getD []
-    let (mI, g6) := mutations g sigI
-    let (mT, g7) := mutations g6 sigT
-    g := g7
+    let (mT, g6) := mutations g sigT
+    g := g6
     let cases := [(key, ctx, msg)] ++ [(other, ctx, msg), (key, ctx ++ [1], msg), (key, ctx, msg ++ [1])]
     for (k, c, m) in cases do
-      for s in sigI :: sigT :: mI do
-        unless Bandersnatch.ietfVerify k c m s == Fast.Bandersnatch.ietfVerify k c m s do
-          log s!"ietf verify mismatch: x = {x}, ctx = {c}, msg = {m}, sig = {s}"
-          bad := bad + 1
-      for s in sigT :: sigI :: mT do
+      for s in sigT :: mT do
         unless Bandersnatch.Thin.verify k c m s rd == Fast.Bandersnatch.Thin.verify k c m s rd do
           log s!"thin verify mismatch: x = {x}, ctx = {c}, msg = {m}, sig = {s}"
           bad := bad + 1
-    for s in [sigI, sigT] ++ mI ++ mT do
-      unless Bandersnatch.vrfOutput s == Fast.Bandersnatch.vrfOutput s
-          && Bandersnatch.Thin.vrfOutput s == Fast.Bandersnatch.Thin.vrfOutput s do
+    for s in sigT :: mT do
+      unless Bandersnatch.Thin.vrfOutput s == Fast.Bandersnatch.Thin.vrfOutput s do
         log s!"output mismatch on {s}"
         bad := bad + 1
     -- the valid ones must verify (guards against both being wrong in the same way)
-    unless Fast.Bandersnatch.ietfVerify key ctx msg sigI && Fast.Bandersnatch.Thin.verify key ctx msg sigT rd do
+    unless Fast.Bandersnatch.Thin.verify key ctx msg sigT rd do
       log s!"valid signature rejected: x = {x}"
       bad := bad + 1
   return bad

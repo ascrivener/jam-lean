@@ -4,13 +4,12 @@ import JamCrypto.Bandersnatch
 import JamCrypto.ThinVrf
 
 /-!
-# Bandersnatch on fixed-limb field arithmetic: IETF and Thin VRF verification, proved equal to the
-reference
+# Bandersnatch on fixed-limb field arithmetic: Thin VRF verification, proved equal to the reference
 
 The functions here perform the same sequence of operations as `JamCrypto.Bandersnatch` and
 `JamCrypto.Bandersnatch.Thin` (the reference implementations, unchanged), on `Fast.Fr` ($\mathbb{F}_q$
-on 29-bit limbs) instead of `Nat` $\bmod q$. Each is proved equal to its reference (`ietfVerify_eq`,
-`vrfOutput_eq`, `Thin.verify_eq`, `Thin.vrfOutput_eq`), from the field laws of `Fast.Fr` and the
+on 29-bit limbs) instead of `Nat` $\bmod q$. Each is proved equal to its reference (`Thin.verify_eq`,
+`Thin.vrfOutput_eq`), from the field laws of `Fast.Fr` and the
 curve lemmas of `Fast.EdwardsF`.
 -/
 
@@ -122,7 +121,7 @@ theorem decode_rel (bs : List UInt8) : OP (decode bs) (JamCrypto.Bandersnatch.de
   refine OR.bind (decodeOnCurve_rel bs) fun P P' h => ?_
   exact OR.guard (by rw [inSubgroup_eq h]) fun _ => h
 
-/-! ### Hash to curve -/
+/-! ### The Elligator 2 map -/
 
 /-- As `Bandersnatch.elligator2`. -/
 def elligator2 (u : Nat) : Option (Pt F) := do
@@ -192,22 +191,7 @@ theorem elligator2_rel (u : Nat) : OP (elligator2 u) (JamCrypto.Bandersnatch.ell
   exact ofAffine_rel curve_p (vmod ((vmod ((invF_rel vtv2).mul vtv1)).mul vs))
     (vmod ((vmod ((invF_rel vtv2).mul vt)).mul (vs.sub vone)))
 
-/-- As `Bandersnatch.hashToCurve`. -/
-def hashToCurve (data : List UInt8) : Option (Pt F) := do
-  let u := JamCrypto.Bandersnatch.expandMessage data
-  let P0 ← elligator2 (beToNat (u.take 48) % JamCrypto.Bandersnatch.q)
-  let P1 ← elligator2 (beToNat (u.drop 48) % JamCrypto.Bandersnatch.q)
-  let P := C.smul 4 (C.add P0 P1)
-  guard (CurveF.valid P)
-  return P
-
-theorem hashToCurve_rel (data : List UInt8) : OP (hashToCurve data) (JamCrypto.Bandersnatch.hashToCurve data) := by
-  unfold hashToCurve JamCrypto.Bandersnatch.hashToCurve
-  refine OR.bind (elligator2_rel _) fun P0 P0' h0 => OR.bind (elligator2_rel _) fun P1 P1' h1 => ?_
-  have hP := smul_rel hC 4 (add_rel hC h0 h1)
-  exact OR.guard (by rw [valid_eq curve_p hP]) fun _ => hP
-
-/-! ### IETF VRF -/
+/-! ### The generator -/
 
 /-- The generator. -/
 @[irreducible] def G : Pt F := ofAffineF (Field.ofNat 18886178867200960497001835917649091219057080094937609519140440539760939937304)
@@ -215,77 +199,6 @@ theorem hashToCurve_rel (data : List UInt8) : OP (hashToCurve data) (JamCrypto.B
 
 theorem G_rel : PRel G JamCrypto.Bandersnatch.G := by
   unfold G; exact ofAffine_rel curve_p (vofNat _) (vofNat _)
-
-/-- As `Bandersnatch.challenge`. -/
-def challenge (pts : List (Pt F)) (ad : List UInt8) : Nat :=
-  let h := JAM.Sha512.hash (JamCrypto.Bandersnatch.suiteString ++ [2] ++ pts.flatMap encode ++ ad ++ [0])
-  beToNat (h.take 32) % JamCrypto.Bandersnatch.r
-
-theorem challenge_eq5 {a b c d e : Pt F} {a' b' c' d' e' : JamCrypto.Point} (ha : PRel a a')
-    (hb : PRel b b') (hc : PRel c c') (hd : PRel d d') (he : PRel e e') (ad : List UInt8) :
-    challenge [a, b, c, d, e] ad = JamCrypto.Bandersnatch.challenge [a', b', c', d', e'] ad := by
-  unfold challenge JamCrypto.Bandersnatch.challenge
-  simp only [List.flatMap_cons, List.flatMap_nil, encode_eq ha, encode_eq hb, encode_eq hc, encode_eq hd,
-    encode_eq he]
-
-/-- As `Bandersnatch.ietfVerify`. -/
-def ietfVerify (key ctx msg sig : List UInt8) : Bool := Id.run do
-  if key.length != 32 || sig.length != 96 then return false
-  let s := leToNat (slice sig 64 32)
-  if s ≥ JamCrypto.Bandersnatch.r then return false
-  let c := leToNat (slice sig 32 32) % JamCrypto.Bandersnatch.r
-  let some Y := decode key | return false
-  let some O := decode (sig.take 32) | return false
-  let some I := hashToCurve ctx | return false
-  let U := C.sub (C.smul s G) (C.smul c Y)
-  let V := C.sub (C.smul s I) (C.smul c O)
-  if !(CurveF.valid U && CurveF.valid V) then return false
-  return challenge [Y, I, O, U, V] msg == c
-
-theorem ietfVerify_eq (key ctx msg sig : List UInt8) :
-    ietfVerify key ctx msg sig = JamCrypto.Bandersnatch.ietfVerify key ctx msg sig := by
-  unfold ietfVerify JamCrypto.Bandersnatch.ietfVerify
-  rw [Id.run, Id.run]
-  by_cases h1 : (key.length != 32 || sig.length != 96) = true
-  · rw [if_pos h1, if_pos h1]
-  rw [if_neg h1, if_neg h1]
-  -- the match discriminants first, so that no check ever reduces them
-  have hY := decode_rel key
-  have hO := decode_rel (sig.take 32)
-  have hI := hashToCurve_rel ctx
-  generalize decode key = a at hY ⊢
-  generalize JamCrypto.Bandersnatch.decode key = a' at hY ⊢
-  generalize decode (sig.take 32) = b at hO ⊢
-  generalize JamCrypto.Bandersnatch.decode (sig.take 32) = b' at hO ⊢
-  generalize hashToCurve ctx = i at hI ⊢
-  generalize JamCrypto.Bandersnatch.hashToCurve ctx = i' at hI ⊢
-  cases a <;> cases a' <;> simp only [OR] at hY
-  all_goals cases b <;> cases b' <;> simp only [OR] at hO
-  all_goals cases i <;> cases i' <;> simp only [OR] at hI
-  all_goals dsimp (config := {zeta := false}) only
-  rename_i Y Y' O O' I I'
-  extract_lets s c U V E U' V'
-  by_cases h2 : s ≥ JamCrypto.Bandersnatch.r
-  · rw [if_pos h2, if_pos h2]
-  rw [if_neg h2, if_neg h2]
-  have hU : PRel U U' := sub_rel hC (smul_rel hC s G_rel) (smul_rel hC c hY)
-  have hV : PRel V V' := sub_rel hC (smul_rel hC s hI) (smul_rel hC c hO)
-  rw [valid_eq (E := E) curve_p hU, valid_eq (E := E) curve_p hV, challenge_eq5 hY hI hO hU hV]
-
-/-- As `Bandersnatch.vrfOutput`. -/
-def vrfOutput (sig : List UInt8) : List UInt8 :=
-  match decodeOnCurve (sig.take 32) with
-  | some O => (JAM.Sha512.hash (JamCrypto.Bandersnatch.suiteString ++ [3] ++ encode O ++ [0])).take 32
-  | none => JamCrypto.Bandersnatch.octetOutput sig
-
-theorem vrfOutput_eq (sig : List UInt8) : vrfOutput sig = JamCrypto.Bandersnatch.vrfOutput sig := by
-  unfold vrfOutput JamCrypto.Bandersnatch.vrfOutput JamCrypto.Bandersnatch.pointToHash
-  have h := decodeOnCurve_rel (sig.take 32)
-  generalize decodeOnCurve (sig.take 32) = a at h ⊢
-  generalize JamCrypto.Bandersnatch.decodeOnCurve (sig.take 32) = a' at h ⊢
-  cases a <;> cases a' <;> simp only [OR] at h <;> try rfl
-  dsimp only
-  rw [encode_eq h]
 
 /-! ## Thin VRF (GP v0.8.1) -/
 

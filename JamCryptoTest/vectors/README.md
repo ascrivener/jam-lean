@@ -20,21 +20,6 @@ the expected verdicts under the three `JamCrypto.Ed25519.Rules`.
 Expected verdicts: ZIP 215 from ed25519-zebra 4 (checked against a curve25519-dalek reference),
 the strict variants from that reference (canonical encoding = re-encoding is identical).
 
-## `bandersnatch_ietf.txt`
-
-`tag valid key ctx msg sig Y`: `valid` is the verdict of x ∈ 𝔹̄_key⟨ctx⟩⟨msg⟩ and `Y` the VRF
-output of a valid signature (`-` otherwise).
-
-* `ark-vrf-*`: the 7 vectors of ark-vrf 0.1.0 (`data/vectors/bandersnatch_sha-512_ell2_ietf.json`,
-  identical to those of the spec's Draft 29), with ctx = alpha, msg = ad, sig = gamma ⌢ c ⌢ s.
-* `gen-*`: proofs from ark-vrf 0.1.0 with deterministic random keys, inputs and additional data,
-  and mutations: bit flips in the output, c, s and key, another ctx or msg, c + r (accepted: c is
-  reduced mod r), s + r (rejected), key or output plus the 2-torsion point (0, −1) (rejected), key
-  with y + q (rejected), a 95-octet signature.
-
-Expected verdicts: ark-vrf 0.1.0 verification after checked (`deserialize_compressed`) decoding of
-the key, the output point and the proof.
-
 ## `bandersnatch_thin.txt`
 
 The Thin VRF of GP v0.8.1 (`JamCrypto.Bandersnatch.Thin`, GP #550): the 7 vectors of the
@@ -102,33 +87,44 @@ signature in G1, `msg` the message.
 
 ## `signing.txt`
 
-Signing (`JamCrypto.Ed25519Sign`, `JamCrypto.BandersnatchSign`). Lean's signature must equal the
+Ed25519 signing (`JamCrypto.Ed25519Sign`; Thin VRF signing is checked with `bandersnatch_thin.txt`). Lean's signature must equal the
 reference's byte for byte (both are deterministic), the public key must match, and our verifiers
 must accept it.
 
 * `ed TAG seed msg sig key`: `rfc8032-*` are the RFC 8032 §7.1 vectors with their secret keys
   (`generator/rfc8032_ed25519_secrets.txt`; the generator checks ed25519-dalek reproduces each
   signature); `gen-*` are ed25519-dalek signatures with deterministic random seeds and messages.
-* `bssk TAG secret ctx msg sig key`: the 7 ark-vrf 0.1.0 IETF vectors (secret scalar
-  little-endian, ctx = alpha, msg = ad).
-* `bsseed TAG seed ctx msg sig key`: ark-vrf 0.1.0 `Secret::from_seed(seed)` and `prove`, seeds of
-  32, 0, 1 and 64 octets.
+
+(The GP v0.8.0 IETF VRF vectors, `bandersnatch_ietf.txt` and the `bssk`/`bsseed` rows here, made
+with ark-vrf 0.1.0, were removed on 2026-12-01 with JamCrypto's v0.8.0 path.)
 
 `cryptotest` also checks the JIP-5 development keys (`JamCrypto.DevKeys`) against the six genesis
-validators of the fuzzer's 0.8.0 sessions. `gen verify` (below) checks arbitrary signatures with
-ed25519-dalek (`verify_strict`) and ark-vrf, e.g. those of a crafted block.
+validators of the fuzzer's 0.8.0 sessions, which also checks the ark-vrf 0.1.0 `Secret::from_seed`
+derivation the JIP-5 keys use (`Bandersnatch.secretOfSeed`). `gen verify` (below) checks arbitrary
+Ed25519 signatures with ed25519-dalek (`verify_strict`), e.g. those of a crafted block.
 
 ## Regenerating
 
 ```
 git -C jam-fuzzing show c3c6fb23^:crypto/ed25519/vectors.json > jam_ed25519.json
 cd JamCryptoTest/generator
-cargo run --release -- rfc8032_ed25519.txt ../../jam_ed25519.json \
-  ARK_VRF_0.1.0/data/vectors/bandersnatch_sha-512_ell2_ietf.json ../vectors
-cargo run --release -- signing rfc8032_ed25519.txt rfc8032_ed25519_secrets.txt \
-  ARK_VRF_0.1.0/data/vectors/bandersnatch_sha-512_ell2_ietf.json ../vectors
-cargo run --release -- verify < LINES     # `ed KEY MSG SIG` / `bs KEY CTX MSG SIG`, hex
+cargo run --release -- rfc8032_ed25519.txt ../../jam_ed25519.json ../vectors
+cargo run --release -- signing rfc8032_ed25519.txt rfc8032_ed25519_secrets.txt ../vectors
+cargo run --release -- verify < LINES     # `ed KEY MSG SIG`, hex
 ```
 
 `rfc8032_ed25519.txt` holds the RFC 8032 §7.1 vectors (`name key msg sig`). The generator is not
 part of the Lean build and CI does not run it.
+
+## `context-strings.txt`
+
+Note v0.8.1-A7: whether the `$` of a GP context string such as `$jam_fallback_seal` is an octet.
+Four Thin VRF signatures (fallback seals and entropy sources) taken from the official GP 0.8.1
+fuzzer sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, `no_forks` and `forks`), extracted by
+replaying them through the fuzzer target with the crypto calls logged.
+
+* `TAG key ctx msg sig`, hex, `-` for an empty `msg`; `ctx` is the context written without the `$`
+  followed by the rest of the VRF input (η'_3 for a seal, Y(H_S) for an entropy source).
+
+cryptotest checks each under `Reading.vectors` (the sessions' reading): it verifies with `ctx` and
+is rejected with `$` ⌢ `ctx`.

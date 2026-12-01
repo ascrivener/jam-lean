@@ -3,11 +3,11 @@ import JamCrypto.RingCurve
 import JamCrypto.ThinVrf
 
 /-!
-# The ring root $\mathcal{O}(\mathbf{k})$ (GP v0.8.0 Appendix G)
+# The ring root $\mathcal{O}(\mathbf{k})$ (GP v0.8.1 Appendix G)
 
 $\mathcal{O}(\mathbf{k})$ is the commitment to the ring of Bandersnatch keys $\mathbf{k}$ of the
-ring VRF (Bandersnatch VRF spec, ring proof of eprint 2023/002 as implemented by ark-vrf 0.1.0 / w3f
-ring-proof 0.0.2): the KZG commitments, over BLS12-381 G1 with the ring SRS, of the ring's three
+ring VRF (Bandersnatch VRF spec, ring proof of eprint 2023/002 as implemented by w3f ring-proof,
+with the constants of the VRF spec's Draft 35, `Consts`): the KZG commitments, over BLS12-381 G1 with the ring SRS, of the ring's three
 fixed columns.
 
 Ring layout, for rings of up to $n$ keys (ark-vrf's "ring size"; JAM's is $\mathsf{V}$):
@@ -31,7 +31,7 @@ namespace JamCrypto.Ring
 
 open JamCrypto.Fr
 
-/-- The constants a ring depends on, which differ between the Gray Paper versions: the Pedersen
+/-- The constants a ring depends on, which depend on the reading of the VRF spec's Draft 35 (`Reading`): the Pedersen
     blinding base $H$, the padding point, the accumulator seed of the ring proof and the label its
     Fiat–Shamir transcript starts with (the suite id). -/
 structure Consts where
@@ -39,11 +39,6 @@ structure Consts where
   padding : Curve.Aff
   seed : Curve.Aff
   label : List UInt8
-
-/-- GP v0.8.0 (ark-vrf 0.1.0). -/
-def Consts.v080 : Consts :=
-  { blinding := Curve.blindingBase, padding := Curve.padding, seed := Curve.accumulatorBase
-    label := "Bandersnatch_SHA-512_ELL2".toUTF8.toList }
 
 /-- GP v0.8.1 under the vectors' reading of the VRF spec's Draft 35: the points are the coordinates
     §4 and §5 print (hash_to_curve of their names with the 48-octet $Z_{\text{pad}}$), and the
@@ -152,7 +147,7 @@ def commitColumn (srs : Srs) (evals : Array Nat) : List UInt8 :=
   G1.compress (G1.msm srs.g1 (interpolate evals)).toAff
 
 /-- $H, 2H, \dots, 2^{252} \cdot H$. -/
-def blindingMultiples (k : Consts := .v080) : Array Curve.Aff := Id.run do
+def blindingMultiples (k : Consts) : Array Curve.Aff := Id.run do
   let mut ps : Array Curve.Ext := Array.mkEmpty scalarBits
   let mut h := k.blinding.toExt
   for _ in [0:scalarBits] do
@@ -162,7 +157,7 @@ def blindingMultiples (k : Consts := .v080) : Array Curve.Aff := Id.run do
 
 /-- The ring's points column for these keys: keys (padding for undecodable ones), padding up to
     the keyset size, then the blinding multiples. Keys beyond the keyset size are dropped. -/
-def pointsColumn (dom : Nat) (keys : List Curve.Aff) (k : Consts := .v080) : Array Curve.Aff :=
+def pointsColumn (dom : Nat) (keys : List Curve.Aff) (k : Consts) : Array Curve.Aff :=
   let ks := keys.take (keysetSize dom)
   ks.toArray ++ Array.replicate (keysetSize dom - ks.length) k.padding ++ blindingMultiples k
 
@@ -171,7 +166,7 @@ def selectorColumn (dom : Nat) : Array Nat :=
   Array.replicate (keysetSize dom) 1 ++ Array.replicate (dom - keysetSize dom) 0
 
 /-- The ring commitment of a sequence of curve points, for domain size $N$. -/
-def commitPoints (srs : Srs) (dom : Nat) (keys : List Curve.Aff) (k : Consts := .v080) : List UInt8 :=
+def commitPoints (srs : Srs) (dom : Nat) (keys : List Curve.Aff) (k : Consts) : List UInt8 :=
   let pts := pointsColumn dom keys k
   let zeros := Array.replicate (dom - pts.size) 0
   let xs := pts.map (·.x) ++ zeros
@@ -182,12 +177,11 @@ def commitPoints (srs : Srs) (dom : Nat) (keys : List Curve.Aff) (k : Consts := 
   commitColumn srs xs ++ commitColumn srs ys ++ sel
 
 /-- $\mathcal{O}(\mathbf{k})$: the 144-octet ring root of a sequence of Bandersnatch keys (GP
-    Appendix G), for rings of up to `ringSize` keys: JAM uses the chain's validator count
-    $\mathsf{V}$ (6 tiny, 1023 full) whatever $|\mathbf{k}|$ is (jam-test-vectors 0.8.0
-    `safrole/full/enact-epoch-change-with-set-resize`). Keys with no curve point in the prime-order
+    Appendix G), for rings of up to `ringSize` keys (`Ring.crypto` passes the keyset size of
+    Draft 35's fixed domain 2048, whatever $|\mathbf{k}|$ is). Keys with no curve point in the prime-order
     subgroup stand for the padding point. Empty when the SRS is too short for the ring (never for
-    JAM's rings). `k` selects the GP version's constants (default v0.8.0). -/
-def root (srs : Srs) (ringSize : Nat) (keys : List (List UInt8)) (k : Consts := .v080) : List UInt8 :=
+    JAM's rings). `k` holds the ring's constants (`Consts.v081`). -/
+def root (srs : Srs) (ringSize : Nat) (keys : List (List UInt8)) (k : Consts) : List UInt8 :=
   let dom := domainSize ringSize
   if srs.g1.size < dom then [] else
   commitPoints srs dom (keys.map fun key => (Curve.decode key).getD k.padding) k

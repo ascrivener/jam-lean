@@ -107,10 +107,9 @@ and CI builds it only in on-demand proof runs. Until it is restated, its theorem
 v0.8.0 model at that commit, not the current one (`docs/whats-proven.md`).
 
 A fourth library, **`JamCrypto`**, implements the crypto parameter (`JAM.Crypto`) in plain Lean:
-Ed25519, the Bandersnatch IETF, Thin and Pedersen VRFs, and the ring root and ring VRF over
-BLS12-381. It carries both a v0.8.0 and a v0.8.1 path, selected by `JamCrypto.GpVersion`. On the
-v0.8.1 path the cited spec draft's prose is the default reading (`JamCrypto.Reading.prose`), and its
-vectors are an explicit switch (`.vectors`). Only one model module imports it, `JAM/Model.lean`
+Ed25519, the Bandersnatch Thin and Pedersen VRFs, and the ring root and ring VRF over BLS12-381, for
+GP v0.8.1 only (its v0.8.0 path was removed on 2026-12-01). The cited spec draft's prose is the
+default reading (`JamCrypto.Reading.prose`), and its vectors are an explicit switch (`.vectors`). Only one model module imports it, `JAM/Model.lean`
 (below); the paper-shaped modules never do. Its reference code
 computes on `Nat`; `JamCrypto/Fast/` computes the same functions on fixed-limb fields, each proved
 equal to its reference (see [Fast paths](#fast-paths)). See
@@ -168,8 +167,8 @@ over the traces, are in that tag's README.
 | `JAM` segments (Appendix E, §14: ℳ, J_x, L_x, P and the verifiers; hand-computed trees, Blake2b values from an independent Python reading, the theorems' statements exhaustively on small sizes, tampered inputs), `#guard`s in `Tests/SegmentsTest.lean` (no vectors exist) | **48 / 48** pass; axioms of each theorem pinned by 5 `#guard_msgs` |
 | `JAM` best-chain rule (§19: a ticketed fork beating a longer one, unaudited blocks under both readings of (19.2), a disregarded fork, equivocation, finality pruning, reversed stores, `ticketedOf`, `slotTimely`), hand-built `#guard`s in `Tests/BestChainTest.lean` (no vectors exist) | **29 / 29** pass |
 | `JAM` auditing (§17: **q**, tranche 0 with 3 and 20 cores, timing, announcements, the a_n threshold at its boundary, no-show escalation, U and **U**, verdicts through `checkVerdict`), hand-built `#guard`s in `Tests/AuditingTest.lean` (no vectors exist) | **85 / 85** pass |
-| `JamCrypto`: Ed25519, Bandersnatch IETF, Thin and Pedersen VRF vectors (`cryptotest`, running the proved fast code); fast against reference functions on the vectors and random inputs | all pass; **0** mismatches |
-| `JamCrypto`: ring root and ring VRF vectors (`ringtest`) | **146 / 146** pass |
+| `JamCrypto`: Ed25519, Bandersnatch Thin and Pedersen VRF vectors (`cryptotest`, running the proved fast code); fast against reference functions on the vectors and random inputs | all pass; **0** mismatches |
+| `JamCrypto`: ring root and ring VRF vectors of the VRF spec's Draft 35 (`ringtest`) | **24 / 24** pass |
 | The real witness binary's refine on 7 malformed payloads gives `Rejected(BadPayload)` (`lake build witnessrun`; a test, not a proof) | **7 / 7** |
 | `JAM` state trie M (Appendix D) vs. GP v0.8.0 trie vectors (keys cut to 31 octets, note 27); state-key constructor C, hand-written | **11 / 11** roots match; **4 / 4** |
 | `JAM` Fisher–Yates shuffle ℱ with 𝒬_l (Appendix F) vs. GP v0.8.0 shuffle vectors | **8 / 8** match |
@@ -183,7 +182,7 @@ over the traces, are in that tag's README.
 | Disputes STF (§10: verdicts, culprits, faults, ψ', ρ^† and H_O) vs. `stf/disputes` (`lake build disputestest`; Ed25519 verification is a parameter, note 29) | **29 / 29** tiny, **31 / 31** full |
 | Assurances STF (§11.2: the available reports **R** and ρ after assurances) vs. `stf/assurances` (`lake build assurancestest`; signatures as in note 29) | **10 / 11** tiny, **10 / 11** full; the other is `assurance_with_bad_attestation_parent-1`, whose only fault is the anchor v0.8.1 removed (#562), a listed deviation (note 30) |
 | Reports STF (§11.3–§11.5: guarantor assignments M and M*, guarantee validity, ρ', G and the reported packages, the v0.8.1 limits of eq. `reportrefineload`) and core and service statistics (§13.2) vs. `stf/reports` at master 5e8d2a2 (`lake build reportstest`; signatures as in note 29) | **60 / 60** tiny, **64 / 64** full |
-| Safrole STF (§6: τ, η, key rotation, γ_Z, γ_S, γ_A, H_E, H_W) vs. `stf/safrole` (`lake build safroletest`), first with the Bandersnatch primitives as an oracle read from the vectors (note 31), then again with JamCrypto's ring VRF (v0.8.0 path) | **21 / 21** tiny, **25 / 25** full, in both runs |
+| Safrole STF (§6: τ, η, key rotation, γ_Z, γ_S, γ_A, H_E, H_W) vs. `stf/safrole` (`lake build safroletest`), with the Bandersnatch primitives as an oracle read from the vectors (note 31; the vectors' proofs are v0.8.0 ring VRF proofs, which JamCrypto no longer verifies) | **21 / 21** tiny, **25 / 25** full |
 | Block import Υ (§4, §5; T and M_σ of Appendix D) vs. the `traces/` block-import traces (`lake build tracetest`; CI fetches fallback, safrole, storage_light and preimages_light) | block import **suspended** until v0.8.1 traces exist (note 33); T(σ) round trip of every raw state (after `Tests.TraceState.upgradeRaw`): **201 / 201** in each of the four traces |
 | `witness-service.jam`'s host-call ids within those `Services.Witness` assumes (`lake build witnesscheck`) | not in the `model` job: it imports `Services`, which does not build against the current model; it last passed with the proofs at `c22c197` (v0.8.0 model) |
 
@@ -537,12 +536,12 @@ What is replaced:
   block-cost tables), Ψ_H\*, Ψ_H, Ψ_M, the word-level bitwise ALU, blob and standard-blob parsing
   and Y, and the gas simulation 𝔛 and ϱ^Δ.
 * **JAM**: Blake2b (ℋ), Keccak-256 (ℋ_K) and SHA3-256, the state trie M and `grow_heap`.
-* **JamCrypto**: Ed25519 verification, Bandersnatch IETF and Thin VRF verification and outputs,
+* **JamCrypto**: Ed25519 verification, Bandersnatch Thin VRF verification and outputs,
   hash to curve, and the ring curve, ring root and ring verification. The fast code performs the
   reference's own sequence of field operations on fixed-limb fields (Montgomery form on nine 29-bit
   limbs for 𝔽_r of BLS12-381 and for 𝔽_(2^255−19), generated with their proofs). Hash to curve
-  became provable after a purely structural edit of the references `elligator2` and `ell2Map`
-  (#287, Adam's decision of 2026-11-27): each binds its condition once and selects each component
+  became provable after a purely structural edit of the references `elligator2` and `ell2Map` (the
+  latter part of the GP v0.8.0 ring VRF, removed on 2026-12-01; #287, Adam's decision of 2026-11-27): each binds its condition once and selects each component
   with its own `if`, so no value changes, and every vector passes unchanged. The ring's BLS12-381
   part runs on 𝔽_q in fourteen limbs, with G1 (including multi-scalar multiplication and
   decompression) and the pairing proved to perform the reference's operations (#295).
@@ -562,9 +561,8 @@ container (wall clock unless stated); they were not re-measured for this README.
 | Keccak-256, 144 KB | ~200 ms | ~0.7 ms | #276 |
 | `Trie.root`, 300 keys / 157 KB | 13.4 ms | ~1.8 ms | #276 |
 | Ed25519, per valid signature | 1.82 ms | 0.60 ms | #286, #287 |
-| Bandersnatch IETF VRF verify | about 13 ms | 3.7 ms | #286, #287 |
 | Bandersnatch Thin VRF verify | 12–17 ms | 3.8 ms | #286, #287 |
-| Ring proof verify (valid, mean) | 124 ms | 46 ms on the v0.8.0 path, 116 ms on the v0.8.1 path | #287, #295 |
+| Ring proof verify (valid, mean) | 124 ms | 116 ms for GP v0.8.1's verifier (46 ms for the v0.8.0 verifier, removed on 2026-12-01) | #287, #295 |
 | Ring root, 1023 keys | 2.15 s | 0.70 s | #287, #295 |
 
 ## Mathlib proofs (`proofs/`)
@@ -998,7 +996,7 @@ resolved, or that describes a check now suspended, is marked as such.
     * *Cryptography is a parameter.* The model implements no Bandersnatch arithmetic. `JAM.safrole`
       takes a `Crypto` (`JAM/Crypto.lean`) whose `bsRingRoot`, `bsRingVerify` and `bsRingOut` stand
       for O, 𝔹̄°_r⟨c⟩⟨m⟩ and Y of a Ring VRF proof (Appendix G). `bsVerify` and `bsOut` stand for
-      the IETF VRF and are used only by `JAM.sealValid`, the header's seal and entropy-source
+      the Thin VRF (the IETF VRF in v0.8.0) and are used only by `JAM.sealValid`, the header's seal and entropy-source
       conditions. The transition takes Y(H_V) as an input, as the vectors give it.
     * *What the vector tests check.* `Tests/SafroleTest.lean` builds a closed-world oracle per
       chain from the vectors themselves. The vectors' tickets carry only (entry index, proof).

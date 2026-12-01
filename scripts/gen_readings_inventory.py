@@ -51,6 +51,7 @@ NOISE = re.compile(
     r"[Rr]eading (octet|bit|back|a |after|the low|the full|each|U and|the stretch|the code|the "
     r"buffer|it\b|and writing)|affine reading|of reading|reading a$|reading the buffer|"
     r"second reading of the paper")
+BLK = {"yes": "yes", "order": "no: order", "below": "no: below block"}
 ID_REF = re.compile(r"v0\.8\.1-A([0-9]+)|\b(?:[Nn]ote|upstream note|upstream candidate|"
                     r"[Nn]otes on the paper and the vectors\", note) ([0-9]+)\b")
 
@@ -259,6 +260,7 @@ def main():
     rows = []
     counts = {}
     statuses = {}
+    blkc = {}
     for iid in sorted(items, key=order):
         c = cls.get(iid, {})
         for sub in c.get("parts", [None]):
@@ -289,9 +291,17 @@ def main():
             else:
                 status = "MISSING"
                 problems.append(f"{rid}: no vector, no reason and no pending chunk")
+            # Block-observable? (CLAUDE.md, "Every reading gets a vector" → Format): a trace
+            # wherever a block can tell the readings apart.
+            blk = cc.get("blk", "")
+            if v == "yes" and blk not in BLK:
+                problems.append(f"{rid}: v yes needs blk: yes | order | below")
+            blkt = BLK.get(blk, "—") if v == "yes" else "—"
+            if v == "yes":
+                blkc[blk] = blkc.get(blk, 0) + 1
             statuses[status.split(" (")[0]] = statuses.get(status.split(" (")[0], 0) + 1
             rows.append("| " + " | ".join(esc(x) for x in [
-                rid, src, cc.get("sum") or short(items[iid]["text"]), vect, fmt,
+                rid, src, cc.get("sum") or short(items[iid]["text"]), vect, blkt, fmt,
                 cc.get("input", ""),
                 (f"jam-lean: {cc['out']}" if cc.get("out") else "") +
                 (f"; other: {cc['alt']}" if cc.get("alt") else ""),
@@ -312,6 +322,12 @@ def main():
         "jam-test-vectors format (or the koute `pvm` format) the vector would use. Built vectors are",
         "in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).",
         "",
+        "*Block-observable?* (vectorisable rows) says whether a block-import trace can tell the",
+        "readings apart: `yes` means the vector is a trace in the conformance fuzzer's session format;",
+        "`no: order` means both readings reject the block and differ only in the error or the order of",
+        "checks, which the state root cannot show; `no: below block` means behaviour no block reaches",
+        "cheaply (e.g. one PVM instruction). Those two use an STF, PVM or codec vector.",
+        "",
         "## Counts",
         "",
         "| Vectorisable | Format | S | M | L | — |",
@@ -323,9 +339,10 @@ def main():
             lines.append(f"| {v} | {fmt} | {e.get('S', 0)} | {e.get('M', 0)} | {e.get('L', 0)} | {e.get('—', 0)} |")
     total = sum(sum(e.values()) for f in counts.values() for e in f.values())
     lines += ["", f"{total} rows. Status (CLAUDE.md, \"Every reading gets a vector\"): " +
-              ", ".join(f"{k} {statuses[k]}" for k in sorted(statuses)) + ".", "", "## Items", "",
-              "| Id | Source | Summary | Vectorisable? | Format | Input that separates the readings | Expected output | Effort | Status | Vectors |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
+              ", ".join(f"{k} {statuses[k]}" for k in sorted(statuses)) + ". Block-observable: " +
+              ", ".join(f"{BLK[k]} {blkc[k]}" for k in BLK if k in blkc) + ".", "", "## Items", "",
+              "| Id | Source | Summary | Vectorisable? | Block-observable? | Format | Input that separates the readings | Expected output | Effort | Status | Vectors |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
     lines += rows
     lines.append("")
     text = "\n".join(lines)

@@ -5,41 +5,37 @@
     "fmt": "pvm",
     "eff": "M",
     "sum": "𝔓_S compares register indices r_A = r_D, not register values φ_A = φ_D.",
-    "input": "A basic block with a three-register instruction followed by one whose r_A ≠ r_D index-wise but whose registers hold equal values (and the converse), so the two readings give different block gas.",
-    "out": "the block cost with the index comparison",
-    "alt": "a different block cost (value comparison)",
-    "why": "",
-    "pending": "chunk 1"
+    "input": "One block of four shlo_l_64 with r_A = 1, r_D = 3, every register 0 (equal values, different indices), then trap.",
+    "out": "ϱ^Δ = 5 at pc 0 (index comparison), gas 9995",
+    "alt": "ϱ^Δ = 4, gas 9996 (value comparison)",
+    "why": ""
   },
   "N2": {
     "v": "yes",
     "fmt": "pvm",
     "eff": "M",
     "sum": "𝔟 reads ζ at a negative branch target as 0 (trap), so 𝔟 = 1.",
-    "input": "A program with a conditional branch whose offset makes ı + 𝒵(…) < 0, not taken, so only its cost differs.",
-    "out": "block gas with 𝔟 = 1 at that branch",
-    "alt": "undefined (ζ at a negative index); an implementation wrapping the index modulo 2^32 reads some other octet",
-    "pending": "chunk 1"
+    "input": "branch_eq_imm at pc 0 with target −10, not taken, then add_64 and trap; the branch panics either way (target ∉ ϖ, pvm.tex:256–259), so only the cost differs.",
+    "out": "𝔟 = 1, ϱ^Δ = 1 at pc 0, gas 9999, panic at pc 0",
+    "alt": "ζ undefined at −10; any non-trap, non-unlikely octet gives 𝔟 = 20, gas 9980"
   },
   "N3": {
     "v": "yes",
     "fmt": "pvm",
     "eff": "S",
     "sum": "An accessible RAM index below 2^16 does not panic (the formula), though the prose says it always does.",
-    "input": "A pvm vector whose initial page map makes a page below 2^16 readable, and a load from it.",
-    "out": "status halt, the loaded value in the register",
-    "alt": "panic at the load (the prose)",
-    "pending": "chunk 1"
+    "input": "Page 1 (4096–8191) mapped read-only holding 42; load_u8 from 4096, then trap.",
+    "out": "the load succeeds (φ_7 = 42); trap panics at pc 4",
+    "alt": "panic at the load, pc 0, φ_7 = 0 (the prose)"
   },
   "N4": {
     "v": "yes",
     "fmt": "pvm",
     "eff": "S",
     "sum": "Three-register r_D = min(12, ζ_{ı+2} mod 16) (v0.8.1 #554); v0.8.0 had no mod 16.",
-    "input": "A three-register instruction whose third octet is ≥ 16 (e.g. 0x13, so r_D = 3 under v0.8.1, 12 under v0.8.0).",
-    "out": "the result lands in register 3",
-    "alt": "register 12 (v0.8.0 text)",
-    "pending": "chunk 1"
+    "input": "add_64 with ζ_{ı+2} = 0x13, φ_1 = 5, φ_2 = 7.",
+    "out": "φ_3 = 12",
+    "alt": "φ_12 = 12 (v0.8.0 text)"
   },
   "N5": {
     "v": "covered",
@@ -71,20 +67,18 @@
     "fmt": "pvm",
     "eff": "S",
     "sum": "ε^μ takes min(x) before reducing mod 2^32, so a wrapping access faults at the unreduced minimum's residue.",
-    "input": "A 2-octet load at address 2^32 − 1 (wrapping to 0), with no page mapped at either end.",
-    "out": "page fault at 2^32 − 1 rounded to its page",
-    "alt": "page fault at address 0 (min after reducing)",
-    "pending": "chunk 1"
+    "input": "load_ind_u16 at φ_1 = 2^32 − 1 (indices 2^32 − 1 and 2^32), no page mapped.",
+    "out": "page fault at 4294963200 (2^32 − 4096)",
+    "alt": "reducing first gives minimum 0 < 2^16: panic"
   },
   "N11": {
     "v": "yes",
     "fmt": "pvm",
     "eff": "S",
     "sum": "No vector contains cmov_nz_imm (opcode 148).",
-    "input": "A program using cmov_nz_imm with ω_A ≠ 0 and with ω_A = 0.",
-    "out": "ω_D = ν_X when ω_A ≠ 0, unchanged otherwise",
-    "alt": "(coverage gap, not a reading)",
-    "pending": "chunk 1"
+    "input": "cmov_nz_imm with r_A = 1, r_B = 2, ν_X = 42, φ_1 = 7; φ_2 = 5 (N11-1) and φ_2 = 0 (N11-2).",
+    "out": "φ_1 = 42 when φ_B ≠ 0 (N11-1), unchanged 7 when φ_B = 0 (N11-2)",
+    "alt": "(coverage gap, not a reading)"
   },
   "N12": {
     "v": "yes",
@@ -854,10 +848,9 @@
     "fmt": "pvm",
     "eff": "S",
     "sum": "k_i outside k reads as 0, so the index |c| after a final terminator is not a basic-block start (ϖ).",
-    "input": "A program ending in a jump whose target is |c|.",
-    "out": "panic at the jump (target ∉ ϖ)",
-    "alt": "with k padded by 1s and c by 0s (as skip and ζ do), |c| ∈ ϖ: the jump lands, trap panics at |c| after charging that block's gas",
-    "pending": "chunk 1"
+    "input": "c = [jump +2], so the only instruction jumps to |c| = 2.",
+    "out": "panic at the jump, pc 0, gas 9985 (2 ∉ ϖ)",
+    "alt": "with k and c padded as skip and ζ do, 2 ∈ ϖ: the jump lands and trap panics at pc 2, gas 9983"
   },
   "C:PVM/Machine.lean#c1efcc": {
     "v": "no",

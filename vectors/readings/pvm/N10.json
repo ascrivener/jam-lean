@@ -1,0 +1,55 @@
+{
+    "steps": [
+        {
+            "set-reg": {
+                "value": 4294967295,
+                "reg": 1
+            }
+        },
+        {
+            "run": {}
+        },
+        {
+            "assert": {
+                "status": "page-fault",
+                "regs": [
+                    0,
+                    4294967295,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "pc": 0,
+                "page-fault-address": 4294963200,
+                "memory": [],
+                "gas": 9975
+            }
+        }
+    ],
+    "program": [
+        0,
+        0,
+        3,
+        126,
+        23,
+        0,
+        5
+    ],
+    "name": "readings_N10",
+    "initial-pc": 0,
+    "initial-gas": 10000,
+    "block-gas-costs": [
+        {
+            "pc": 0,
+            "cost": 25
+        }
+    ]
+}

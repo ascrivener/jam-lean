@@ -1,0 +1,61 @@
+{
+    "steps": [
+        {
+            "set-reg": {
+                "value": 5,
+                "reg": 1
+            }
+        },
+        {
+            "set-reg": {
+                "value": 7,
+                "reg": 2
+            }
+        },
+        {
+            "run": {}
+        },
+        {
+            "assert": {
+                "status": "panic",
+                "regs": [
+                    0,
+                    5,
+                    7,
+                    12,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "pc": 3,
+                "memory": [],
+                "gas": 9998
+            }
+        }
+    ],
+    "program": [
+        0,
+        0,
+        4,
+        200,
+        33,
+        19,
+        0,
+        9
+    ],
+    "name": "readings_N4",
+    "initial-pc": 0,
+    "initial-gas": 10000,
+    "block-gas-costs": [
+        {
+            "pc": 0,
+            "cost": 2
+        }
+    ]
+}

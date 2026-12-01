@@ -1,5 +1,6 @@
 import Tests.PreimagesHarness
 import Tests.HistoryHarness
+import Tests.PvmHarness
 
 /-!
 # Expected outputs for the readings vectors (`lake build readingsgen-exe`)
@@ -12,13 +13,17 @@ their expected outputs are jam-lean's, not hand-written; the STF runners then ch
 any other vector.
 
 Formats: `preimages` (§12.4, `JAM.preimages`, with π_S' of §13.2) and `history` (§7,
-`JAM.recentHistory`). The tiny chain's parameters are used (`JAM.V080.tiny080`).
+`JAM.recentHistory`), for which the tiny chain's parameters are used (`JAM.V080.tiny080`); and
+`pvm` (Appendix A, `PVM.psi`), whose seed is a koute pvm vector whose `assert` steps may be empty:
+the steps run as `PVM.Tests.runVector` runs them, each `assert` is filled from the machine state
+after the preceding `run`, and `block-gas-costs` lists ϱ^Δ (GP eq. `gascostforblock`) at every
+basic-block start ϖ.
 -/
 
 namespace JAM.Tests.ReadingsGen
 
 open Lean (Json)
-open PVM.Tests (field natField die readJson)
+open PVM.Tests (field natField intField bytesOf die readJson)
 open JAM.Tests.Json
 open JAM.Tests.Stf (hexS)
 
@@ -94,15 +99,93 @@ def historyCase (params : Params) (j : Json) : Except String Json := do
   return Json.mkObj [("input", i), ("pre_state", preJ), ("output", Json.null),
                      ("post_state", Json.mkObj [("beta", beta)])]
 
+/-- The non-zero octets of `μ`, as runs of consecutive addresses (the koute `memory` list). -/
+def memoryJson (μ : PVM.Memory) : Json := Id.run do
+  let mut out : Array Json := #[]
+  let mut start := 0
+  let mut run : Array Nat := #[]
+  for (a, v) in μ.bytes.toList do
+    if v == 0 then continue
+    if !run.isEmpty && a == start + run.size then
+      run := run.push v.toNat
+    else
+      if !run.isEmpty then
+        out := out.push (Json.mkObj [("address", start), ("contents", Lean.toJson run)])
+      start := a
+      run := #[v.toNat]
+  if !run.isEmpty then
+    out := out.push (Json.mkObj [("address", start), ("contents", Lean.toJson run)])
+  return Lean.Json.arr out
+
+/-- An `assert` body for the state after a `run`. -/
+def assertJson (s : PVM.Tests.VmState) : Except String Json := do
+  let some r := s.last | die "assert before run"
+  let extra : List (String × Json) := match r.status with
+    | .fault a => [("page-fault-address", a.toNat)]
+    | .host h => [("hostcall", h.toNat)]
+    | _ => []
+  return Json.mkObj ([("status", Json.str (PVM.Tests.statusName r.status)), ("gas", r.gas.toNat),
+    ("pc", s.lastExit), ("regs", Lean.toJson (r.regs.toList.map UInt64.toNat))] ++ extra ++
+    [("memory", memoryJson r.mem)])
+
+/-- Run a pvm seed's steps as `PVM.Tests.runVector` does, filling each `assert`, and list the
+    model's block costs. -/
+def pvmCase (j : Json) : Except String Json := do
+  let p ← PVM.Tests.programOf j
+  let some P := PVM.Blob.parse? p | die "program does not parse"
+  let mut s : PVM.Tests.VmState :=
+    { pc := ← natField j "initial-pc", gas := UInt64.ofInt (← intField j "initial-gas") }
+  let mut steps : Array Json := #[]
+  for stepJ in ← (← field j "steps").getArr? do
+    let .obj kvs := stepJ | die "bad step"
+    let some (kind, body) := kvs.toArray[0]? | die "empty step"
+    match kind with
+    | "run" =>
+      let r := PVM.psi p s.pc s.gas s.charged s.regs s.mem
+      let e := PVM.Tests.exitIndex p s.pc s.gas s.charged s.regs s.mem
+      let pc := match r.status with
+        | .host _ => PVM.blobNext p e
+        | _ => e
+      s := { s with pc, gas := r.gas, charged := r.charged, regs := r.regs, mem := r.mem,
+                    last := some r, lastExit := e }
+      steps := steps.push stepJ
+    | "assert" => steps := steps.push (Json.mkObj [("assert", ← assertJson s)])
+    | "map" =>
+      let a ← natField body "address"
+      let len ← natField body "length"
+      let w ← (← field body "is-writable").getBool?
+      if a % PVM.pageSize != 0 || len % PVM.pageSize != 0 then die "unaligned map"
+      s := { s with mem := s.mem.setPages (a / PVM.pageSize) (len / PVM.pageSize)
+                      (some (if w then .write else .read)) }
+      steps := steps.push stepJ
+    | "write" =>
+      s := { s with mem := s.mem.writeN (← natField body "address") (← bytesOf (← field body "contents")).toList }
+      steps := steps.push stepJ
+    | "set-reg" =>
+      let k ← natField body "reg"
+      let v ← natField body "value"
+      if h : k < 13 then s := { s with regs := s.regs.set k (UInt64.ofNat v) } else die "bad register"
+      steps := steps.push stepJ
+    | other => die s!"unknown step {other}"
+  let mut costs : Array Json := #[]
+  for pc in List.range P.code.size do
+    if P.isBlockStart pc then
+      let some c := P.blockCost? pc | die s!"block cost at {pc} did not finish"
+      costs := costs.push (Json.mkObj [("pc", pc), ("cost", c)])
+  return Json.mkObj [("name", ← field j "name"), ("initial-pc", ← field j "initial-pc"),
+    ("initial-gas", ← field j "initial-gas"), ("program", ← field j "program"),
+    ("steps", Lean.Json.arr steps), ("block-gas-costs", Lean.Json.arr costs)]
+
 end JAM.Tests.ReadingsGen
 
 open JAM.Tests.ReadingsGen in
 def main (args : List String) : IO UInt32 := do
-  let [fmt, seed] := args | IO.eprintln "usage: readingsgen <preimages|history> <seed.json>"; return 2
+  let [fmt, seed] := args | IO.eprintln "usage: readingsgen <preimages|history|pvm> <seed.json>"; return 2
   let j ← PVM.Tests.readJson seed
   let r := match fmt with
     | "preimages" => preimagesCase j
     | "history" => historyCase JAM.V080.tiny080 j
+    | "pvm" => pvmCase j
     | _ => .error s!"unknown format {fmt}"
   match r with
   | .ok out => IO.println out.pretty; return 0

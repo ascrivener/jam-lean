@@ -1,0 +1,39 @@
+{
+    "name": "readings_N3",
+    "initial-pc": 0,
+    "initial-gas": 10000,
+    "program": [
+        0,
+        0,
+        5,
+        52,
+        7,
+        0,
+        16,
+        0,
+        17
+    ],
+    "steps": [
+        {
+            "map": {
+                "address": 4096,
+                "length": 4096,
+                "is-writable": false
+            }
+        },
+        {
+            "write": {
+                "address": 4096,
+                "contents": [
+                    42
+                ]
+            }
+        },
+        {
+            "run": {}
+        },
+        {
+            "assert": {}
+        }
+    ]
+}

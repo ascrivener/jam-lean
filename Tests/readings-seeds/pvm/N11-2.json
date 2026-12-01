@@ -1,0 +1,29 @@
+{
+    "name": "readings_N11-2",
+    "initial-pc": 0,
+    "initial-gas": 10000,
+    "program": [
+        0,
+        0,
+        4,
+        148,
+        33,
+        42,
+        0,
+        9
+    ],
+    "steps": [
+        {
+            "set-reg": {
+                "reg": 1,
+                "value": 7
+            }
+        },
+        {
+            "run": {}
+        },
+        {
+            "assert": {}
+        }
+    ]
+}

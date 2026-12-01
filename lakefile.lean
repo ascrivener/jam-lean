@@ -5,8 +5,10 @@ open Lake DSL System
 
 * `lake build`           builds the model (`PVM`, `JAM`) and its theorems.
 * `lake build Services`  builds the results about service binaries (proof work only).
-* `lake build pvmtest`   builds and runs the vector runner over `vendor/jamtestvectors/pvm/programs`.
-* `lake build gascheck`  builds and runs the block gas checker over `programs/` and `gas-tests/`.
+* `lake build pvmtest`   builds and runs the vector runner over `vendor/jamtestvectors/pvm/programs`
+  and `vectors/readings/pvm`.
+* `lake build gascheck`  builds and runs the block gas checker over `programs/`, `gas-tests/` and
+  `vectors/readings/pvm`.
 * `lake build Tests.Invocation`  kernel-checks the Ψ_H / Y / Ψ_M examples.
 * `lake build Tests.LogicExample`  the worked for-all-inputs proof.
 * `lake build JamCrypto`, `cryptotest`, `ringtest`  the crypto in plain Lean and its vectors.
@@ -101,7 +103,8 @@ def runOnVectors (exeName : Lean.Name) (args : Array String) : FetchM (Job Unit)
 
 /-- Run every vector in `programs/` (status, registers, pc, gas, page-fault address, memory). -/
 target pvmtest pkg : Unit := do
-  runOnVectors `«pvmtest-exe» #[(vectorDir pkg / "programs").toString]
+  runOnVectors `«pvmtest-exe» #[(vectorDir pkg / "programs").toString,
+    (pkg.dir / "vectors" / "readings" / "pvm").toString]
 
 /-- The Gray Paper v0.8.0 JAM vectors (davxy/jam-test-vectors `v0.8.0`), fetched by
     `scripts/fetch-jam-vectors.sh`. -/
@@ -145,7 +148,8 @@ target acctest pkg : Unit := do
 /-- Compare the model's ϖ^Δ against every block cost in `programs/` and `gas-tests/`. -/
 target gascheck pkg : Unit := do
   runOnVectors `«gascheck-exe»
-    #[(vectorDir pkg / "programs").toString, (vectorDir pkg / "gas-tests").toString]
+    #[(vectorDir pkg / "programs").toString, (vectorDir pkg / "gas-tests").toString,
+      (pkg.dir / "vectors" / "readings" / "pvm").toString]
 
 lean_exe «witnesscheck-exe» where
   root := `Tests.WitnessCheck

@@ -44,6 +44,13 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
 - **Readings must be genuine** (Adam, 2026-11-28). Before recording a "reading" or "the paper doesn't say"
   note, search the paper and the references it cites for the point, and cite in the note where you looked.
   Two such notes have turned out wrong before.
+- **Every reading gets a vector** (Adam, 2026-12-01). Whenever the model records a reading, a gap
+  it fills, or a deviation from the paper (a note in code, a README note, or a row in
+  `docs/upstream-candidates.md`), the same PR adds a test vector in `vectors/readings/` that only
+  that reading decides. Use the matching davxy vector schema, take the expected output from the
+  model, and record the paper reference and what the other reading would give. Where no vector is
+  possible (e.g. it needs a hash collision or non-termination), say why in
+  `docs/vectors/readings-inventory.md`. CI checks that every item has a vector or a reason.
 - **Negative tests exercise each check alone** (Adam, 2026-11-28). Every rejection path in crypto or
   validation code (decoders, subgroup and identity checks, bounds) has a test that only that check catches.
 - **Build pitfalls.**

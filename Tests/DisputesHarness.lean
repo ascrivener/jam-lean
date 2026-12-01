@@ -52,9 +52,9 @@ def errName : DisputesError → String
   | .badAuditorKey => "bad_auditor_key"
   | .badVotesCount => "bad_votes_count"
   -- The model's own names (GP v0.8.1 eq. (10.2)); no vector names these errors.
-  | .tooManyVerdicts => "too_many_verdicts (GP v0.8.1, unnamed)"
-  | .tooManyCulprits => "too_many_culprits (GP v0.8.1, unnamed)"
-  | .tooManyFaults => "too_many_faults (GP v0.8.1, unnamed)"
+  | .tooManyVerdicts => "too_many_verdicts"
+  | .tooManyCulprits => "too_many_culprits"
+  | .tooManyFaults => "too_many_faults"
 
 def check (params : Params) (j : Json) : Except String (List String) := do
   let pre ← field j "pre_state"

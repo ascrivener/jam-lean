@@ -44,7 +44,7 @@ in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).
 | yes | safrole | 1 | 0 | 2 | 0 |
 | yes | trace | 0 | 2 | 1 | 0 |
 
-134 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 29, reason 94, vector 11.
+134 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 28, reason 94, vector 12.
 
 ## Items
 
@@ -144,7 +144,7 @@ in `vectors/readings/<format>/<id>.json` (see `vectors/readings/README.md`).
 | A51 | upstream-candidates.md:208 (Not for upstream) | (p_g)_r ∈ R compares work-reports, and the paper settles how: ordinary equality of report values. The model compares their encodings ℰ(r) (JAM/Assurances.lean, assurance… | no: an implementation note: encoding comparison agrees with value equality |  |  |  |  | reason |  |
 | A52 | upstream-candidates.md:180 (Not for upstream) (+1 more) | A totality extension (2026-11-28), not a gap in the paper; removed from the gaps table. ℱ types its entropy as r ∈ ⟦ℕ⟧_{l:}, so r_0 always exists, and (F.3) passes 𝒬_l(h… | no: the shuffle format passes entropy through 𝒬_l(h), which always has l entries; unrepresentable | shuffle |  |  |  | reason |  |
 | A53 | upstream-candidates.md:81 (Gray Paper issues) | A digest naming a service with no account is bad_service_id, before the minimum-gas condition. | yes | reports | A report whose digest names a missing service and has gas below any minimum. | jam-lean: err bad_service_id; other: service_item_gas_too_low | M | pending (chunk 2) |  |
-| A54 | upstream-candidates.md:82 (Gray Paper issues) (+1 more) | The disputes extrinsic's bounds 𝖭_V, 𝖭_O are checked first, under the model's own error names. | yes | disputes | 17 verdicts (or culprits/faults). | jam-lean: the model's tooManyVerdicts; other: another error (or acceptance by an implementation without the bound) | M | pending (chunk 2) |  |
+| A54 | upstream-candidates.md:82 (Gray Paper issues) (+1 more) | The disputes extrinsic's bounds 𝖭_V, 𝖭_O are checked first, under the model's own error names. | yes | disputes | davxy progress_invalidates_avail_assignments-1 (tiny) with 17 copies of one verdict (A54-1), culprit (A54-2) or fault (A54-3). | jam-lean: too_many_verdicts / too_many_culprits / too_many_faults (jam-lean's names; davxy has none); other: *_not_sorted_unique (order first, or no bound), the model's error for 16 copies | M | vector | `vectors/readings/disputes/A54-1.json`, `vectors/readings/disputes/A54-2.json`, `vectors/readings/disputes/A54-3.json` |
 | A55 | (no text in the repository) | Never assigned. | no: never assigned (numbering gap): in no branch's history |  |  |  |  | reason |  |
 | A56 | (no text in the repository) | Never assigned. | no: never assigned (numbering gap): in no branch's history |  |  |  |  | reason |  |
 | A57 | (no text in the repository) | Never assigned. | no: never assigned (numbering gap): in no branch's history |  |  |  |  | reason |  |

@@ -648,11 +648,9 @@
     "fmt": "disputes",
     "eff": "M",
     "sum": "The disputes extrinsic's bounds 𝖭_V, 𝖭_O are checked first, under the model's own error names.",
-    "input": "17 verdicts (or culprits/faults).",
-    "out": "the model's tooManyVerdicts",
-    "alt": "another error (or acceptance by an implementation without the bound)",
-    "why": "needs an error name the davxy disputes enum lacks, and Ed25519 signing",
-    "pending": "chunk 2"
+    "input": "davxy progress_invalidates_avail_assignments-1 (tiny) with 17 copies of one verdict (A54-1), culprit (A54-2) or fault (A54-3).",
+    "out": "too_many_verdicts / too_many_culprits / too_many_faults (jam-lean's names; davxy has none)",
+    "alt": "*_not_sorted_unique (order first, or no bound), the model's error for 16 copies"
   },
   "A55": {
     "v": "no",

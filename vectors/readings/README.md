@@ -20,7 +20,17 @@ possible. The inventory of every item, vectorisable or not, is
   `scripts/gen-readings-vectors.sh` runs `readingsgen` (`Tests/ReadingsGen.lean`) on each seed in
   `Tests/readings-seeds/<format>/<id>.json` (input and pre-state only; for `pvm`, the program and
   steps with empty `assert`s); `--check` compares.
-* CI runs them with the davxy and koute vectors: `lake build preimagestest`, `lake build historytest`, `lake build disputestest`, `lake build authtest`, `lake build safroletest`,
+* The `disputes`, `assurances` and `reports` vectors carry real Ed25519 signatures. Their seeds hold
+  the placeholders `"sign"` (sign the message the model checks, under the key it checks it against)
+  and `"sign:bad"` (sign it under another key); `readingsgen` signs them with the JIP-5
+  development keys of the davxy tiny vectors' validators (`Tests/ReadingsSign.lean`) and checks
+  every signature with JamCrypto's GP v0.8.1 Ed25519, so the expected error is the one a real
+  verifier gives. Most of them make two conditions fail at once and pin which one is reported:
+  `scripts/make_signed_readings_seeds.py` writes these seeds and notes from the davxy vectors, and
+  its `--verify` checks that each of the two conditions also fails alone, with its own error.
+  (The STF runners still check signatures with their oracle, which rejects every signature
+  exactly when the expected error is `bad_signature`.)
+* CI runs them with the davxy and koute vectors: `lake build preimagestest`, `lake build historytest`, `lake build disputestest`, `lake build assurancestest`, `lake build reportstest`, `lake build authtest`, `lake build safroletest`,
   `lake build pvmtest`, `lake build gascheck` and `lake build readingstrace`.
 
 These vectors record what jam-lean does. Where the paper is ambiguous, another implementation's

@@ -62,7 +62,7 @@ lean_lib Tests where
     .one `Tests.SafroleHarness, .one `Tests.AccumulateHarness, .one `Tests.PvmHarness,
     .one `Tests.HistoryHarness, .one `Tests.AuthorizationsHarness, .one `Tests.StatisticsHarness,
     .one `Tests.PreimagesHarness, .one `Tests.DisputesHarness, .one `Tests.AssurancesHarness,
-    .one `Tests.ReportsHarness,
+    .one `Tests.ReportsHarness, .one `Tests.ReadingsSign,
     .submodules `Tests.Examples]
 
 lean_exe «pvmtest-exe» where

@@ -109,16 +109,45 @@ structure Session where
     forks have depth 1, so a handful suffices. -/
 def maxEntries : Nat := 16
 
-/-- The parameters for `JAM_FUZZ_SPEC`. For `tiny`, 𝖫 = 24 as the fuzzer protocol specifies
-    (fuzz-proto README, "Ancestry"); `fuzz` is jam-lean's `Params.fuzz`, the fuzzing chain of
-    jam-fuzzing issue 215 ("Accept `JAM_FUZZ_SPEC=fuzz` in your target image"); the GP defines only
-    the full chain. -/
+/-- The parameters for `JAM_FUZZ_SPEC`, as the fuzzer protocol's table sets them (jam-fuzzing
+    `fuzz-proto/README.md`, "Protocol Parameters", at commit `15f206d`): each spec is `full` with
+    the table's changes. `tiny` is jam-lean's `Params.tiny` (𝖢 = 2, 𝖤 = 12, 𝖸 = 10, 𝖱 = 4, 𝖪 = 3,
+    𝖣 = 32, 𝖫 = 24, 𝖦_T = 20,000,000, 𝖦_R = 1,000,000,000, 𝖦_A = 10,000,000,
+    𝖦_I = 50,000,000); `fuzz` is `Params.fuzz` (𝖢 = 85, 𝖤 = 60, 𝖸 = 50, 𝖱 = 5, 𝖪 = 4, 𝖣 = 900,
+    𝖫 = 600, 𝖦_T = 4,112,500,000, 𝖦_R = 5,875,000,000, 𝖦_A and 𝖦_I the full chain's); `full` is
+    the GP's chain. The `#guard`s below check every value the table lists. -/
 def paramsOf (spec : String) : Option Params :=
   match spec with
-  | "tiny" => some { Params.tiny with maxLookupAnchorAge := 24 }
+  | "tiny" => some Params.tiny
   | "fuzz" => some Params.fuzz
   | "full" => some Params.full
   | _ => none
+
+/-- A row of the protocol table: (𝖢, 𝖤, 𝖸, 𝖱, 𝖪, 𝖣, 𝖫, 𝖦_T, 𝖦_R, 𝖦_A, 𝖦_I). -/
+def protocolRow (p : Params) : List Nat :=
+  [p.coreCount, p.epochLen, p.epochTailStart, p.rotationPeriod, p.maxBlockTickets,
+   p.expungePeriod, p.maxLookupAnchorAge, p.blockAccGas, p.packageRefGas, p.reportAccGas,
+   p.packageAuthGas]
+
+-- jam-fuzzing `fuzz-proto/README.md` at `15f206d`, "Protocol Parameters", column by column.
+#guard (paramsOf "tiny").map protocolRow ==
+  some [2, 12, 10, 4, 3, 32, 24, 20000000, 1000000000, 10000000, 50000000]
+#guard (paramsOf "fuzz").map protocolRow ==
+  some [85, 60, 50, 5, 4, 900, 600, 4112500000, 5875000000, 47000000, 235000000]
+#guard (paramsOf "full").map protocolRow ==
+  some [341, 600, 500, 10, 16, 19200, 14400, 16450000000, 23500000000, 47000000, 235000000]
+-- "All the other parameters keep their `full` values."
+#guard [paramsOf "tiny", paramsOf "fuzz"].all fun p => p.any fun p =>
+  let f := Params.full
+  p.itemDeposit == f.itemDeposit && p.byteDeposit == f.byteDeposit &&
+  p.baseDeposit == f.baseDeposit && p.recentHistoryLen == f.recentHistoryLen &&
+  p.maxPackageItems == f.maxPackageItems && p.maxReportDeps == f.maxReportDeps &&
+  p.authPoolSize == f.authPoolSize && p.slotSeconds == f.slotSeconds &&
+  p.authQueueSize == f.authQueueSize && p.maxPackageXts == f.maxPackageXts &&
+  p.assuranceTimeout == f.assuranceTimeout && p.maxAuthCodeSize == f.maxAuthCodeSize &&
+  p.maxInputSize == f.maxInputSize && p.maxServiceCodeSize == f.maxServiceCodeSize &&
+  p.maxPackageImports == f.maxPackageImports && p.maxReportVarSize == f.maxReportVarSize &&
+  p.memoSize == f.memoSize && p.maxPackageExports == f.maxPackageExports
 
 def ourInfo (features : Nat) : PeerInfo :=
   { fuzzVersion := 1, features, jamVersion := { major := 0, minor := 8, patch := 1 },

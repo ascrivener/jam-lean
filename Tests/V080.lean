@@ -73,7 +73,8 @@ GP v0.8.1 changes five of the constants `fetch` reports: 𝖦_A 10,000,000 → 4
 16,450,000,000 (#587) and 𝖶_A 64,000 → 196,608 (#557). The slot of 𝖶_B in `fetch` case 0
 becomes 𝖶_I (#563), with v0.8.0's 𝖶_B value 13,791,360, so it is unchanged. The v0.8.0 vectors'
 chains are the v0.8.1 chains with the v0.8.0 values of these constants (the tiny chain's own
-𝖦_T and 𝖦_R are those its README lists). The harnesses run the vectors under them. -/
+𝖦_T and 𝖦_R are those its README lists, and its 𝖦_A and 𝖦_I are already `Params.tiny`'s). The
+harnesses run the vectors under them. -/
 
 /-- The full chain of the v0.8.0 vectors. -/
 def full080 : Params :=

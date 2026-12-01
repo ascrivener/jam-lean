@@ -263,6 +263,17 @@ jobs:
             tail -1 "$RUNNER_TEMP/session-$d.txt" | grep -q ': 102/102 responses as recorded$' || { echo "::error::0.8.1 $d: expected 102/102"; exit 1; }
           done
 
+      # The fuzzer's tiny chain (jam-fuzzing fuzz-proto/README.md, "Protocol Parameters") is the one
+      # these traces use; minifuzz's example sessions do not reach accumulate gas, so this is what
+      # catches a wrong 𝖦_A or 𝖦_I (1000/1000 with the protocol's values, 494/1000 without).
+      - name: "Fuzzer target: the GP v0.8.1 block-import traces (davxy/jam-test-vectors PR 117 at af66762, 1000 blocks, every post-state root)"
+        working-directory: target
+        run: |
+          ../scripts/fetch-v081-traces.sh
+          JAM_FUZZ_SPEC=tiny ../.lake/build/bin/jam-lean-target trace ../vendor/jam-traces-081/traces/*/ | tee "$RUNNER_TEMP/v081-traces.txt" | grep -v '^  '
+          n=$(grep -cE ': (100/100|200/200) steps as the trace$' "$RUNNER_TEMP/v081-traces.txt")
+          [ "$n" = 8 ] || { echo "::error::v0.8.1 traces: $n of 8 traces fully as recorded"; grep -E '^  .*(post-state root|rejected|imported)' "$RUNNER_TEMP/v081-traces.txt" | head -40; exit 1; }
+
       - name: "Fuzzer target: block crafter (tests/craft/epoch.txt; replayed against the model's own answers)"
         working-directory: target
         run: ../.lake/build/bin/jam-lean-target craft tests/craft/epoch.txt "$RUNNER_TEMP/craft" && ../.lake/build/bin/jam-lean-target session "$RUNNER_TEMP/craft"

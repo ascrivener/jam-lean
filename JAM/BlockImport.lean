@@ -36,7 +36,19 @@ seal and entropy source are valid (§6.4, `JAM.sealValid`). The wall-clock bound
 $\mathbf{H}_T \cdot \mathsf{P} \le \mathcal{T}$ is not checked: $\Upsilon$ has no clock.
 
 Cryptography enters through `JAM.Crypto`. The ancestor set $\mathbf{A}$ of §11.4.1 is not part of
-$\sigma$; the caller supplies the headers it retains (`Chain`).
+$\sigma$; the caller supplies the headers it retains (`Chain`):
+
+* `Chain.ancestors` keeps every header it is given, and `chain.ancestors ++ [H]` is the set
+  $\mathbf{A}$. This matches eq. `ancestors` (`header.tex`:19–21), which is unbounded and includes
+  $\mathbf{H}$ itself. The prose asks implementations to keep only the last $\mathsf{L}$
+  (`header.tex`:23; `reporting_assurance.tex`:383), but that bound cannot change a result: eq.
+  `limitlookupanchorage` (`reporting_assurance.tex`:379–381) already requires
+  $x_t \ge \mathbf{H}_T - \mathsf{L}$, and since timeslots strictly increase, a header of slot at
+  least $\mathbf{H}_T - \mathsf{L}$ is among the last $\mathsf{L}$ ancestors. Only a caller that
+  supplies fewer headers than that gets a rejection the paper would not give.
+* An empty chain means the parent is unknown: $\mathbf{H}_P$ is then not checked. A non-empty
+  chain's last header is the parent, and $\mathbf{H}_P$ must be its hash. The readings vector
+  `vectors/readings/trace/A31` (reading v0.8.1-A31) is a block imported with an empty chain.
 -/
 
 namespace JAM

@@ -3,6 +3,7 @@ import Tests.TraceState
 import Tests.V080
 import Tests.V080Output
 import JAM.Model
+import JAM.Guarantee
 
 /-!
 # Block-import trace runner (davxy/jam-test-vectors `traces/`, GP v0.8.0)
@@ -270,7 +271,66 @@ def closedAgrees (dir : System.FilePath) (name : String) : IO Bool := do
   IO.println s!"  differs from the parametric call: {param}"
   return false
 
+/-! ## Readings traces (`vectors/readings/trace/<id>/`)
+
+A readings trace is GP v0.8.1 throughout (no conversion), made by the model itself, so block import
+is not suspended for it. Each directory holds fuzz-reports trace steps `NNNNNNNN.bin` =
+ℰ(pre-state, block, post-state) and optionally `genesis.bin` = ℰ(header, state). Without
+`genesis.bin` no header is retained: the chain starts with no ancestors, the setting of
+v0.8.1-A31 (the H_P check is skipped when no parent header is retained). Each step is imported
+from its pre-state with the closed model's crypto at the tiny ring domain
+(`JAM.cryptoFor srs 512`); a step whose post-state root equals its pre-state root expects a
+rejection, any other the post-state root. -/
+
+/-- Replay one readings trace directory; the problems found. -/
+def runReadingsTrace (c : Crypto) (tdir : System.FilePath) : IO (Nat × List String) := do
+  let p := Params.tiny
+  let mut chain : Chain := { ancestors := [] }
+  if ← (tdir / "genesis.bin").pathExists then
+    match Decoder.run (genesis p) (← IO.FS.readBinFile (tdir / "genesis.bin")) with
+    | .ok (gh, _) => chain := { ancestors := [gh] }
+    | .error e => return (0, [s!"genesis.bin: {e}"])
+  let files := ((← tdir.readDir).map (·.fileName)).filter
+    (fun f => f.endsWith ".bin" && f != "genesis.bin") |>.qsort (· < ·)
+  let mut problems := []
+  for f in files do
+    let st ← match Decoder.run (step p) (← IO.FS.readBinFile (tdir / f)) with
+      | .ok s => pure s
+      | .error e => problems := problems ++ [s!"{f}: {e}"]; break
+    let σ ← match decodeState p st.pre.kvs with
+      | .ok s => pure s
+      | .error e => problems := problems ++ [s!"{f}: pre-state: {e}"]; break
+    if σ.root != st.pre.root.toList then problems := problems ++ [s!"{f}: pre-state root differs"]
+    -- Each recorded state's root must be M of its own key-values (GP §D.2).
+    let raw (r : RawState) := Trie.root (Std.ExtTreeMap.ofList r.kvs)
+    if raw st.pre != st.pre.root.toList then problems := problems ++ [s!"{f}: pre-state root is not M(key-values)"]
+    if raw st.post != st.post.root.toList then problems := problems ++ [s!"{f}: post-state root is not M(key-values)"]
+    let expectReject := st.pre.root.toList == st.post.root.toList
+    match importBlockWith p c chain σ st.block, expectReject with
+    | .error _, true => pure ()
+    | .error e, false => problems := problems ++ [s!"{f}: rejected a block the trace imports: {repr e}"]
+    | .ok _, true => problems := problems ++ [s!"{f}: imported a block the trace rejects"]
+    | .ok (s', _), false =>
+      if s'.root != st.post.root.toList then problems := problems ++ [s!"{f}: post-state root differs"]
+    chain := chain.extend p st.block.header
+  return (files.size, problems)
+
+/-- `tracetest --readings DIR`: every readings trace under DIR. -/
+def readingsMain (root : System.FilePath) : IO UInt32 := do
+  let srs ← JamCrypto.Ring.Srs.load "JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin"
+  let c := JAM.cryptoFor srs (JamCrypto.Ring.domainSize 6)
+  let dirs := (← root.readDir).toList.mergeSort (·.fileName ≤ ·.fileName)
+  let mut bad := false
+  for d in dirs do
+    unless ← d.path.isDir do continue
+    let (n, problems) ← runReadingsTrace c d.path
+    IO.println s!"{d.fileName}: {n} steps, {if problems.isEmpty then "all as the trace" else "FAILED"}"
+    for pr in problems do IO.println s!"  {pr}"
+    unless problems.isEmpty do bad := true
+  return if bad then 1 else 0
+
 def main (args : List String) : IO UInt32 := do
+  if let "--readings" :: root :: _ := args then return ← readingsMain root
   let dir : System.FilePath := args.headD "vendor/jam-traces/traces"
   let all := ["fallback", "safrole", "storage", "storage_light", "preimages", "preimages_light",
               "fuzzy", "fuzzy_light"]

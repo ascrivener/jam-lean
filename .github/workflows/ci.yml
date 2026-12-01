@@ -220,6 +220,9 @@ jobs:
       - name: Disputes vectors (tiny and full, and vectors/readings/disputes)
         run: lake build disputestest
 
+      - name: Readings traces replayed through the model (vectors/readings/trace)
+        run: lake build readingstrace
+
       - name: Assurances vectors (tiny and full)
         run: lake build assurancestest
 

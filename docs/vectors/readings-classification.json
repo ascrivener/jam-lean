@@ -1,5 +1,5 @@
 {
-  "_doc": "Hand-written classification for scripts/gen_readings_inventory.py. Keys are inventory ids (N<n> README notes, A<n> v0.8.1-A<n>, D35-<k>, BS<k>, C:<file>#<hash> code candidates). v: yes | no | covered (an existing davxy/koute vector already pins it). eff: S | M | L. 'parts' splits a note with several separable readings. Code candidates may instead say same_as (attach to a note) or noise (not a reading of the paper). Every row needs a status: a vector in vectors/readings/ (named <id>.json or <id>-<n>.json), a reason (v no/covered with 'why'), or 'pending': 'chunk N' (or 'needs <tool>' for an item waiting on a tool not yet decided, e.g. a ring-VRF prover) while the backlog is built (CLAUDE.md, 'Every reading gets a vector'; chunk 1: pvm and STFs without crypto (done), chunk 2: signed STFs for readings no block can show (blk order), chunk 3: block-import traces without PVM programs, chunk 4: block-import traces that accumulate hand-assembled PVM programs). blk (every v yes row): whether a block-import trace can tell the readings apart: yes (use a trace, CLAUDE.md 'Every reading gets a vector' → Format), order (both readings reject the block, differing only in which error or in what order, so the state root cannot show it; an STF vector), below (behaviour below block level that no block reaches cheaply, e.g. a single PVM instruction; a PVM or codec vector). fmt session: a block-import trace in the conformance fuzzer's session format (fuzz-proto: peer_info, initialize, import_block messages as .bin and .json, with the target's state_root responses).",
+  "_doc": "Hand-written classification for scripts/gen_readings_inventory.py. Keys are inventory ids (N<n> README notes, A<n> v0.8.1-A<n>, D35-<k>, BS<k>, C:<file>#<hash> code candidates). v: yes | no | covered (an existing davxy/koute vector already pins it). eff: S | M | L. 'parts' splits a note with several separable readings. Code candidates may instead say same_as (attach to a note) or noise (not a reading of the paper). Every row needs a status: a vector in vectors/readings/ (named <id>.json or <id>-<n>.json), a reason (v no/covered with 'why'), or 'pending': 'chunk N' (optionally ', <what it waits on>', e.g. 'chunk 3, ark-vrf prover') while the backlog is built (CLAUDE.md, 'Every reading gets a vector'; chunk 1: pvm and STFs without crypto (done), chunk 2: signed STFs for readings no block can show (blk order), chunk 3: block-import traces without PVM programs, chunk 4: block-import traces that accumulate hand-assembled PVM programs). blk (every v yes row): whether a block-import trace can tell the readings apart: yes (use a trace, CLAUDE.md 'Every reading gets a vector' → Format), order (both readings reject the block, differing only in which error or in what order, so the state root cannot show it; an STF vector), below (behaviour below block level that no block reaches cheaply, e.g. a single PVM instruction; a PVM or codec vector). fmt session: a block-import trace in the conformance fuzzer's session format (fuzz-proto: peer_info, initialize, import_block messages as .bin and .json, with the target's state_root responses).",
   "N1": {
     "v": "yes",
     "fmt": "pvm",
@@ -263,7 +263,7 @@
         "out": "accepted",
         "alt": "bad_ticket_proof under another encoding of e (e.g. ℰ_4)",
         "why": "needs a ring VRF prover",
-        "pending": "needs ring prover",
+        "pending": "chunk 3, ark-vrf prover",
         "blk": "yes",
         "fmt": "session"
       },
@@ -276,7 +276,7 @@
         "out": "err (the model's `useless_ticket`; no vector name)",
         "alt": "accepted and dropped",
         "why": "needs a ring VRF prover and an error name the vectors lack",
-        "pending": "needs ring prover",
+        "pending": "chunk 3, ark-vrf prover",
         "blk": "yes",
         "fmt": "session"
       },
@@ -525,14 +525,15 @@
     "why": "Υ(σ, B) does not take the wall clock; no format carries it"
   },
   "A31": {
-    "v": "no",
-    "fmt": "session",
+    "v": "yes",
+    "fmt": "trace",
     "eff": "M",
     "sum": "With no retained headers the H_P check is skipped.",
-    "input": "A trace whose first block's parent header is not in the trace.",
-    "out": "the block is imported",
+    "input": "A lone fuzz-reports trace step 00000001.bin = ℰ(pre-state, block, post-state), an empty block at slot 1 on the dev-key genesis, with no genesis.bin, so no parent header is retained (vectors/readings/trace/A31/).",
+    "out": "the block is imported (the H_P check is skipped)",
     "alt": "rejected (unknown parent)",
-    "why": "a fuzz-proto session cannot show it: initialize always supplies the parent header and the target finds the parent by H_P, so the importer always retains a header; only a bare STF-style runner without the parent sees the reading"
+    "why": "",
+    "blk": "yes"
   },
   "A32": {
     "v": "no",

@@ -2,3 +2,4 @@
 /vendor
 /JamCryptoTest/generator/target/
 __pycache__/
+/Tests/tools/ring-prove/target/

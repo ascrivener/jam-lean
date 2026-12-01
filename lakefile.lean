@@ -213,6 +213,12 @@ lean_exe «preimagestest-exe» where
 target preimagestest pkg : Unit := do
   runOnVectors `«preimagestest-exe» #[(jamVectorDir pkg / "stf" / "preimages").toString]
 
+/-- Prints a readings vector (`vectors/readings/`) with the model's output and post-state, from a
+    seed holding its input and pre-state (`Tests/ReadingsGen.lean`, `scripts/gen-readings-vectors.sh`). -/
+lean_exe «readingsgen-exe» where
+  root := `Tests.ReadingsGen
+  exeName := "readingsgen"
+
 lean_exe «disputestest-exe» where
   root := `Tests.DisputesTest
   exeName := "disputestest"

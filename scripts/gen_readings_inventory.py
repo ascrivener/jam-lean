@@ -189,10 +189,10 @@ def vectors_for(iid):
     st = file_stem(iid)
     match = lambda n: n == st or n.startswith(st + "-") or n.startswith(st + "_")
     files = [p.relative_to(ROOT).as_posix() for p in VECTORS.rglob("*.json") if match(p.stem)]
-    # Block-import sessions are directories: vectors/readings/session/<id>/.
-    sess = VECTORS / "session"
-    dirs = [p.relative_to(ROOT).as_posix() + "/" for p in sess.iterdir()
-            if p.is_dir() and match(p.name)] if sess.exists() else []
+    # Block-import sessions and traces are directories: vectors/readings/{session,trace}/<id>/.
+    dirs = [p.relative_to(ROOT).as_posix() + "/" for sub in ("session", "trace")
+            if (VECTORS / sub).exists() for p in (VECTORS / sub).iterdir()
+            if p.is_dir() and match(p.name)]
     return sorted(files + dirs)
 
 

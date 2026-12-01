@@ -1,0 +1,13 @@
+[package]
+name = "ring-prove"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+
+# Offline tool: signs Bandersnatch ring VRF proofs for the readings vectors.
+# Never built by CI. See README.md for why ark-vrf is pinned to 0.5.0.
+[dependencies]
+ark-vrf = { version = "=0.5.0", features = ["bandersnatch", "ring"] }
+ark-serialize = "0.5"
+hex = "0.4"

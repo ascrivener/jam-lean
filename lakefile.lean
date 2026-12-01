@@ -12,6 +12,8 @@ open Lake DSL System
 * `lake build Tests.Invocation`  kernel-checks the Ψ_H / Y / Ψ_M examples.
 * `lake build Tests.LogicExample`  the worked for-all-inputs proof.
 * `lake build JamCrypto`, `cryptotest`, `ringtest`  the crypto in plain Lean and its vectors.
+* `lake build jam-lean-target pvmrun refinegen profile`  the conformance-fuzzer target (`target/`,
+  `docs/fuzz-target.md`); its tools run from `target/`.
 
 The vectors are fetched at the pinned commit by `scripts/fetch-vectors.sh`. -/
 
@@ -34,6 +36,38 @@ lean_lib Services
     VRFs, the ring root and ring VRF), moved from jam-lean-target. Of the model's modules only `JAM.Model` imports it (the closed Υ,
     `JAM.importBlock`), so `lake build` builds the parts it uses; see `docs/jamcrypto.md`. -/
 lean_lib JamCrypto
+
+/-! The JAM conformance fuzzer's target (fuzzer protocol v1), in `target/`: formerly the separate
+    repository jam-lean-target, merged into jam-lean (Adam, 2026-12-01). It uses only `PVM`, `JAM`
+    and `JamCrypto`; no model module imports it (checked in CI). See `docs/fuzz-target.md`. -/
+
+/-- The target's session handler, wire codec, block crafter, probes and refine answers. -/
+lean_lib JamTarget where
+  srcDir := "target"
+  globs := #[.submodules `JamTarget]
+
+/-- The fuzzer target: `jam-lean-target serve` (protocol on stdin/stdout), `session DIR`,
+    `trace DIR…`, `craft SPEC OUTDIR`, `probe KIND INIT OUTDIR`. -/
+lean_exe «jam-lean-target» where
+  srcDir := "target"
+  root := `Main
+
+/-- The target's PVM differential harness (jam-lean's Ψ on jamtestvectors-format cases):
+    `pvmrun check DIR`, `pvmrun run FILE|DIR…`. -/
+lean_exe pvmrun where
+  srcDir := "target"
+  root := `PvmRun
+
+/-- Refine vectors: `refinegen BASE-INITIALIZE.bin OUT` writes fuzzer sessions with `RefineBundle`
+    (see `target/vectors/refine`). -/
+lean_exe refinegen where
+  srcDir := "target"
+  root := `RefineGen
+
+/-- Profiling harness (local): `profile [-n REPS] SESSION-DIR…`, `profile --prims`. -/
+lean_exe profile where
+  srcDir := "target"
+  root := `Profile
 
 /-- JamCrypto's Ed25519 and Bandersnatch VRF vectors: `lake build cryptotest &&
     .lake/build/bin/cryptotest [DIR]`, run from the repository root (default `JamCryptoTest/vectors`). -/
@@ -62,7 +96,7 @@ lean_lib Tests where
     .one `Tests.SafroleHarness, .one `Tests.AccumulateHarness, .one `Tests.PvmHarness,
     .one `Tests.HistoryHarness, .one `Tests.AuthorizationsHarness, .one `Tests.StatisticsHarness,
     .one `Tests.PreimagesHarness, .one `Tests.DisputesHarness, .one `Tests.AssurancesHarness,
-    .one `Tests.ReportsHarness, .one `Tests.Craft, .one `Tests.Session,
+    .one `Tests.ReportsHarness,
     .submodules `Tests.Examples]
 
 lean_exe «pvmtest-exe» where
@@ -223,19 +257,16 @@ lean_exe «readingsgen-exe» where
   root := `Tests.ReadingsGen
   exeName := "readingsgen"
 
-/-- Writes a readings session (`vectors/readings/session/<id>/`) from a description
-    (`Tests/SessionGen.lean`, `scripts/gen-readings-vectors.sh`). -/
-lean_exe «sessiongen-exe» where
-  root := `Tests.SessionGen
-  exeName := "sessiongen"
-
-lean_exe «sessiontest-exe» where
-  root := `Tests.SessionTest
-  exeName := "sessiontest"
+/-- Readings block-import sessions (`Tests/ReadingsSession.lean`): `readingssession gen SEED OUTDIR`
+    writes one from a description (`scripts/gen-readings-vectors.sh`), `readingssession test [DIR…]`
+    replays them through the fuzzer target's session handler. -/
+lean_exe «readingssession-exe» where
+  root := `Tests.ReadingsSession
+  exeName := "readingssession"
 
 /-- Replay every readings session in `vectors/readings/session` through the model. -/
 target sessiontest pkg : Unit := do
-  runOnVectors `«sessiontest-exe» #[(pkg.dir / "vectors" / "readings" / "session").toString]
+  runOnVectors `«readingssession-exe» #["test", (pkg.dir / "vectors" / "readings" / "session").toString]
 
 lean_exe «disputestest-exe» where
   root := `Tests.DisputesTest
@@ -278,6 +309,10 @@ lean_exe «tracetest-exe» where
     with Υ (`JAM.importBlockWith`), comparing the state after each block (see `Tests/TraceTest.lean`). -/
 target tracetest pkg : Unit := do
   runOnVectors `«tracetest-exe» #[(pkg.dir / "vendor" / "jam-traces" / "traces").toString]
+
+/-- Replay every readings trace in `vectors/readings/trace` (GP v0.8.1, made by the model). -/
+target readingstrace pkg : Unit := do
+  runOnVectors `«tracetest-exe» #["--readings", (pkg.dir / "vectors" / "readings" / "trace").toString]
 
 /-- Development aid: replay a trace and show one step's accumulation (`Tests/TraceDebug.lean`). -/
 lean_exe «tracedebug-exe» where

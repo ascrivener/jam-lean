@@ -1,0 +1,143 @@
+name: Image
+# Builds the fuzzer target's Docker image (target/Dockerfile, built from the repository root) and
+# checks it runs the way jam-fuzzing runs any Docker target (jam-fuzzing's scripts/target.py:
+# --user uid:gid, --init, data dir mounted at /tmp/jam_fuzz, socket /tmp/jam_fuzz/fuzz.sock,
+# JAM_FUZZ* variables) and answers GP v0.8.1 sessions as recorded: the official 0.8.1 fuzzer
+# sessions of jam-fuzzing (fuzz-proto/examples/0.8.1, forks and no_forks), the refine vectors, and a
+# session the image's own crafter makes (the last two are model-made answers replayed by the same
+# model: plumbing checks). Then it pushes it to ghcr.io (main: latest + short SHA; a release tag gp-vX
+# made by release.yml with its `image` input: vX). PRs touching the image build and check it without
+# pushing. Separate from ci.yml so PR CI stays fast.
+# Image names (Adam, 2026-12-01): ghcr.io/ascrivener/jam-lean is the primary; ghcr.io/ascrivener/
+# jam-lean-target, the name from when the target was a separate repository, gets the same tags from
+# the same build for a transition, because outside fuzzer teams use it.
+on:
+  push:
+    branches: [main]
+    # Only changes that reach the image's build or its checks.
+    paths:
+      - 'PVM/**'
+      - 'PVM.lean'
+      - 'JAM/**'
+      - 'JAM.lean'
+      - 'JamCrypto/**'
+      - 'JamCrypto.lean'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - 'target/JamTarget/**'
+      - 'target/Main.lean'
+      - 'target/Dockerfile'
+      - 'target/Dockerfile.dockerignore'
+      - 'target/scripts/entrypoint.sh'
+      - 'target/scripts/drive.py'
+      - 'target/tests/craft/**'
+      - 'target/vectors/refine/**'
+      - '.github/workflows/image.yml'
+  # Started by release.yml for a new tag (tags made by the workflow token trigger no push event).
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'target/Dockerfile'
+      - 'target/Dockerfile.dockerignore'
+      - 'target/scripts/entrypoint.sh'
+      - '.github/workflows/image.yml'
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  # Every name gets every tag; the first is the primary.
+  IMAGES: |
+    ghcr.io/ascrivener/jam-lean
+    ghcr.io/ascrivener/jam-lean-target
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (linux/amd64, GHA layer cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: target/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: jam-lean-target:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Fetch jam-fuzzing (the 0.8.1 sessions, and the 0.8.0 genesis for the crafter)
+        run: target/scripts/fetch-jam-fuzzing.sh
+      - name: Conformance check (run as jam-fuzzing runs Docker targets, drive recorded sessions)
+        working-directory: target
+        run: |
+          set -eu
+          D="$RUNNER_TEMP/jam_fuzz"; mkdir -p "$D"; chmod 0777 "$D"
+          docker run -d --name jlt --init --platform linux/amd64 --user "$(id -u):$(id -g)" \
+            -v "$D:/tmp/jam_fuzz" \
+            -e JAM_FUZZ=1 -e JAM_FUZZ_SPEC=tiny -e JAM_FUZZ_DATA_PATH=/tmp/jam_fuzz \
+            -e JAM_FUZZ_SOCK_PATH=/tmp/jam_fuzz/fuzz.sock -e JAM_FUZZ_LOG_LEVEL=info \
+            jam-lean-target:ci
+          for i in $(seq 1 60); do [ -S "$D/fuzz.sock" ] && break; sleep 1; done
+          [ -S "$D/fuzz.sock" ] || { docker logs jlt; exit 1; }
+          docker exec jlt chmod 0666 /tmp/jam_fuzz/fuzz.sock
+          check() {
+            out=$(python3 scripts/drive.py "$1" --sock "$D/fuzz.sock" --quiet); echo "$out"
+            last=$(echo "$out" | tail -1)
+            n=$(ls "$1" | grep -c '_fuzzer_.*\.bin$')
+            [ "$last" = "$n/$n as recorded" ] || { echo "::error::$1: $last (expected $n/$n)"; docker logs jlt; exit 1; }
+          }
+          # smoke check: a GP v0.8.1 session made by the image's own crafter (crafted blocks on the
+          # converted 0.8.0 genesis, signed with the JIP-5 keys), then served through the socket by
+          # the same model; plumbing, not conformance evidence
+          C="$RUNNER_TEMP/craft"; mkdir -p "$C"
+          docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" -v "$PWD:/w:ro" -v "$C:/out" -w /w \
+            --entrypoint jam-lean-target jam-lean-target:ci craft tests/craft/epoch.txt /out/epoch
+          check "$C/epoch"
+          check vectors/refine/0.8.1-tiny
+          # the official GP v0.8.1 fuzzer sessions
+          check vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/forks
+          check vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/no_forks
+          docker rm -f jlt
+      # Release tags are jam-lean's gp-vX (release.yml); the image keeps jam-lean-target's vX naming.
+      - name: Image version for a tag
+        if: startsWith(github.ref, 'refs/tags/')
+        id: ver
+        env:
+          REF: ${{ github.ref_name }}
+        run: echo "tag=${REF#gp-}" >> "$GITHUB_OUTPUT"
+      - name: Image tags
+        if: github.event_name != 'pull_request'
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGES }}
+          # latest only from main: metadata-action's default (latest=auto) would also move it on a
+          # tag, so tagging an old commit would repoint latest at the old target.
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,prefix=,format=short,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=${{ steps.ver.outputs.tag }},enable=${{ startsWith(github.ref, 'refs/tags/') }}
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push (same build, from the layer cache)
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: target/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha

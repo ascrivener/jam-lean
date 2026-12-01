@@ -1,0 +1,21 @@
+{
+  "name": "min_d2_z5",
+  "initial-pc": 0,
+  "initial-gas": 10000,
+  "program": [0, 5, 1, 0, 1],
+  "steps": [
+    {
+      "run": {}
+    },
+    {
+      "assert": {
+        "status": "panic",
+        "regs": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "pc": 0,
+        "memory": [],
+        "gas": 10000
+      }
+    }
+  ],
+  "block-gas-costs": []
+}

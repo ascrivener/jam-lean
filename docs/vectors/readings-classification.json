@@ -390,10 +390,11 @@
     "fmt": "session",
     "eff": "L",
     "sum": "Thin VRF signatures are 96 octets O ⌢ R ⌢ s (filed, graypaper#593).",
-    "input": "Two empty blocks on the dev-key genesis, sealed in fallback mode with 96-octet Thin VRF signatures H_V, H_S (vectors/readings/session/A6).",
-    "out": "both blocks imported",
-    "alt": "a 64-octet (R, s) seal under Draft 35's encoding: the header does not decode, or Y(H_S) cannot be read, so the first block is rejected",
-    "why": "",
+    "input": "A block whose seal is a Thin VRF signature in the 96-octet layout.",
+    "out": "accepted",
+    "alt": "a 64-octet (R, s) seal under Draft 35's encoding",
+    "why": "needs a Thin VRF prover and a block-import trace",
+    "pending": "chunk 3",
     "blk": "yes"
   },
   "A7": {
@@ -525,15 +526,14 @@
   },
   "A31": {
     "v": "yes",
-    "fmt": "session",
+    "fmt": "trace",
     "eff": "M",
     "sum": "With no retained headers the H_P check is skipped.",
-    "input": "A lone fuzz-reports trace step trace/00000001.bin = ℰ(pre-state, block, post-state) with no genesis.bin, so no parent header is retained (vectors/readings/session/A31/).",
+    "input": "A lone fuzz-reports trace step 00000001.bin = ℰ(pre-state, block, post-state), an empty block at slot 1 on the dev-key genesis, with no genesis.bin, so no parent header is retained (vectors/readings/trace/A31/).",
     "out": "the block is imported (the H_P check is skipped)",
     "alt": "rejected (unknown parent)",
     "why": "",
-    "blk": "yes",
-    "pending": "chunk 1"
+    "blk": "yes"
   },
   "A32": {
     "v": "no",

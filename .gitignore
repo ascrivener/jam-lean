@@ -3,3 +3,4 @@
 /JamCryptoTest/generator/target/
 /JamCryptoTest/ring/gen/ark-vectors/target/
 __pycache__/
+/Tests/tools/ring-prove/target/

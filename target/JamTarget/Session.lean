@@ -44,23 +44,19 @@ def oracleCrypto : Crypto :=
 
 /-- V, the genesis number of validators, $3\mathsf{C}$: 6 for the tiny chain (the vectors' convention),
     255 for the fuzz chain (jam-fuzzing issue 215: "The genesis set has 255 validators (3C)") and
-    1023 for the full chain. -/
+    1023 for the full chain. The ring VRF's domain is sized by it: the model's `JAM.ringDomainOf`. -/
 def validatorsOf (p : Params) : Nat := 3 * p.coreCount
 
-/-- The ring VRF's domain for the chain: `JamCrypto.Ring.domainSize V`, the ring sized by the chain's
-    V, as the GP v0.8.1 test vectors do (jam-conformance/jam-test-vectors#117,
-    `stf/safrole/README.md`: ring size 6 for tiny, 1023 for full). That is 512 for the tiny and fuzz
-    chains and 2048 for the full chain. The paper does not fix the ring size (Appendix G defers commit
-    to the VRF spec; see jam-lean's `JAM.cryptoFor`). For the fuzz chain, the issue does not state
-    the ring size; sizing it by its 255 genesis validators is our reading. -/
-def ringDomainOf (p : Params) : Nat := JamCrypto.Ring.domainSize (validatorsOf p)
+/-- The model's ring domain is `domainSize` of the genesis validator count. -/
+theorem ringDomainOf_eq (p : Params) :
+    JAM.ringDomainOf p = JamCrypto.Ring.domainSize (validatorsOf p) := rfl
 
 /-- The reading of the VRF spec's Draft 35 the target uses: its test vectors' (an assumption, see
     docs/gaps.md; the published vectors and the fuzzer's blocks follow it). -/
 def cryptoReading : JamCrypto.Reading := .vectors
 
 /-- The session's crypto: jam-lean's closed-model crypto at the chain's ring domain,
-    `JAM.cryptoFor srs (ringDomainOf p)` (GP v0.8.1: Ed25519 under ZIP-215, the Thin VRF and the
+    `JAM.cryptoFor srs (JAM.ringDomainOf p)` (GP v0.8.1: Ed25519 under ZIP-215, the Thin VRF and the
     Draft 35 ring VRF, GP #550, in the reading `cryptoReading`). On the full chain it is exactly
     `JAM.crypto srs` (`sessionCrypto_eq_crypto`), so the session runs the closed model `JAM.importBlock`;
     on the tiny and fuzz chains it differs from `JAM.crypto` only in the ring domain (512). -/
@@ -79,8 +75,8 @@ theorem sessionCrypto_eq_crypto (srs : JamCrypto.Ring.Srs) (p : Params)
     (h : ringDomainOf p = JamCrypto.Ring.domain081) : sessionCrypto srs p = JAM.crypto srs := by
   rw [sessionCrypto_eq, h, JAM.crypto_eq_cryptoFor]
 
--- The chains' ring domains: 2048 for full (so `sessionCrypto_eq_crypto` applies), 512 for tiny
--- (the vectors' ring size 6) and for fuzz (255 validators).
+-- The chains' ring domains (the model's `JAM.ringDomainOf_full`, `_tiny`, `_fuzz`): 2048 for full
+-- (so `sessionCrypto_eq_crypto` applies), 512 for tiny and fuzz.
 #guard ringDomainOf Params.full == JamCrypto.Ring.domain081
 #guard ringDomainOf Params.tiny == 512
 #guard ringDomainOf Params.fuzz == 512

@@ -99,6 +99,43 @@ theorem crypto_eq_compose (srs : JamCrypto.Ring.Srs) (validators : Nat) (c : Cry
       (JamCrypto.Ring.crypto srs validators c (rd := .vectors))
       JamCrypto.Ed25519.zip215 (rd := .vectors) = crypto srs := rfl
 
+/-- The ring VRF's domain for a chain with the parameters `p`: `JamCrypto.Ring.domainSize V`, the
+    ring sized by the chain's genesis validator count $\mathsf{V} = 3\mathsf{C}$. The crypto of a run
+    of that chain is `cryptoFor srs (ringDomainOf p)`.
+
+    This is a reading (v0.8.1-A5 of `docs/upstream-candidates.md`): the paper does not fix the ring
+    size. GP v0.8.1 Appendix G (`bandersnatch.tex`, lines 13–20) defines
+    $\mathcal{O}(\mathbf{k}) = \text{commit}(\mathbf{k})$ and the Ring VRF by reference to the VRF
+    spec (`hosseini2024bandersnatch`, Draft 35) and ePrint 2023/002, and neither the appendix nor
+    §6 (where $\gamma_Z$ is set) names a ring size or domain; Draft 35 §5 fixes the domain at 2048.
+    The v0.8.1 test vectors size the ring by $\mathsf{V}$ (jam-conformance/jam-test-vectors#117,
+    `stf/safrole/README.md`, line 28: ring size 6 for tiny, 1023 for full), which this follows; for
+    the fuzz chain (255 validators, jam-fuzzing issue 215) the same rule is our reading. Values: 512
+    for `Params.tiny` and `Params.fuzz`, 2048 (`JamCrypto.Ring.domain081`) for `Params.full`, where
+    the crypto is `crypto srs` (`cryptoFor_full`). -/
+def ringDomainOf (p : Params) : Nat := JamCrypto.Ring.domainSize (3 * p.coreCount)
+
+/-- The tiny chain's ring domain: 512 (ring size 6). -/
+theorem ringDomainOf_tiny : ringDomainOf Params.tiny = 512 := by decide +kernel
+
+/-- The fuzz chain's ring domain: 512 (ring size 255). -/
+theorem ringDomainOf_fuzz : ringDomainOf Params.fuzz = 512 := by decide +kernel
+
+/-- The full chain's ring domain: 2048 (ring size 1023), `JamCrypto.Ring.domain081`. -/
+theorem ringDomainOf_full : ringDomainOf Params.full = JamCrypto.Ring.domain081 := by
+  decide +kernel
+
+/-- On the full chain, the crypto at the chain's ring domain is `crypto srs`. -/
+theorem cryptoFor_full (srs : JamCrypto.Ring.Srs) :
+    cryptoFor srs (ringDomainOf Params.full) = crypto srs := by
+  rw [ringDomainOf_full, crypto_eq_cryptoFor]
+
+/-- The Ed25519 verifier of `cryptoFor srs dom` does not depend on the ring domain: it is
+    `crypto srs`'s. -/
+theorem cryptoFor_edVerify (srs : JamCrypto.Ring.Srs) (dom : Nat) :
+    (cryptoFor srs dom).edVerify = (crypto srs).edVerify := by
+  rw [crypto_eq_cryptoFor]; simp only [cryptoFor, JamCrypto.withSignatures]
+
 /-- **$\Upsilon(\sigma, B)$, the closed model** (GP eq. `transitionfunctioncomposition`):
     `importBlockWith` with the crypto fixed to `crypto srs` (GP v0.8.1: Ed25519 under ZIP 215,
     Thin VRF, Draft 35 ring root and Ring VRF, `Reading.vectors`). This is the function a

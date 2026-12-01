@@ -35,7 +35,7 @@ under GP v0.8.0 (the last v0.8.0 target is commit `671f256`).
    * **The 96-octet Thin VRF signature is O ⌢ R ⌢ s.** GP gives 96 octets, the VRF spec encodes
      only R ⌢ s; davxy confirmed O ⌢ R ⌢ s (graypaper#593; spec issue
      davxy/bandersnatch-vrf-spec#30).
-   * **The ring domain is sized by the chain's V** (`ringDomainOf`: 512 for tiny and fuzz, 2048 for
+   * **The ring domain is sized by the chain's V** (the model's `JAM.ringDomainOf`, `JAM/Model.lean`: 512 for tiny and fuzz, 2048 for
      full), as the GP v0.8.1 test vectors do (jam-conformance/jam-test-vectors#117,
      `stf/safrole/README.md`: ring size 6 for tiny, 1023 for full). The session uses jam-lean's
      `JAM.cryptoFor srs (ringDomainOf p)`, which is `JAM.crypto srs` on the full chain

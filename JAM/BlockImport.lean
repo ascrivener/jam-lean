@@ -219,4 +219,44 @@ def importBlockWith (params : Params) (c : Crypto) (chain : Chain) (σ : State) 
       ready := acc.state.ready, accumulated := acc.state.accumulated }
   return (σ', { available := avail, accRoot })
 
+/-- $\Upsilon$ along a chain of blocks: `importBlockWith params c` applied to the blocks `Bs` one
+    after the other, each on the previous block's posterior state $\sigma'$ (GP v0.8.1 §4: the state
+    is the result of applying $\Upsilon$ to its parent's state and the block), starting from `σ` with
+    the retained headers `chain`. Each imported header is appended to the retained headers, so it is
+    the next block's parent (`Chain.ancestors` is oldest first, ending with the parent). The first
+    rejection stops the fold and is the result; otherwise the result is the last posterior state and
+    the traces in block order.
+
+    The retained headers are never truncated. This is the ancestor set $\mathbf{A}$ of eq.
+    `ancestors` (`header.tex`:19–21), which is unbounded; the paper's prose lets an importer keep
+    only the last $\mathsf{L}$ (`header.tex`:23), and the module note shows that bound cannot change a
+    result (eq. `limitlookupanchorage`), so keeping every header gives the paper's result. -/
+def importChainWith (params : Params) (c : Crypto) : Chain → State → List Block →
+    Except BlockError (State × List ImportTrace)
+  | _, σ, [] => .ok (σ, [])
+  | ch, σ, B :: Bs => do
+      let (σ', t) ← importBlockWith params c ch σ B
+      let (σ'', ts) ← importChainWith params c ⟨ch.ancestors ++ [B.header]⟩ σ' Bs
+      pure (σ'', t :: ts)
+
+/-- No blocks: the state is unchanged and there are no traces. -/
+theorem importChainWith_nil (params : Params) (c : Crypto) (ch : Chain) (σ : State) :
+    importChainWith params c ch σ [] = .ok (σ, []) := rfl
+
+/-- One step: if the first block is rejected, so is the chain, with the same error. -/
+theorem importChainWith_cons_error {params : Params} {c : Crypto} {ch : Chain} {σ : State}
+    {B : Block} (Bs : List Block) {e : BlockError} (h : importBlockWith params c ch σ B = .error e) :
+    importChainWith params c ch σ (B :: Bs) = .error e := by
+  simp only [importChainWith, h]; rfl
+
+/-- One step: if the first block is accepted, the chain continues from its posterior state, with
+    its header appended to the retained headers. -/
+theorem importChainWith_cons_ok {params : Params} {c : Crypto} {ch : Chain} {σ σ' : State}
+    {B : Block} {t : ImportTrace} (Bs : List Block) (h : importBlockWith params c ch σ B = .ok (σ', t)) :
+    importChainWith params c ch σ (B :: Bs) =
+      (importChainWith params c ⟨ch.ancestors ++ [B.header]⟩ σ' Bs).map (fun r => (r.1, t :: r.2)) := by
+  rw [importChainWith, h]
+  simp only [bind, Except.bind]
+  rcases importChainWith params c ⟨ch.ancestors ++ [B.header]⟩ σ' Bs with e | ⟨σ'', ts⟩ <;> rfl
+
 end JAM

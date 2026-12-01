@@ -537,15 +537,18 @@
   },
   "A37": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Not on main: the unmerged branch docs-companion-disputes-reports-stats-shuffle (edac8612) used A37 for the finding main numbers A53 (same row text).",
+    "why": "same finding as A53 (its vector is A53's, pending chunk 2); the number never reached main"
   },
   "A38": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A39": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A40": {
     "v": "no",
@@ -615,11 +618,13 @@
   },
   "A48": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A49": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A50": {
     "v": "no",
@@ -659,23 +664,28 @@
   },
   "A55": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A56": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A57": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A58": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A59": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A60": {
     "v": "covered",
@@ -695,7 +705,8 @@
   },
   "A62": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A63": {
     "v": "no",
@@ -707,7 +718,8 @@
   },
   "A65": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A66": {
     "v": "yes",
@@ -722,23 +734,28 @@
   },
   "A67": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A68": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A69": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A70": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A71": {
     "v": "no",
-    "why": "number not used in the repository"
+    "sum": "Never assigned.",
+    "why": "never assigned (numbering gap): in no branch's history"
   },
   "A72": {
     "v": "no",

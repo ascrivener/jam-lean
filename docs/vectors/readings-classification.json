@@ -369,11 +369,11 @@
     "v": "yes",
     "fmt": "preimages",
     "eff": "M",
-    "sum": "|E_P| and its total data size are bounded; no error is named and no order given.",
+    "sum": "|E_P| and its total data size are bounded; no error is named and no order given. (A block over the bound is rejected under either reading; they differ only in the error and order.)",
     "input": "257 pairs from service 1, 2-octet blobs in strictly decreasing order, none requested.",
     "out": "err too_many_preimages (jam-lean's name; davxy has none) before the order check",
     "alt": "preimages_not_sorted_unique (order first); the data bound has no vector (needs > 2^25 octets)",
-    "blk": "yes"
+    "blk": "order"
   },
   "A4": {
     "v": "covered",
@@ -499,21 +499,21 @@
     "v": "yes",
     "fmt": "history",
     "eff": "S",
-    "sum": "The reported-packages dictionary p built from two guarantees with one package hash keeps the later pair.",
+    "sum": "The reported-packages dictionary p built from two guarantees with one package hash keeps the later pair. (No block reaches it: §11.4, reporting_assurance.tex:274–277, makes E_G unique by core and §11 rejects duplicate packages, so a block that would show it is rejected under either reading; only the STF shows it.)",
     "input": "A history input whose work_packages list names one hash twice with different exports roots.",
     "out": "the new entry maps the hash to the later exports root",
     "alt": "the earlier root, or rejection (two values for one key)",
-    "blk": "yes"
+    "blk": "below"
   },
   "A28": {
     "v": "yes",
     "fmt": "authorizations",
     "eff": "S",
-    "sum": "F(c) with several guarantees on core c removes each one's authorizer in turn.",
+    "sum": "F(c) with several guarantees on core c removes each one's authorizer in turn. (No block reaches it: §11.4, reporting_assurance.tex:274–277, makes E_G unique by core and §11 rejects duplicate packages, so a block that would show it is rejected under either reading; only the STF shows it.)",
     "input": "Pre-state of davxy progress_authorizations-2 (tiny), slot 45, two auths on core 0 (α[0][1] and α[0][3]).",
     "out": "both authorizers removed, φ[0][45] appended: α'[0] has 7 entries",
     "alt": "only one removed: 8 entries (or the input rejected, as no valid E_G has it)",
-    "blk": "yes"
+    "blk": "below"
   },
   "A29": {
     "v": "no",
@@ -525,15 +525,14 @@
     "why": "Υ(σ, B) does not take the wall clock; no format carries it"
   },
   "A31": {
-    "v": "yes",
+    "v": "no",
     "fmt": "session",
     "eff": "M",
     "sum": "With no retained headers the H_P check is skipped.",
     "input": "A trace whose first block's parent header is not in the trace.",
     "out": "the block is imported",
     "alt": "rejected (unknown parent)",
-    "pending": "chunk 3",
-    "blk": "yes"
+    "why": "a fuzz-proto session cannot show it: initialize always supplies the parent header and the target finds the parent by H_P, so the importer always retains a header; only a bare STF-style runner without the parent sees the reading"
   },
   "A32": {
     "v": "no",

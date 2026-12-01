@@ -197,7 +197,6 @@
         "out": "the earlier condition's error (e.g. verdicts_not_sorted_unique before bad_judgement_age)",
         "alt": "the later condition's error",
         "why": "",
-        "pending": "chunk 2",
         "blk": "order"
       },
       {
@@ -220,7 +219,6 @@
         "input": "A culprit whose key is in ψ_O, and one whose key is in no validator set.",
         "out": "offender_already_reported; bad_guarantor_key",
         "alt": "one error for both (any key outside k)",
-        "pending": "chunk 2",
         "blk": "order"
       }
     ],
@@ -236,8 +234,7 @@
     "input": "Pairs of failing conditions on one assurance (e.g. out of order and a bad signature; a bad signature and a bit on an empty core), with real Ed25519 signatures elsewhere.",
     "out": "the earlier condition's error",
     "alt": "the later one's",
-    "why": "needs Ed25519 signing for the other implementations to get past signature checks (JamCrypto verifies only)",
-    "pending": "chunk 2",
+    "why": "",
     "blk": "order"
   },
   "N31": {
@@ -300,8 +297,7 @@
         "input": "One vector per adjacent pair of conditions in the model's order, each failing exactly those two, with real signatures.",
         "out": "the earlier condition's error",
         "alt": "the later one's",
-        "why": "needs Ed25519 signing",
-        "pending": "chunk 2",
+        "why": "",
         "blk": "order"
       },
       {
@@ -312,8 +308,7 @@
         "input": "A guarantee signed by an offender, whose key Φ nulls.",
         "out": "err banned_validator",
         "alt": "bad_signature",
-        "why": "needs Ed25519 signing for the other signers",
-        "pending": "chunk 2",
+        "why": "",
         "blk": "order"
       },
       {
@@ -324,8 +319,7 @@
         "input": "A context whose anchor hash is in β_H but whose state root and slot both differ.",
         "out": "err bad_state_root",
         "alt": "anchor_not_recent or bad_beefy_mmr_root",
-        "why": "needs Ed25519 signing",
-        "pending": "chunk 2",
+        "why": "",
         "blk": "order"
       },
       {
@@ -361,8 +355,7 @@
     "input": "A report failing two load rows at once (e.g. exports count and bundle size).",
     "out": "the first row's error (bad_exports_count)",
     "alt": "another order",
-    "why": "needs Ed25519 signing",
-    "pending": "chunk 2",
+    "why": "",
     "blk": "order"
   },
   "A3": {
@@ -674,8 +667,7 @@
     "input": "A report whose digest names a missing service and has gas below any minimum.",
     "out": "err bad_service_id",
     "alt": "service_item_gas_too_low",
-    "why": "needs Ed25519 signing",
-    "pending": "chunk 2",
+    "why": "",
     "blk": "order"
   },
   "A54": {

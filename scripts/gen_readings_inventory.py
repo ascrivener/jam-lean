@@ -13,7 +13,7 @@ The candidate list is extracted automatically, so nothing is missed:
 
 Every row must have a status (CLAUDE.md, "Every reading gets a vector"): a vector under
 vectors/readings/, a recorded reason why none is possible (v "no" or "covered" with "why"), or,
-until the backlog is built, "pending": "chunk N". --check (run by CI's model job) fails otherwise,
+until the backlog is built, "pending": "chunk N" (or "needs <tool>"). --check (run by CI's model job) fails otherwise,
 so no new reading can land without one.
 
 The hand-written part is docs/vectors/readings-classification.json, keyed by id: whether the item
@@ -286,7 +286,7 @@ def main():
                 status = "vector"
             elif v in ("no", "covered") and cc.get("why"):
                 status = "reason"
-            elif v == "yes" and re.fullmatch(r"chunk [0-9]+", cc.get("pending", "")):
+            elif v == "yes" and re.fullmatch(r"chunk [0-9]+|needs [a-zA-Z0-9 -]+", cc.get("pending", "")):
                 status = f"pending ({cc['pending']})"
             else:
                 status = "MISSING"
@@ -314,7 +314,7 @@ def main():
         "\"Notes on the paper and the vectors\" and the comments under `JAM/` and `PVM/`, with the",
         "classification in `docs/vectors/readings-classification.json`. Do not edit by hand: edit the",
         "classification and rerun the script (`--check`, run in CI, fails if a candidate is unclassified",
-        "or has no status: a vector, a reason why none is possible, or `pending (chunk N)`).",
+        "or has no status: a vector, a reason why none is possible, or `pending (chunk N)` or `pending (needs <tool>)`).",
         "",
         "One row per upstream candidate, reading and recorded deviation. *Vectorisable* says whether a",
         "test vector can pin jam-lean's behaviour on exactly the input where the readings differ;",

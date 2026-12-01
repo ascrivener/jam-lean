@@ -1,5 +1,5 @@
 {
-  "_doc": "Hand-written classification for scripts/gen_readings_inventory.py. Keys are inventory ids (N<n> README notes, A<n> v0.8.1-A<n>, D35-<k>, BS<k>, C:<file>#<hash> code candidates). v: yes | no | covered (an existing davxy/koute vector already pins it). eff: S | M | L. 'parts' splits a note with several separable readings. Code candidates may instead say same_as (attach to a note) or noise (not a reading of the paper). Every row needs a status: a vector in vectors/readings/ (named <id>.json or <id>-<n>.json), a reason (v no/covered with 'why'), or 'pending': 'chunk N' while the backlog is built (CLAUDE.md, 'Every reading gets a vector'; chunk 1: pvm and STFs without crypto (done), chunk 2: signed STFs for readings no block can show (blk order), chunk 3: block-import traces without PVM programs, chunk 4: block-import traces that accumulate hand-assembled PVM programs). blk (every v yes row): whether a block-import trace can tell the readings apart: yes (use a trace, CLAUDE.md 'Every reading gets a vector' → Format), order (both readings reject the block, differing only in which error or in what order, so the state root cannot show it; an STF vector), below (behaviour below block level that no block reaches cheaply, e.g. a single PVM instruction; a PVM or codec vector). fmt session: a block-import trace in the conformance fuzzer's session format (fuzz-proto: peer_info, initialize, import_block messages as .bin and .json, with the target's state_root responses).",
+  "_doc": "Hand-written classification for scripts/gen_readings_inventory.py. Keys are inventory ids (N<n> README notes, A<n> v0.8.1-A<n>, D35-<k>, BS<k>, C:<file>#<hash> code candidates). v: yes | no | covered (an existing davxy/koute vector already pins it). eff: S | M | L. 'parts' splits a note with several separable readings. Code candidates may instead say same_as (attach to a note) or noise (not a reading of the paper). Every row needs a status: a vector in vectors/readings/ (named <id>.json or <id>-<n>.json), a reason (v no/covered with 'why'), or 'pending': 'chunk N' (or 'needs <tool>' for an item waiting on a tool not yet decided, e.g. a ring-VRF prover) while the backlog is built (CLAUDE.md, 'Every reading gets a vector'; chunk 1: pvm and STFs without crypto (done), chunk 2: signed STFs for readings no block can show (blk order), chunk 3: block-import traces without PVM programs, chunk 4: block-import traces that accumulate hand-assembled PVM programs). blk (every v yes row): whether a block-import trace can tell the readings apart: yes (use a trace, CLAUDE.md 'Every reading gets a vector' → Format), order (both readings reject the block, differing only in which error or in what order, so the state root cannot show it; an STF vector), below (behaviour below block level that no block reaches cheaply, e.g. a single PVM instruction; a PVM or codec vector). fmt session: a block-import trace in the conformance fuzzer's session format (fuzz-proto: peer_info, initialize, import_block messages as .bin and .json, with the target's state_root responses).",
   "N1": {
     "v": "yes",
     "fmt": "pvm",
@@ -216,7 +216,7 @@
         "part": "c",
         "v": "yes",
         "eff": "M",
-        "sum": "A culprit/fault key outside k: offender_already_reported if in ψ_O, else bad_guarantor_key / bad_auditor_key.",
+        "sum": "A culprit/fault key outside k: offender_already_reported if in ψ_O, else bad_guarantor_key / bad_auditor_key. (The readings differ only in the error name, not in the order of checks.)",
         "input": "A culprit whose key is in ψ_O, and one whose key is in no validator set.",
         "out": "offender_already_reported; bad_guarantor_key",
         "alt": "one error for both (any key outside k)",
@@ -263,7 +263,7 @@
         "out": "accepted",
         "alt": "bad_ticket_proof under another encoding of e (e.g. ℰ_4)",
         "why": "needs a ring VRF prover",
-        "pending": "chunk 3",
+        "pending": "needs ring prover",
         "blk": "yes",
         "fmt": "session"
       },
@@ -276,7 +276,7 @@
         "out": "err (the model's `useless_ticket`; no vector name)",
         "alt": "accepted and dropped",
         "why": "needs a ring VRF prover and an error name the vectors lack",
-        "pending": "chunk 3",
+        "pending": "needs ring prover",
         "blk": "yes",
         "fmt": "session"
       },
@@ -308,7 +308,7 @@
         "part": "b",
         "v": "yes",
         "eff": "M",
-        "sum": "A null (banned) key is reported as banned_validator before its signature is checked.",
+        "sum": "A null (banned) key is reported as banned_validator before its signature is checked. (The readings differ only in the error name, not in the order of checks.)",
         "input": "A guarantee signed by an offender, whose key Φ nulls.",
         "out": "err banned_validator",
         "alt": "bad_signature",
@@ -320,7 +320,7 @@
         "part": "c",
         "v": "yes",
         "eff": "M",
-        "sum": "An anchor found by hash with another field wrong names the first differing field.",
+        "sum": "An anchor found by hash with another field wrong names the first differing field. (The readings differ only in the error name, not in the order of checks.)",
         "input": "A context whose anchor hash is in β_H but whose state root and slot both differ.",
         "out": "err bad_state_root",
         "alt": "anchor_not_recent or bad_beefy_mmr_root",

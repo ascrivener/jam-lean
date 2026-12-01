@@ -265,6 +265,10 @@ lean_exe «tracetest-exe» where
 target tracetest pkg : Unit := do
   runOnVectors `«tracetest-exe» #[(pkg.dir / "vendor" / "jam-traces" / "traces").toString]
 
+/-- Replay every readings trace in `vectors/readings/trace` (GP v0.8.1, made by the model). -/
+target readingstrace pkg : Unit := do
+  runOnVectors `«tracetest-exe» #["--readings", (pkg.dir / "vectors" / "readings" / "trace").toString]
+
 /-- Development aid: replay a trace and show one step's accumulation (`Tests/TraceDebug.lean`). -/
 lean_exe «tracedebug-exe» where
   root := `Tests.TraceDebug

@@ -6,6 +6,20 @@ the coordinator restarts, start here. Scope since 2026-11-16: decision 19, refin
 Since 2026-11-20 jam-lean is run by the parent session of the `witness-toaster` project; the old
 jam-lean parent session is archived.
 
+## 2026-12-01: jam-lean-target merged into jam-lean (read first)
+
+- **Adam's decision (2026-12-01):** jam-lean-target moves into this repository, reversing the
+  2026-11-25 decision to keep it separate. Superseded with it: the pin and the pin-bump rule.
+- The target is in `target/` (library `JamTarget`, executables `jam-lean-target`, `pvmrun`,
+  `refinegen`, `profile`), copied from jam-lean-target `main` at `15f6305`. Module names and APIs
+  are unchanged. Its tools run from `target/`. See `docs/fuzz-target.md`; the target's own handoff
+  is `target/docs/HANDOFF.md`.
+- The `model` CI job builds the target and runs its tests. A CI check forbids `PVM`/`JAM`/`JamCrypto`
+  modules from importing it.
+- jam-lean's `image.yml` publishes the fuzzer image, still `ghcr.io/ascrivener/jam-lean-target`.
+  `release.yml` has an `image` input that publishes `vX` for a tag `gp-vX`.
+- The old repository is to be archived by Adam, with a final README pointing here.
+
 ## 2026-11-26/27: review, speedups, new modelling, Mathlib proofs (read first)
 
 - **Ownership:** unchanged (parent session_01FAPLsdKXq86WuSpB5fCYVg). Up to 7 parallel children (decision 5).
@@ -23,7 +37,8 @@ jam-lean parent session is archived.
   - Fixes: #284 accumulation (transfer CASH on self-transfers; θ' as ordered deduplicated set) + 29 tests.
   - Process/docs: #266 README v0.8.1, #267 release workflow (Actions → Release; tags only with Adam's
     go-ahead), #272 Mathlib rule (proofs-only package), #264/#265/#263 docs.
-- **Adam's decisions (2026-11-26/27):** keep jam-lean-target separate + pin-bump rule; Mathlib only in
+- **Adam's decisions (2026-11-26/27):** keep jam-lean-target separate + pin-bump rule (superseded
+  2026-12-01: merged into `target/`); Mathlib only in
   `proofs/`; no tested-only equalities (crypto speedups must be proved); BLS12-381 group-law
   (Mathlib) optimisations after the rest of the crypto work, Bandersnatch/Edwards deferred; auditing
   U's ∃n read bounded by the current tranche (A8, confirmed); Services proofs stay on hold
@@ -128,7 +143,7 @@ jam-lean parent session is archived.
   Thin signature O‖R‖s (confirmed by davxy on graypaper#593); `psiA_confined` gains `NoSupervisee`;
   crypto prose default (v0.8.1 path only); proofs CI on demand only; Services proofs not migrated
   (option 2, last kernel-checked `c22c197`); jam-lean-target stays a separate repository, with the
-  pin-bump rule in `CLAUDE.md`.
+  pin-bump rule in `CLAUDE.md` (superseded 2026-12-01: merged into `target/`).
 - **Mathlib proofs (2026-11-26, jam-lean#272):** Mathlib is allowed only in the separate Lake
   package `proofs/` (CI job `mathlib-proofs`, not in the required gate). Erasure-code recovery is
   proved there (PR #280); see `proofs/README.md`.

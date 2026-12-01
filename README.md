@@ -41,6 +41,10 @@ of the paper the model implements (built from [`docs/site/`](docs/site/README.md
   Ψ, the gas simulation, hashing, the state trie and the crypto, each proved equal to the
   paper-literal definition and swapped in by `@[csimp]`. The kernel and every theorem still see the
   literal definitions ([Fast paths](#fast-paths), [`docs/fast-paths.md`](docs/fast-paths.md)).
+* **A conformance-fuzzer target.** [`target/`](target/) runs the model as a target of the JAM
+  conformance fuzzer (fuzzer protocol v1), published as the Docker image
+  `ghcr.io/ascrivener/jam-lean-target`. It was the separate repository jam-lean-target until it
+  was merged in on 2026-12-01. See [`docs/fuzz-target.md`](docs/fuzz-target.md).
 
 **What's proven:** [`docs/whats-proven.md`](docs/whats-proven.md) summarises the theorems about real
 service binaries (witness, and Parity's bootstrap service with its picoalloc heap allocator; last
@@ -201,6 +205,7 @@ lake build tracetest                  # T(σ) round trip of every fetched trace 
 lake build Tests.GuaranteeTest Tests.SegmentsTest Tests.AuditingTest Tests.BestChainTest   # §14, App. E, §17, §19
 lake build cryptotest ringtest && .lake/build/bin/cryptotest && .lake/build/bin/ringtest  # JamCrypto
 (cd proofs && lake exe cache get && lake build)   # the Mathlib proofs (a separate package)
+lake build jam-lean-target pvmrun refinegen       # the fuzzer target (docs/fuzz-target.md); its tools run from target/
 ```
 
 `pvmtest` and `gascheck` are Lake targets that build an executable and run it; a failing vector
@@ -230,6 +235,7 @@ fails the build. `lake exe pvmtrace <vector.json> [steps]` prints a step-by-step
 | `proofs/` | a separate Lake package with Mathlib: erasure-code recovery | App. H |
 | `docs/site/` | a separate Lake package (doc-gen4, Verso) for the documentation site: the API pages and the companion book, deployed by `docs.yml` | |
 | `Tests/` | vector runner, gas checker, tracer, kernel-checked invocation examples | |
+| `target/` | the conformance-fuzzer target (library `JamTarget`, executables `jam-lean-target`, `pvmrun`, `refinegen`, `profile`), its Dockerfile, scripts, tools, vectors and docs ([`docs/fuzz-target.md`](docs/fuzz-target.md)) | |
 | `scripts/gen_tables.py` | LaTeX → `PVM/Tables.lean` | |
 
 ### The generated table
@@ -564,7 +570,7 @@ container (wall clock unless stated); they were not re-measured for this README.
 
 [`proofs/`](proofs/README.md) is a separate Lake package (Adam, 2026-11-26, #272) and the only place
 Mathlib (tag `v4.36.0`) may be used. It requires the root package by path; nothing outside
-`proofs/` imports it, so the model, JamCrypto, the test executables and jam-lean-target stay on Lean
+`proofs/` imports it, so the model, JamCrypto, the test executables and the fuzzer target (`target/`) stay on Lean
 core and `Std` and never fetch Mathlib. Its purposes are proving fast implementations equal to the
 reference ones where that needs Mathlib's mathematics, and theorems about the model that need it.
 CI's `mathlib-proofs` job builds it and checks that its axioms are only `propext`,

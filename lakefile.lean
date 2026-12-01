@@ -12,6 +12,8 @@ open Lake DSL System
 * `lake build Tests.Invocation`  kernel-checks the Ψ_H / Y / Ψ_M examples.
 * `lake build Tests.LogicExample`  the worked for-all-inputs proof.
 * `lake build JamCrypto`, `cryptotest`, `ringtest`  the crypto in plain Lean and its vectors.
+* `lake build jam-lean-target pvmrun refinegen profile`  the conformance-fuzzer target (`target/`,
+  `docs/fuzz-target.md`); its tools run from `target/`.
 
 The vectors are fetched at the pinned commit by `scripts/fetch-vectors.sh`. -/
 
@@ -34,6 +36,37 @@ lean_lib Services
     VRFs, the ring root and ring VRF), moved from jam-lean-target. Of the model's modules only `JAM.Model` imports it (the closed Υ,
     `JAM.importBlock`), so `lake build` builds the parts it uses; see `docs/jamcrypto.md`. -/
 lean_lib JamCrypto
+
+/-! The JAM conformance fuzzer's target (fuzzer protocol v1), in `target/`: formerly the separate
+    repository jam-lean-target, merged into jam-lean (Adam, 2026-12-01). It uses only `PVM`, `JAM`
+    and `JamCrypto`; no model module imports it (checked in CI). See `docs/fuzz-target.md`. -/
+
+/-- The target's session handler, wire codec, block crafter, probes and refine answers. -/
+lean_lib JamTarget where
+  srcDir := "target"
+
+/-- The fuzzer target: `jam-lean-target serve` (protocol on stdin/stdout), `session DIR`,
+    `trace DIR…`, `craft SPEC OUTDIR`, `probe KIND INIT OUTDIR`. -/
+lean_exe «jam-lean-target» where
+  srcDir := "target"
+  root := `Main
+
+/-- The target's PVM differential harness (jam-lean's Ψ on jamtestvectors-format cases):
+    `pvmrun check DIR`, `pvmrun run FILE|DIR…`. -/
+lean_exe pvmrun where
+  srcDir := "target"
+  root := `PvmRun
+
+/-- Refine vectors: `refinegen BASE-INITIALIZE.bin OUT` writes fuzzer sessions with `RefineBundle`
+    (see `target/vectors/refine`). -/
+lean_exe refinegen where
+  srcDir := "target"
+  root := `RefineGen
+
+/-- Profiling harness (local): `profile [-n REPS] SESSION-DIR…`, `profile --prims`. -/
+lean_exe profile where
+  srcDir := "target"
+  root := `Profile
 
 /-- JamCrypto's Ed25519 and Bandersnatch VRF vectors: `lake build cryptotest &&
     .lake/build/bin/cryptotest [DIR]`, run from the repository root (default `JamCryptoTest/vectors`). -/

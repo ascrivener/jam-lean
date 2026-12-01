@@ -26,7 +26,7 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
   model or JamCrypto module imports. Its purposes: proving fast implementations equal to the
   reference ones (e.g. curve group laws for faster scalar multiplication), and theorems about the
   model that need Mathlib's mathematics (e.g. erasure-code recovery, Appendix H). The model, JamCrypto, the
-  tests' executables and jam-lean-target stay core+Std. A fast implementation proved there is called
+  tests' executables and the fuzzer target (`target/`: `JamTarget` and its executables) stay core+Std. A fast implementation proved there is called
   directly by its users (no `@[csimp]` across the boundary), and CI builds the proofs library.
 - **Forbidden:** `sorry`, `partial def`, `implemented_by`, `native_decide` and `bv_decide`.
   Axioms may be only `propext`, `Classical.choice` and `Quot.sound`. Check with `#print axioms` or
@@ -107,13 +107,14 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
     after his go-ahead, or he creates it in the GitHub UI;
   - regenerate the GP macro table (`scripts/gen_macros.py`) and grep for glyphs of symbols whose
     macros changed;
-  - jam-lean-target's pin, image and release;
+  - the fuzzer image's release: run `release.yml` for the new `gp-vX` tag with `image` set, which
+    publishes `ghcr.io/ascrivener/jam-lean-target:vX`;
   - an independent review of the companion book against the new paper (equations, readings, claims);
   - the book's paper table: update `VERSION`/`COMMIT` in `scripts/gen_gp_labels.py` and regenerate
     `docs/site/gp-labels.json`; keep the old `docs/site/gp-equations.json`, regenerate it
     (`scripts/gen_equations.py`), run `scripts/check-equations.py --changed OLD.json` and recheck
     the chapters it lists (the build names each `{transcribed}` display whose equation changed);
-  - finally, read both repositories' front pages as a visitor would.
+  - finally, read the README and `docs/fuzz-target.md` as a visitor would.
 - **Contributions** (2026-11-28): licensed Apache-2.0; PRs are accepted from anyone, and
   contributors on a JAM implementation team disclose it in the PR (`CONTRIBUTING.md`, PR template).
 - **Crypto** (Adam, 2026-11-28): `JAM.importBlock` is the closed model with JamCrypto's v0.8.1
@@ -122,10 +123,13 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
   never import JamCrypto. SHA-512 is in plain Lean.
 - **JamCrypto** (moved from jam-lean-target, 2026-11-25) implements the crypto parameter in plain
   Lean.
-- **jam-lean-target stays a separate repository** (2026-11-25) and pins this repo to one commit.
-  **Pin-bump rule:** after a merge here that touches `JAM/`, `PVM/` or `JamCrypto/`, open a PR in
-  jam-lean-target the same day that bumps the pin (its merge publishes the fuzzer image). Merges
-  that touch only docs, proofs, tests or CI need no bump.
+- **jam-lean-target merged into jam-lean** (Adam, 2026-12-01; reverses the 2026-11-25 decision to
+  keep it separate). The conformance-fuzzer target lives in `target/` (library `JamTarget`,
+  executables `jam-lean-target`, `pvmrun`, `refinegen`, `profile`; `docs/fuzz-target.md`) and builds
+  against the model at the same commit, with no pin. The `model` CI job builds it and runs its tests;
+  no module under `JAM/`, `PVM/` or `JamCrypto/` may import it (CI check). jam-lean's `main`
+  publishes the fuzzer image, still named `ghcr.io/ascrivener/jam-lean-target` because outside
+  fuzzer teams use it (`image.yml`).
 - **Logging:** the text of log messages is never specified. Log sites are proved frame-only:
   terminates, keeps memory and the allocator context, and writes only its own buffer.
 - **Heap exhaustion** is an allowed outcome, not a quirk. A failed allocation, and a request that

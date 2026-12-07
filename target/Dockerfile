@@ -16,11 +16,13 @@ WORKDIR /src
 COPY lean-toolchain ./
 RUN elan toolchain install "$(cat lean-toolchain)"
 COPY . .
-RUN lake build jam-lean-target
+RUN lake build jam-lean-target blockviz
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends socat libgmp10 && rm -rf /var/lib/apt/lists/*
 COPY --from=build /src/.lake/build/bin/jam-lean-target /usr/local/bin/jam-lean-target
+# blockviz (docs/blockviz.md): docker run -v "$PWD:/w:ro" IMAGE blockviz /w/TRACE.bin
+COPY --from=build /src/.lake/build/bin/blockviz /usr/local/bin/blockviz
 COPY target/scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin /usr/local/share/jam-lean-target/srs.bin
 ENV JAM_LEAN_SRS=/usr/local/share/jam-lean-target/srs.bin

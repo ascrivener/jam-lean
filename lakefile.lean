@@ -69,8 +69,9 @@ lean_exe profile where
   srcDir := "target"
   root := `Profile
 
-/-- Block import, stage by stage, as JSON (test-only; `docs/blockviz.md`): `blockviz OUTDIR [SESSIONS]`,
-    run from the repository root after `target/scripts/fetch-jam-fuzzing.sh`. -/
+/-- Block import, stage by stage, as JSON (`docs/blockviz.md`): `blockviz [OPTIONS] TRACE.bin`,
+    `blockviz [OPTIONS] --session DIR --step N`, and `blockviz --examples OUTDIR [SESSIONS]` for the
+    committed examples (from the repository root, after `target/scripts/fetch-jam-fuzzing.sh`). -/
 lean_exe blockviz where
   srcDir := "target"
   root := `BlockViz

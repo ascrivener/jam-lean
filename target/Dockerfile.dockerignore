@@ -12,5 +12,6 @@
 !JamCrypto/
 !target/JamTarget/
 !target/Main.lean
+!target/BlockViz.lean
 !target/scripts/entrypoint.sh
 !JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin

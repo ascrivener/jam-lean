@@ -114,18 +114,25 @@
   "path": "fuzz-proto/examples/0.8.1/forks/00000002_fuzzer_import_block.bin",
   "commit": "15f206d7e79b3db5f70eea6512766bf7aed665fb"},
  "result": "rejected",
- "recordedResponse":
- "Local chain error: block execution failure: reports error: refine load above the work-package limits",
+ "recorded":
+ {"source": "the session's recorded response",
+  "recorded":
+  {"kind": "error",
+   "error":
+   "Local chain error: block execution failure: reports error: refine load above the work-package limits"},
+  "note": "an error matches any recorded error: the text of an error is not specified",
+  "model":
+  {"kind": "error", "error": "JAM.BlockError.reports (JAM.ReportsError.refineLoadTooHigh)"},
+  "agrees": true},
  "preStateRoot": "0x28695f84e837d671e07f0d0b6df6e74e38619776c3f4c44dbc3b18be609e5d72",
  "postStateRoot": null,
  "params": "tiny",
  "label": "Rejected block",
  "id": "rejected",
+ "format": "jam-lean blockviz 2",
  "error":
  {"stage": "guarantees", "error": "JAM.BlockError.reports (JAM.ReportsError.refineLoadTooHigh)"},
- "checks":
- ["staged stages agree with JAM.importBlockWith (state root and T(σ′), or the error)",
-  "JAM.importBlockWith agrees with the response recorded in the session"],
+ "checks": ["staged stages agree with JAM.importBlockWith (state root and T(σ′), or the error)"],
  "block":
  {"winnersMark": false,
   "slot": 1,
@@ -141,4 +148,5 @@
    "culprits": 0,
    "assurances": 0},
   "epochMark": false,
-  "author": 0}}
+  "author": 0},
+ "ancestors": 1}

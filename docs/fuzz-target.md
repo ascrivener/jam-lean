@@ -86,6 +86,10 @@ docker run --rm --init --user "$(id -u):$(id -g)" -v /tmp/jam_fuzz:/tmp/jam_fuzz
 
 To build it locally: `docker build -f target/Dockerfile .` from the repository root.
 
+The image also runs `blockviz`, which follows one block through the model stage by stage and writes
+JSON for the "One block through the Gray Paper" page (`docs/blockviz.md`):
+`docker run --rm -v "$PWD:/w:ro" ghcr.io/ascrivener/jam-lean blockviz /w/TRACE.bin > block.json`.
+
 `JAM_FUZZ_SPEC` selects the chain: `tiny` (default; jam-lean's `Params.tiny`), `fuzz` (the fuzzing
 chain of jam-conformance/jam-fuzzing issue 215: 85 cores, epochs of 60 slots, 255 genesis
 validators; jam-lean's `Params.fuzz`) or `full`. Each is the protocol's table (jam-fuzzing

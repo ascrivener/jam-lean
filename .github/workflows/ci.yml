@@ -263,14 +263,23 @@ jobs:
             tail -1 "$RUNNER_TEMP/session-$d.txt" | grep -q ': 102/102 responses as recorded$' || { echo "::error::0.8.1 $d: expected 102/102"; exit 1; }
           done
 
-      # Test-only exporter for the "One block, proved" page (docs/blockviz.md): four blocks of the
-      # sessions above, stage by stage. It checks its stages against JAM.importBlockWith and the
-      # recorded responses, and its output must match the committed docs/blockviz/*.json.
-      - name: "blockviz: export the stage-by-stage blocks and check they regenerate"
+      # The exporter for the "One block through the Gray Paper" page (docs/blockviz.md): four blocks
+      # of the sessions above, stage by stage. It checks its stages against JAM.importBlockWith and
+      # the recorded responses, and its output must match the committed docs/blockviz/*.json. Then
+      # its command-line mode on a readings trace step (must agree with the recorded post-state root)
+      # and on a copy with the post-state root changed (must report the disagreement, not fail).
+      - name: "blockviz: export the stage-by-stage blocks and check they regenerate; the trace-file mode"
         run: |
           lake build blockviz
-          .lake/build/bin/blockviz "$RUNNER_TEMP/blockviz"
+          .lake/build/bin/blockviz --examples "$RUNNER_TEMP/blockviz"
           diff -r docs/blockviz "$RUNNER_TEMP/blockviz" > /dev/null || { echo "::error::docs/blockviz differs from blockviz's output"; exit 1; }
+          for j in docs/blockviz/*.json; do python3 target/scripts/check-blockviz.py "$j" --agrees; done
+          T=vectors/readings/trace/A31/00000001.bin
+          .lake/build/bin/blockviz "$T" -o "$RUNNER_TEMP/bv-trace.json"
+          python3 target/scripts/check-blockviz.py "$RUNNER_TEMP/bv-trace.json" --agrees
+          python3 target/scripts/check-blockviz.py --flip-post-root "$RUNNER_TEMP/bv-trace.json" "$T" "$RUNNER_TEMP/bv-flipped.bin"
+          .lake/build/bin/blockviz "$RUNNER_TEMP/bv-flipped.bin" -o "$RUNNER_TEMP/bv-flipped.json"
+          python3 target/scripts/check-blockviz.py "$RUNNER_TEMP/bv-flipped.json" --disagrees
 
       # The fuzzer's tiny chain (jam-fuzzing fuzz-proto/README.md, "Protocol Parameters") is the one
       # these traces use; minifuzz's example sessions do not reach accumulate gas, so this is what

@@ -403,7 +403,9 @@ def regDiff (a b : PVM.Regs) : List Json :=
 def stepJ (n pc : Nat) (ins : String) (g0 g1 : UInt64) (ω ω' : PVM.Regs) (st : String)
     (host : Option (Nat × UInt64 × PVM.Regs)) : Json :=
   obj ([("n", num n), ("pc", num pc), ("instr", str ins), ("gasBefore", num g0.toNat),
-        ("gasAfter", num g1.toNat), ("regs", arr (regDiff ω ω')), ("status", str st)] ++
+        ("gasAfter", num g1.toNat), ("regs", arr (regDiff ω ω')), ("status", str st),
+        ("regsAfter", arr ((List.range 13).map fun k =>
+          num ((match host with | some (_, _, ωh) => ωh | none => ω').toArray.getD k 0).toNat))] ++
     match host with
     | none => []
     | some (h, gh, ωh) => [("host", obj [("index", num h), ("name", str (hostName h)),

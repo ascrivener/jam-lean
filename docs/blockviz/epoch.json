@@ -1,0 +1,458 @@
+{"stateChanges":
+ [{"key": "0x03000000000000000000000000000000000000000000000000000000000000",
+   "entry": "β recent history",
+   "before":
+   {"truncated": true,
+    "len": 1422,
+    "hex":
+    "0x0804ebce5f79b08355e23db2ff47609b1593c8f13ab7ec28f65846a10b841874d3b4c11951957c6f8f642c4af61cd6b2"},
+   "after":
+   {"truncated": true,
+    "len": 1390,
+    "hex":
+    "0x08bf0b108794401c495c76f5c43c52cd0a379f31120811c7d8d90d182c8e410fe9e884038e46068eaab1df24317c855e"}},
+  {"key": "0x04000000000000000000000000000000000000000000000000000000000000",
+   "entry": "γ Safrole state",
+   "before":
+   {"truncated": true,
+    "len": 2547,
+    "hex":
+    "0x064fc1cc2146c5463a023a66d1fc72829025ef654f1e1dd5c917c40346c2b3aa064418fb8c85bb3985394a8c2756d364"},
+   "after":
+   {"truncated": true,
+    "len": 2547,
+    "hex":
+    "0x06b9b83ef77c1fda8f4b2909e531e6842bf26d4e6f69ed1405fc8d12d1350e62658b8c5d436f92ecf605421e873a99ec"}},
+  {"key": "0x06000000000000000000000000000000000000000000000000000000000000",
+   "entry": "η entropy",
+   "before":
+   {"truncated": true,
+    "len": 128,
+    "hex":
+    "0x4e4f47f0c77520d889d6ae889e9afa4fc11b019f97e392114dfd195c1cf667a38c3f4bd5b825e6539c98ffee65d79f49"},
+   "after":
+   {"truncated": true,
+    "len": 128,
+    "hex":
+    "0xe5a2c0df807b468c3692bceb6e27ae18fe53aa58f6bbb0cd4a2d3f798bf6386b4e4f47f0c77520d889d6ae889e9afa4f"}},
+  {"key": "0x0a000000000000000000000000000000000000000000000000000000000000",
+   "entry": "ρ pending reports",
+   "before":
+   {"truncated": true,
+    "len": 11281,
+    "hex":
+    "0x016436ac315669907beb42a08ba976deb4c109ba729216f81bb21cf48311b063379d5800000a100d41a5069e4cd5ff29"},
+   "after":
+   {"truncated": true,
+    "len": 11152,
+    "hex":
+    "0x016436ac315669907beb42a08ba976deb4c109ba729216f81bb21cf48311b063379d5800000a100d41a5069e4cd5ff29"}},
+  {"key": "0x0b000000000000000000000000000000000000000000000000000000000000",
+   "entry": "τ timeslot",
+   "before": {"truncated": false, "len": 4, "hex": "0x0b000000"},
+   "after": {"truncated": false, "len": 4, "hex": "0x0c000000"}},
+  {"key": "0x0c000000000000000000000000000000000000000000000000000000000000",
+   "entry": "χ privileges",
+   "before": {"truncated": false, "len": 21, "hex": "0x0000000000000000532d4941532d4941532d494100"},
+   "after": {"truncated": false, "len": 21, "hex": "0x00000000532d4941532d4941532d4941532d494100"}},
+  {"key": "0x0d000000000000000000000000000000000000000000000000000000000000",
+   "entry": "π statistics",
+   "before":
+   {"truncated": true,
+    "len": 95,
+    "hex":
+    "0x0602000000050800000000070901000187e1050804000180e2070a020000000709020001c2df91050806000000000000"},
+   "after":
+   {"truncated": true,
+    "len": 135,
+    "hex":
+    "0x060000000001000000000001000000000000000100000001000000000000000000000000000602000000050900000000"}},
+  {"key": "0x0f000000000000000000000000000000000000000000000000000000000000",
+   "entry": "ξ accumulated",
+   "before":
+   {"truncated": true,
+    "len": 332,
+    "hex":
+    "0x000001032cb47694e0fccdcb23f387a1cb3f57062095afe39692aedda5b6416e5bb8a80116021aea45cb65e49f0ddc4d"},
+   "after":
+   {"truncated": true,
+    "len": 364,
+    "hex":
+    "0x0001032cb47694e0fccdcb23f387a1cb3f57062095afe39692aedda5b6416e5bb8a80116021aea45cb65e49f0ddc4d43"}},
+  {"key": "0xff000000000000000000000000000000000000000000000000000000000000",
+   "entry": "δ[0] service info",
+   "before":
+   {"truncated": true,
+    "len": 105,
+    "hex":
+    "0x009212e9bc50dcc3e076731c764e76b8a230813cb111b9683bf400ee02119569330000000000000000eae4f5ffffffff"},
+   "after":
+   {"truncated": true,
+    "len": 105,
+    "hex":
+    "0x009212e9bc50dcc3e076731c764e76b8a230813cb111b9683bf400ee02119569330000000000000000eae4f5ffffffff"}},
+  {"key": "0x0010009600410090b5909e1b517a6657794b27617cb8dd32336e8423c6afa8",
+   "entry": "δ[0] storage or request item",
+   "before": null,
+   "after": {"truncated": false, "len": 1, "hex": "0x00"}},
+  {"key": "0x002a00d4001200581c8d74d439b2588590d3a5271e2742c8b7d305cfa54347",
+   "entry": "δ[0] storage or request item",
+   "before": null,
+   "after":
+   {"truncated": false,
+    "len": 34,
+    "hex": "0xd12b22a2d6645f2fd48b61dfb76852046c98c7f47d0b3b31dce9f0ba328b43b70200"}},
+  {"key": "0x004a004c00140029d857dbdaa5af91c8ed7785a308f6dbf234fc880735c808",
+   "entry": "δ[0] storage or request item",
+   "before": null,
+   "after": {"truncated": false, "len": 3, "hex": "0x010000"}},
+  {"key": "0x005400c9002200dbe0935d2776a0cf51123104d0f3659e264c85250f0973a9",
+   "entry": "δ[0] storage or request item",
+   "before": null,
+   "after":
+   {"truncated": false,
+    "len": 34,
+    "hex": "0xd12b22a2d6645f2fd48b61dfb76852046c98c7f47d0b3b31dce9f0ba328b43b70000"}},
+  {"key": "0x009000b600ff005d22446aa46a62bf82ca4d1e73e80f56b132bcc8cc8fd83c",
+   "entry": "δ[0] storage or request item",
+   "before": null,
+   "after": {"truncated": false, "len": 3, "hex": "0x010000"}},
+  {"key": "0x00bb00c9002f00759c9dc3c850ce0f5c07e1a4ab6d8e8d662a19ff5df6df66",
+   "entry": "δ[0] storage or request item",
+   "before": {"truncated": false, "len": 4, "hex": "0x11000000"},
+   "after": {"truncated": false, "len": 4, "hex": "0x14000000"}},
+  {"key": "0x00c60086004f0028805562542bae9a509f156e4d4017f33e47c7495f136446",
+   "entry": "δ[0] storage or request item",
+   "before": null,
+   "after":
+   {"truncated": false,
+    "len": 34,
+    "hex": "0xd12b22a2d6645f2fd48b61dfb76852046c98c7f47d0b3b31dce9f0ba328b43b70100"}}],
+ "stages":
+ [{"summary":
+   {"parentKnown": true,
+    "M_σ(σ)": "0xc57ad6ec1c3e22b5c29868f6118ebeb156490999b017400023f26dad7f4475b8",
+    "H_X": "0x2f3fff022b4c911a35863e75f58164df8a7bde8979e1c9abcba6946d79421e7b",
+    "H_R": "0xc57ad6ec1c3e22b5c29868f6118ebeb156490999b017400023f26dad7f4475b8",
+    "H_P": "0x07b281d5c3aa9d59ff84d12f080455662572d4d1188ceb419f8b097e2176f953"},
+   "status": "ok",
+   "name": "Header: parent, prior state root, extrinsic hash",
+   "id": "header",
+   "gp": "§5 (eq. extrinsichash); H_R = M_σ(σ)",
+   "changes": []},
+  {"summary": {"τ′": 12, "τ": 11, "β_H entries": 8, "epoch′": 1, "epoch": 0},
+   "status": "ok",
+   "name": "Timeslot τ′ and β†_H",
+   "id": "time",
+   "gp": "§4 eq. timeslotindex (τ′ = H_T); §7 eq. betadagger",
+   "changes":
+   [{"key": "0x03000000000000000000000000000000000000000000000000000000000000",
+     "entry": "β recent history",
+     "before":
+     {"truncated": true,
+      "len": 1422,
+      "hex":
+      "0x0804ebce5f79b08355e23db2ff47609b1593c8f13ab7ec28f65846a10b841874d3b4c11951957c6f8f642c4af61cd6b2"},
+     "after":
+     {"truncated": true,
+      "len": 1422,
+      "hex":
+      "0x0804ebce5f79b08355e23db2ff47609b1593c8f13ab7ec28f65846a10b841874d3b4c11951957c6f8f642c4af61cd6b2"}},
+    {"key": "0x0b000000000000000000000000000000000000000000000000000000000000",
+     "entry": "τ timeslot",
+     "before": {"truncated": false, "len": 4, "hex": "0x0b000000"},
+     "after": {"truncated": false, "len": 4, "hex": "0x0c000000"}}]},
+  {"summary": {"verdicts": 0, "offenders": 0, "faults": 0, "culprits": 0, "H_O": 0},
+   "status": "ok",
+   "name": "Judgments (disputes)",
+   "id": "disputes",
+   "gp": "§10 (ψ′, ρ†); H_O",
+   "changes": []},
+  {"summary":
+   {"κ changed": false,
+    "η₀": "0x4e4f47f0c77520d889d6ae889e9afa4fc11b019f97e392114dfd195c1cf667a3",
+    "η′₀": "0xe5a2c0df807b468c3692bceb6e27ae18fe53aa58f6bbb0cd4a2d3f798bf6386b",
+    "γ′_Z": "0x845542cef115ac26d67c94b61d3141b9",
+    "γ′_S": {"kind": "fallback keys", "first": "0x1e50be41fa601015", "count": 12},
+    "γ_Z": "0xb07448cf678ab70693c2d98a5859067d",
+    "γ_A": 0,
+    "validators": 6,
+    "ticketsSubmitted": 0,
+    "ringRootChanged": true,
+    "epochChange": true,
+    "H_W": false,
+    "H_E": true},
+   "status": "ok",
+   "name": "Safrole: entropy, validators, tickets",
+   "id": "safrole",
+   "gp": "§6 (γ′, η′, κ′, λ′); H_E, H_W",
+   "changes":
+   [{"key": "0x04000000000000000000000000000000000000000000000000000000000000",
+     "entry": "γ Safrole state",
+     "before":
+     {"truncated": true,
+      "len": 2547,
+      "hex":
+      "0x064fc1cc2146c5463a023a66d1fc72829025ef654f1e1dd5c917c40346c2b3aa064418fb8c85bb3985394a8c2756d364"},
+     "after":
+     {"truncated": true,
+      "len": 2547,
+      "hex":
+      "0x06b9b83ef77c1fda8f4b2909e531e6842bf26d4e6f69ed1405fc8d12d1350e62658b8c5d436f92ecf605421e873a99ec"}},
+    {"key": "0x06000000000000000000000000000000000000000000000000000000000000",
+     "entry": "η entropy",
+     "before":
+     {"truncated": true,
+      "len": 128,
+      "hex":
+      "0x4e4f47f0c77520d889d6ae889e9afa4fc11b019f97e392114dfd195c1cf667a38c3f4bd5b825e6539c98ffee65d79f49"},
+     "after":
+     {"truncated": true,
+      "len": 128,
+      "hex":
+      "0xe5a2c0df807b468c3692bceb6e27ae18fe53aa58f6bbb0cd4a2d3f798bf6386b4e4f47f0c77520d889d6ae889e9afa4f"}}]},
+  {"summary":
+   {"sealedBy": "fallback key", "author key": "0x1e50be41fa601015847ae50ef0946ba5", "H_I": 3},
+   "status": "ok",
+   "name": "Block author and seal",
+   "id": "seal",
+   "gp": "§5 (H_I), §6.4 (H_S, H_V)",
+   "changes": []},
+  {"summary":
+   {"newlyAvailable":
+    [{"services": [0, 0, 0, 0, 0],
+      "result":
+      ["ok (21 octets)", "ok (21 octets)", "ok (4 octets)", "ok (41 octets)", "ok (36 octets)"],
+      "package": "0xd12b22a2d6645f2fd48b61dfb76852046c98c7f47d0b3b31dce9f0ba328b43b7",
+      "core": 1,
+      "accumulateGas": [2000000, 2000000, 2000000, 2000000, 2000000]}],
+    "coresPendingBefore": [0, 1],
+    "coresPendingAfter": [0],
+    "assurers": [0, 1, 2, 3, 4, 5],
+    "assurances": 6},
+   "status": "ok",
+   "name": "Availability assurances",
+   "id": "assurances",
+   "gp": "§11.2 (R, ρ‡)",
+   "changes":
+   [{"key": "0x0a000000000000000000000000000000000000000000000000000000000000",
+     "entry": "ρ pending reports",
+     "before":
+     {"truncated": true,
+      "len": 11281,
+      "hex":
+      "0x016436ac315669907beb42a08ba976deb4c109ba729216f81bb21cf48311b063379d5800000a100d41a5069e4cd5ff29"},
+     "after":
+     {"truncated": true,
+      "len": 10212,
+      "hex":
+      "0x016436ac315669907beb42a08ba976deb4c109ba729216f81bb21cf48311b063379d5800000a100d41a5069e4cd5ff29"}}]},
+  {"summary":
+   {"signers": [[0, 1, 3]],
+    "reports":
+    [{"services": [1095314771, 1095314771, 1095314771, 1095314771],
+      "result": ["ok (20 octets)", "ok (20 octets)", "ok (20 octets)", "ok (20 octets)"],
+      "package": "0xc8eff8c62e91a0ea69baacd69aa87e5ba7cef8b7e1224ecc24796afe76f44213",
+      "core": 1,
+      "accumulateGas": [2500000, 2500000, 2500000, 2500000]}],
+    "reporters": 3,
+    "guarantees": 1,
+    "coresPendingAfter": [0, 1]},
+   "status": "ok",
+   "name": "Work-report guarantees",
+   "id": "guarantees",
+   "gp": "§11.3–§11.5 (ρ′)",
+   "changes":
+   [{"key": "0x0a000000000000000000000000000000000000000000000000000000000000",
+     "entry": "ρ pending reports",
+     "before":
+     {"truncated": true,
+      "len": 10212,
+      "hex":
+      "0x016436ac315669907beb42a08ba976deb4c109ba729216f81bb21cf48311b063379d5800000a100d41a5069e4cd5ff29"},
+     "after":
+     {"truncated": true,
+      "len": 11152,
+      "hex":
+      "0x016436ac315669907beb42a08ba976deb4c109ba729216f81bb21cf48311b063379d5800000a100d41a5069e4cd5ff29"}}]},
+  {"summary":
+   {"serviceStats": [{"transfers": 0, "service": 0, "reports": 5, "gasUsed": 366234}],
+    "readyQueued": 0,
+    "outputs": [],
+    "available": 1,
+    "accumulationRoot": "0x0000000000000000000000000000000000000000000000000000000000000000"},
+   "status": "ok",
+   "name": "Accumulation",
+   "id": "accumulation",
+   "gp": "§12 (eq. accseq, accpar, accone; ω′, ξ′, δ‡, χ′, ι′, φ′, θ′)",
+   "changes":
+   [{"key": "0x0c000000000000000000000000000000000000000000000000000000000000",
+     "entry": "χ privileges",
+     "before":
+     {"truncated": false, "len": 21, "hex": "0x0000000000000000532d4941532d4941532d494100"},
+     "after":
+     {"truncated": false, "len": 21, "hex": "0x00000000532d4941532d4941532d4941532d494100"}},
+    {"key": "0x0f000000000000000000000000000000000000000000000000000000000000",
+     "entry": "ξ accumulated",
+     "before":
+     {"truncated": true,
+      "len": 332,
+      "hex":
+      "0x000001032cb47694e0fccdcb23f387a1cb3f57062095afe39692aedda5b6416e5bb8a80116021aea45cb65e49f0ddc4d"},
+     "after":
+     {"truncated": true,
+      "len": 364,
+      "hex":
+      "0x0001032cb47694e0fccdcb23f387a1cb3f57062095afe39692aedda5b6416e5bb8a80116021aea45cb65e49f0ddc4d43"}},
+    {"key": "0xff000000000000000000000000000000000000000000000000000000000000",
+     "entry": "δ[0] service info",
+     "before":
+     {"truncated": true,
+      "len": 105,
+      "hex":
+      "0x009212e9bc50dcc3e076731c764e76b8a230813cb111b9683bf400ee02119569330000000000000000eae4f5ffffffff"},
+     "after":
+     {"truncated": true,
+      "len": 105,
+      "hex":
+      "0x009212e9bc50dcc3e076731c764e76b8a230813cb111b9683bf400ee02119569330000000000000000eae4f5ffffffff"}},
+    {"key": "0x0010009600410090b5909e1b517a6657794b27617cb8dd32336e8423c6afa8",
+     "entry": "δ[0] storage or request item",
+     "before": null,
+     "after": {"truncated": false, "len": 1, "hex": "0x00"}},
+    {"key": "0x002a00d4001200581c8d74d439b2588590d3a5271e2742c8b7d305cfa54347",
+     "entry": "δ[0] storage or request item",
+     "before": null,
+     "after":
+     {"truncated": false,
+      "len": 34,
+      "hex": "0xd12b22a2d6645f2fd48b61dfb76852046c98c7f47d0b3b31dce9f0ba328b43b70200"}},
+    {"key": "0x004a004c00140029d857dbdaa5af91c8ed7785a308f6dbf234fc880735c808",
+     "entry": "δ[0] storage or request item",
+     "before": null,
+     "after": {"truncated": false, "len": 3, "hex": "0x010000"}},
+    {"key": "0x005400c9002200dbe0935d2776a0cf51123104d0f3659e264c85250f0973a9",
+     "entry": "δ[0] storage or request item",
+     "before": null,
+     "after":
+     {"truncated": false,
+      "len": 34,
+      "hex": "0xd12b22a2d6645f2fd48b61dfb76852046c98c7f47d0b3b31dce9f0ba328b43b70000"}},
+    {"key": "0x009000b600ff005d22446aa46a62bf82ca4d1e73e80f56b132bcc8cc8fd83c",
+     "entry": "δ[0] storage or request item",
+     "before": null,
+     "after": {"truncated": false, "len": 3, "hex": "0x010000"}},
+    {"key": "0x00bb00c9002f00759c9dc3c850ce0f5c07e1a4ab6d8e8d662a19ff5df6df66",
+     "entry": "δ[0] storage or request item",
+     "before": {"truncated": false, "len": 4, "hex": "0x11000000"},
+     "after": {"truncated": false, "len": 4, "hex": "0x14000000"}},
+    {"key": "0x00c60086004f0028805562542bae9a509f156e4d4017f33e47c7495f136446",
+     "entry": "δ[0] storage or request item",
+     "before": null,
+     "after":
+     {"truncated": false,
+      "len": 34,
+      "hex": "0xd12b22a2d6645f2fd48b61dfb76852046c98c7f47d0b3b31dce9f0ba328b43b70100"}}]},
+  {"summary":
+   {"β′_H entries": 8,
+    "reportedPackages": 1,
+    "header hash": "0x89af1fa3d4c3202d506c4029430b927409c0e1f56145da5e55268320f0ba5eba",
+    "accumulationRoot": "0x0000000000000000000000000000000000000000000000000000000000000000"},
+   "status": "ok",
+   "name": "Recent history",
+   "id": "history",
+   "gp": "§7 (eq. recenthistorydef; β′)",
+   "changes":
+   [{"key": "0x03000000000000000000000000000000000000000000000000000000000000",
+     "entry": "β recent history",
+     "before":
+     {"truncated": true,
+      "len": 1422,
+      "hex":
+      "0x0804ebce5f79b08355e23db2ff47609b1593c8f13ab7ec28f65846a10b841874d3b4c11951957c6f8f642c4af61cd6b2"},
+     "after":
+     {"truncated": true,
+      "len": 1390,
+      "hex":
+      "0x08bf0b108794401c495c76f5c43c52cd0a379f31120811c7d8d90d182c8e410fe9e884038e46068eaab1df24317c855e"}}]},
+  {"summary": {"preimages": []},
+   "status": "ok",
+   "name": "Preimages",
+   "id": "preimages",
+   "gp": "§12.4 (δ′)",
+   "changes": []},
+  {"summary":
+   {"poolSizes": [8, 8],
+    "authorizersUsed":
+    [{"core": 1,
+      "authorizer": "0x2357426f2313559a271d6782dc00197b379f79cbe3c6a1e72f61f7b592c509f8"}]},
+   "status": "ok",
+   "name": "Authorizer pools",
+   "id": "authorizations",
+   "gp": "§8 (α′)",
+   "changes": []},
+  {"summary":
+   {"π′_V[author]":
+    {"tickets": 0,
+     "preimagesSize": 0,
+     "preimages": 0,
+     "guarantees": 1,
+     "blocks": 1,
+     "assurances": 0},
+    "π_V[author]":
+    {"tickets": 0,
+     "preimagesSize": 226,
+     "preimages": 1,
+     "guarantees": 7,
+     "blocks": 4,
+     "assurances": 10},
+    "epochRollover": true,
+    "author": 3},
+   "status": "ok",
+   "name": "Statistics",
+   "id": "statistics",
+   "gp": "§13 (π′)",
+   "changes":
+   [{"key": "0x0d000000000000000000000000000000000000000000000000000000000000",
+     "entry": "π statistics",
+     "before":
+     {"truncated": true,
+      "len": 95,
+      "hex":
+      "0x0602000000050800000000070901000187e1050804000180e2070a020000000709020001c2df91050806000000000000"},
+     "after":
+     {"truncated": true,
+      "len": 135,
+      "hex":
+      "0x060000000001000000000001000000000000000100000001000000000000000000000000000602000000050900000000"}}]}],
+ "source":
+ {"repo": "jam-conformance/jam-fuzzing",
+  "path": "fuzz-proto/examples/0.8.1/no_forks/00000013_fuzzer_import_block.bin",
+  "commit": "15f206d7e79b3db5f70eea6512766bf7aed665fb"},
+ "result": "imported",
+ "recordedResponse": "0x35165a1c0ebf4f71e3b2557ca5792d03d287da84204780543879619bb6d0cd96",
+ "preStateRoot": "0xc57ad6ec1c3e22b5c29868f6118ebeb156490999b017400023f26dad7f4475b8",
+ "postStateRoot": "0x35165a1c0ebf4f71e3b2557ca5792d03d287da84204780543879619bb6d0cd96",
+ "params": "tiny",
+ "label": "Epoch change",
+ "id": "epoch",
+ "error": null,
+ "checks":
+ ["staged stages agree with JAM.importBlockWith (state root and T(σ′), or the error)",
+  "JAM.importBlockWith agrees with the response recorded in the session"],
+ "block":
+ {"winnersMark": false,
+  "slot": 12,
+  "priorStateRoot": "0xc57ad6ec1c3e22b5c29868f6118ebeb156490999b017400023f26dad7f4475b8",
+  "parent": "0x07b281d5c3aa9d59ff84d12f080455662572d4d1188ceb419f8b097e2176f953",
+  "headerHash": "0x89af1fa3d4c3202d506c4029430b927409c0e1f56145da5e55268320f0ba5eba",
+  "extrinsic":
+  {"verdicts": 0,
+   "tickets": 0,
+   "preimages": 0,
+   "guarantees": 1,
+   "faults": 0,
+   "culprits": 0,
+   "assurances": 6},
+  "epochMark": true,
+  "author": 3}}

@@ -263,6 +263,15 @@ jobs:
             tail -1 "$RUNNER_TEMP/session-$d.txt" | grep -q ': 102/102 responses as recorded$' || { echo "::error::0.8.1 $d: expected 102/102"; exit 1; }
           done
 
+      # Test-only exporter for the "One block, proved" page (docs/blockviz.md): four blocks of the
+      # sessions above, stage by stage. It checks its stages against JAM.importBlockWith and the
+      # recorded responses, and its output must match the committed docs/blockviz/*.json.
+      - name: "blockviz: export the stage-by-stage blocks and check they regenerate"
+        run: |
+          lake build blockviz
+          .lake/build/bin/blockviz "$RUNNER_TEMP/blockviz"
+          diff -r docs/blockviz "$RUNNER_TEMP/blockviz" > /dev/null || { echo "::error::docs/blockviz differs from blockviz's output"; exit 1; }
+
       # The fuzzer's tiny chain (jam-fuzzing fuzz-proto/README.md, "Protocol Parameters") is the one
       # these traces use; minifuzz's example sessions do not reach accumulate gas, so this is what
       # catches a wrong 𝖦_A or 𝖦_I (1000/1000 with the protocol's values, 494/1000 without).

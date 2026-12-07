@@ -69,6 +69,12 @@ lean_exe profile where
   srcDir := "target"
   root := `Profile
 
+/-- Block import, stage by stage, as JSON (test-only; `docs/blockviz.md`): `blockviz OUTDIR [SESSIONS]`,
+    run from the repository root after `target/scripts/fetch-jam-fuzzing.sh`. -/
+lean_exe blockviz where
+  srcDir := "target"
+  root := `BlockViz
+
 /-- JamCrypto's Ed25519 and Bandersnatch VRF vectors: `lake build cryptotest &&
     .lake/build/bin/cryptotest [DIR]`, run from the repository root (default `JamCryptoTest/vectors`). -/
 lean_exe cryptotest where

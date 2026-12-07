@@ -265,7 +265,10 @@ def stagedImport (params : Params) (c : Crypto) (chain : Chain) (σ : State) (B 
         ("assurers", arr (X.assurances.map fun a => num a.assurer)),
         ("newlyAvailable", arr (avail.map reportJ)),
         ("coresPendingBefore", arr ((coresPending dOut.assignments).map num)),
-        ("coresPendingAfter", arr ((coresPending rhoDD).map num))]
+        ("coresPendingAfter", arr ((coresPending rhoDD).map num)),
+        ("|κ|", num σ.active.length),
+        ("assurancesPerCore", arr ((List.range dOut.assignments.length).map fun c =>
+          num (X.assurances.filter fun a => a.bitfield.getD c false).length))]
       after := σ6 }) }
   -- §11.3–§11.5: guarantees.
   let anc := chain.ancestors ++ [H]
@@ -309,6 +312,9 @@ def stagedImport (params : Params) (c : Crypto) (chain : Chain) (σ : State) (B 
   out := { out with stages := out.stages.push (
     { id := "accumulation", name := "Accumulation", gp := "§12 (eq. accseq, accpar, accone; ω′, ξ′, δ‡, χ′, ι′, φ′, θ′)"
       summary := [("available", num avail.length),
+        ("gas", obj [("𝖦_T", num params.blockAccGas), ("𝖦_A", num params.reportAccGas),
+          ("𝖢", num params.coreCount), ("Σ χ_Z", num accPre.pstate.alwaysAcc.values.sum),
+          ("g", num (accGasBudget params accPre.pstate.alwaysAcc))]),
         ("serviceStats", arr (acc.stats.map fun (s, (n, t, g)) =>
           obj [("service", num s), ("reports", num n), ("transfers", num t), ("gasUsed", num g)])),
         ("outputs", arr (acc.outputs.map fun (s, h) => obj [("service", num s), ("hash", str (hx h))])),
@@ -397,7 +403,7 @@ def hostName (n : Nat) : String :=
   | 6 => "info" | 16 => "bless" | 17 => "assign" | 18 => "designate" | 19 => "checkpoint"
   | 20 => "new" | 21 => "upgrade" | 22 => "transfer" | 23 => "eject" | 24 => "query"
   | 25 => "solicit" | 26 => "forget" | 27 => "yield" | 28 => "provide" | 29 => "supervisor"
-  | _ => s!"unknown ({n}): WHAT"
+  | _ => s!"unknown ({n}): ω₇ = WHAT"
 
 def statusS : PVM.Status → String
   | .cont => "continue" | .halt => "halt" | .panic => "panic" | .oog => "out of gas"
@@ -430,14 +436,40 @@ def record (cap tailN : Nat) (acc tl : Array Json) (j : Json) : Array Json × Ar
 
 def tailN : Nat := 40
 
+/-- What `traceRun` records: the first `cap` steps and the last `tailN` (`record`), every host
+    call, and the gas at every step where it changed (gas is charged once per basic block, and by
+    host calls). -/
+structure Rec where
+  acc : Array Json := #[]
+  tl : Array Json := #[]
+  hosts : Array Json := #[]
+  gas : Array (Nat × Nat) := #[]
+
+def Rec.step (cap : Nat) (r : Rec) (j : Json) (n : Nat) (g0 g1 : UInt64) : Rec :=
+  let (acc, tl) := record cap tailN r.acc r.tl j
+  { r with acc, tl, gas := if g0 != g1 then r.gas.push (n, g1.toNat) else r.gas }
+
+def Rec.host (r : Rec) (n pc h : Nat) (g0 g1 : UInt64) (st : String) : Rec :=
+  let j := obj [("n", num n), ("pc", num pc), ("index", num h), ("name", str (hostName h)),
+    ("gasBefore", num g0.toNat), ("gasAfter", num g1.toNat), ("status", str st)]
+  let gas := if g0 != g1 then r.gas.push (n, g1.toNat) else r.gas
+  { r with hosts := r.hosts.push j, gas }
+
+/-- At most `k` points of a series, evenly spaced, always keeping the first and the last. -/
+def downsample (xs : Array (Nat × Nat)) (k : Nat) : Array (Nat × Nat) :=
+  if xs.size ≤ k || k < 2 then xs
+  else
+    let idx := (List.range k).map fun i => i * (xs.size - 1) / (k - 1)
+    (idx.eraseDups.map fun i => xs[i]!).toArray
+
 /-- `PVM.psiHFuel` with `PVM.runFuel` inlined, recording at most `cap` steps (and counting all).
     Each step is `PVM.runFuel`'s on the program prepared once (`PVM.Prepared.run`, equal to
     `PVM.runFuel` by `PVM.run_prepare`): `deblob p i` is `some P` exactly when
     $\mathfrak{v}_{\text{blob}}$ and $\mathfrak{v}_{\text{inst}}(\imath)$ hold, and `Prepared.step` is
     `Program.step` (`PVM.Prepared.step_prepare`). -/
 def traceRun {X : Type} (p : ByteArray) (Q : PVM.Prepared) (f : PVM.HostFn X) (cap : Nat) :
-    Nat → Nat → UInt64 → Bool → PVM.Regs → PVM.Memory → X → Array Json × Array Json → Nat →
-      (Array Json × Array Json) × Nat × PVM.HostRunResult X
+    Nat → Nat → UInt64 → Bool → PVM.Regs → PVM.Memory → X → Rec → Nat →
+      Rec × Nat × PVM.HostRunResult X
   | 0, i, gas, ch, ω, μ, x, acc, n =>
     (acc, n, { status := .panic, pc := i, gas, charged := ch, regs := ω, mem := μ, ctx := x })
   | fuel + 1, i, gas, ch, ω, μ, x, acc, n =>
@@ -448,22 +480,23 @@ def traceRun {X : Type} (p : ByteArray) (Q : PVM.Prepared) (f : PVM.HostFn X) (c
       let ins := instrS (Q.infoAt i).instr
       match r.status with
       | .cont =>
-        let acc := record cap tailN acc.1 acc.2 (stepJ n i ins gas r.gas ω r.regs "continue" none)
+        let acc := acc.step cap (stepJ n i ins gas r.gas ω r.regs "continue" none) n gas r.gas
         traceRun p Q f cap fuel r.pc r.gas r.charged r.regs r.mem x acc (n + 1)
       | .halt | .panic =>
-        let acc := record cap tailN acc.1 acc.2 (stepJ n i ins gas r.gas ω r.regs (statusS r.status) none)
+        let acc := acc.step cap (stepJ n i ins gas r.gas ω r.regs (statusS r.status) none) n gas r.gas
         (acc, n + 1, { status := r.status, pc := 0, gas := r.gas, charged := false,
                        regs := r.regs, mem := r.mem, ctx := x })
       | .host h =>
         -- Ψ returns ⟨ħ, ı, ϱ', ϱ̃, ω, μ⟩; Ψ_H runs the handler and continues at ı + 1 + skip(ı).
         let y := f h.toNat r.gas ω μ x
-        let acc := record cap tailN acc.1 acc.2 (stepJ n i ins gas r.gas ω ω (statusS r.status) (some (h.toNat, y.gas, y.regs)))
+        let acc := acc.step cap (stepJ n i ins gas r.gas ω ω (statusS r.status) (some (h.toNat, y.gas, y.regs))) n gas r.gas
+        let acc := acc.host n i h.toNat r.gas y.gas (statusS y.status.toStatus)
         match y.status with
         | .cont => traceRun p Q f cap fuel (PVM.blobNext p i) y.gas r.charged y.regs y.mem y.ctx acc (n + 1)
         | s => (acc, n + 1, { status := s.toStatus, pc := i, gas := y.gas, charged := r.charged,
                               regs := y.regs, mem := y.mem, ctx := y.ctx })
       | s =>
-        let acc := record cap tailN acc.1 acc.2 (stepJ n i ins gas r.gas ω ω (statusS s) none)
+        let acc := acc.step cap (stepJ n i ins gas r.gas ω ω (statusS s) none) n gas r.gas
         (acc, n + 1, { status := s, pc := i, gas := r.gas, charged := r.charged, regs := ω, mem := μ, ctx := x })
 
 def outS : PVM.InvOutput → String
@@ -491,7 +524,7 @@ def pvmTrace (params : Params) (σ : State) (entropy : List UInt8) (slot : Nat)
   let q := editQueue ((pre.ready.drop m).flatten ++ (pre.ready.take m).flatten ++ rQ) (pkgs rBang)
   let rStar := rBang ++ readyOrder q
   let e := pre.pstate
-  let g : Nat := max params.blockAccGas (params.reportAccGas * params.coreCount + e.alwaysAcc.values.sum)
+  let g : Nat := accGasBudget params e.alwaysAcc
   let f := e.alwaysAcc
   -- JAM.accSeq, first round, t = []
   let gI : Int := g
@@ -517,7 +550,7 @@ def pvmTrace (params : Params) (σ : State) (entropy : List UInt8) (slot : Nat)
   let some (p, ω, μ) := PVM.standardInit code args | return none
   let some P := PVM.Blob.parse? p | return none
   let (steps, total, res) := traceRun p P.prepare (accHostFn env) cap (PVM.runMeasure p 5 g64 false + 10 ^ 7)
-    5 g64 false ω μ (x, x) (#[], #[]) 0
+    5 g64 false ω μ (x, x) {} 0
   let (u, o, _) := PVM.invocationResult g64 res
   -- the model's own answer
   let want := accOne params entropy slot e [] r f s
@@ -528,7 +561,11 @@ def pvmTrace (params : Params) (σ : State) (entropy : List UInt8) (slot : Nat)
     ("codeHash", str (hx a.codeHash)), ("codeSize", num code.size),
     ("programSize", num p.size),
     ("initialRegs", arr ((List.range 13).map fun k => num (ω.toArray.getD k 0).toNat)),
-    ("steps", Json.arr steps.1), ("lastSteps", Json.arr steps.2), ("totalSteps", num total),
+    ("steps", Json.arr steps.acc), ("lastSteps", Json.arr steps.tl), ("totalSteps", num total),
+    ("hostCalls", Json.arr steps.hosts),
+    ("gasChanges", num steps.gas.size),
+    ("gasSeries", arr ((downsample (#[(0, g64.toNat)] ++ steps.gas ++ #[(total, (g64 - u.toUInt64).toNat)]) 1200).toList.map
+      fun (n, g) => arr [num n, num g])),
     ("cap", num cap),
     ("gasUsed", num u), ("output", str (outS o)), ("exit", str (statusS res.status)),
     ("checkedAgainst", str "JAM.accOne (gas used) and PVM.psiM (gas used, output)")]

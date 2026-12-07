@@ -35,7 +35,7 @@
     "12.23": { "kind": "type", "name": "JAM.AccOut" },
     "12.24": { "kind": "def", "name": "JAM.accOne" },
     "12.25": { "kind": "inline", "name": "JAM.accumulate", "at": "let (n, e', b, u, t) ← accSeq",
-               "note": "g is the binding `let g : Nat :=` two lines above" },
+               "note": "g is `JAM.accGasBudget`, bound by `let g : Nat :=` two lines above" },
     "12.26": { "kind": "inline", "name": "JAM.accumulate", "at": "let theta :=",
                "note": "ordered by service, then hash" },
     "12.27": { "kind": "inline", "name": "JAM.accumulate", "at": "pstate := { e' with accounts }",

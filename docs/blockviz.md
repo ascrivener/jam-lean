@@ -92,6 +92,8 @@ The accumulation block is the first block in `no_forks` that makes a report avai
   - a summary of what it computed;
   - `changes`, the state entries (T(σ), GP §D) that differ from the state after the previous stage. Each entry has its label, its key, and its value before and after (hex, cut to 48 octets, with the length).
 
+  Some summaries hold the inputs of an equation for the page's "for this block" lines. Assurances give `|κ|` and `assurancesPerCore`, the number of assurances whose bitfield sets each core (eq. 11.16). Accumulation gives `gas`: 𝖦_T, 𝖦_A, 𝖢, Σ χ_Z and g = max(𝖦_T, 𝖦_A·𝖢 + Σ χ_Z), the same expression as `JAM.accumulate`'s (GP §12.3).
+
   Intermediate values go into the component they become: ρ†, ρ‡ and ρ′ go in C(10), β†_H in C(3) and δ‡ in the service entries. A rejected block's last stage has `status: "rejected"` and the error.
 - `preStateRoot`, `postStateRoot`, `stateChanges` (the whole block's diff), `result`, `error`.
 - `recorded`: the comparison with the input's recorded answer (above).
@@ -101,7 +103,13 @@ The accumulation block is the first block in `no_forks` that makes a report avai
   - the registers it changed, and the whole register file after it;
   - for `ecalli`, the host call's name, gas and register changes.
 
-`target/scripts/check-blockviz.py OUT.json` checks a file's shape.
+  It also covers the whole run, not just the excerpt:
+
+  - `hostCalls`: every host call in order. Each has its step number `n`, pc, index and name (GP v0.8.1 Appendix B; an index with no host function is named `unknown (n): ω₇ = WHAT`), gas before and after, and the status the run continues with.
+  - `gasChanges`: how many steps changed the gas (174,970 steps and 34,704 changes in `accumulation.json`).
+  - `gasSeries`: at most 1,200 `[step, gas]` points, evenly sampled from those changes. It always keeps `[0, gasLimit]` and `[totalSteps, gasLimit − gasUsed]`.
+
+`target/scripts/check-blockviz.py OUT.json` checks a file's shape. For the PVM it also checks that the gas series runs from the limit to the gas left, forward in steps with gas never rising, and that the host calls are in step order within the run.
 
 ## Why the numbers can be trusted
 

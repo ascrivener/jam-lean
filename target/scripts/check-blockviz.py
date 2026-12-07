@@ -69,8 +69,24 @@ def check(path, want):
     if "pvm" in j:
         pv = j["pvm"]
         for k, t in [("steps", list), ("lastSteps", list), ("totalSteps", int), ("gasUsed", int),
-                     ("gasLimit", int), ("initialRegs", list)]:
+                     ("gasLimit", int), ("initialRegs", list), ("hostCalls", list),
+                     ("gasChanges", int), ("gasSeries", list)]:
             need(pv, k, t, "pvm")
+        # the gas series runs from (0, limit) to (total, limit - used), forward in steps, gas never rising
+        gs = pv["gasSeries"]
+        if not gs or gs[0] != [0, pv["gasLimit"]] or \
+                gs[-1] != [pv["totalSteps"], pv["gasLimit"] - pv["gasUsed"]]:
+            fail(f"{path}: pvm.gasSeries must start at [0, gasLimit] and end at [totalSteps, gasLimit - gasUsed]")
+        if any(not (x[0] < y[0] and x[1] >= y[1]) for x, y in zip(gs, gs[1:])):
+            fail(f"{path}: pvm.gasSeries must go forward in steps with gas never rising")
+        last = -1
+        for h in pv["hostCalls"]:
+            for k, t in [("n", int), ("index", int), ("name", str), ("pc", int), ("gasBefore", int),
+                         ("gasAfter", int), ("status", str)]:
+                need(h, k, t, "pvm.hostCalls[]")
+            if not (last < h["n"] < pv["totalSteps"]) or h["gasAfter"] > h["gasBefore"]:
+                fail(f"{path}: pvm.hostCalls must be in step order, within the run, with gas never rising")
+            last = h["n"]
     if want == "--agrees" and not agrees:
         fail(f"{path}: recorded.agrees is false: {json.dumps(rec)}")
     if want == "--disagrees" and agrees:

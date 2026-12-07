@@ -78,10 +78,12 @@
    "gp": "§5 (H_I), §6.4 (H_S, H_V)",
    "changes": []},
   {"summary":
-   {"newlyAvailable": [],
+   {"|κ|": 6,
+    "newlyAvailable": [],
     "coresPendingBefore": [],
     "coresPendingAfter": [],
     "assurers": [],
+    "assurancesPerCore": [0, 0],
     "assurances": 0},
    "status": "ok",
    "name": "Availability assurances",

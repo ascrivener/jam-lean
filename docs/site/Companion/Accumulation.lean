@@ -371,9 +371,13 @@ the outputs $`\theta'`, or the error that makes the block invalid:
 
 {leanSource JAM.accumulate}
 
+The gas $`g` is its own function, so that other tools can read the same value:
+
+{leanSource JAM.accGasBudget}
+
 How the code maps to the equations:
 
-* `g` and the call to {api}`JAM.accSeq` are {eq}`12.25`; `params.blockAccGas`, `params.reportAccGas` and
+* `g` ({api}`JAM.accGasBudget`) and the call to {api}`JAM.accSeq` are {eq}`12.25`; `params.blockAccGas`, `params.reportAccGas` and
   `params.coreCount` are $`\mathsf{G}_T`, $`\mathsf{G}_A` and $`\mathsf{C}`. The partial state is
   `pre.pstate`, and its `alwaysAcc` is $`\chi_\mathbf{z}`. `rounds` is the fuel for $`\Delta_+`.
 * `stats` is $`\mathbf{S}`, with `N`, `T`, `G` for $`N(s)`, $`X(s)`, $`G(s)`; `accounted` is

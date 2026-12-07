@@ -314,8 +314,7 @@ def stagedImport (params : Params) (c : Crypto) (chain : Chain) (σ : State) (B 
       summary := [("available", num avail.length),
         ("gas", obj [("𝖦_T", num params.blockAccGas), ("𝖦_A", num params.reportAccGas),
           ("𝖢", num params.coreCount), ("Σ χ_Z", num accPre.pstate.alwaysAcc.values.sum),
-          ("g", num (max params.blockAccGas
-            (params.reportAccGas * params.coreCount + accPre.pstate.alwaysAcc.values.sum)))]),
+          ("g", num (accGasBudget params accPre.pstate.alwaysAcc))]),
         ("serviceStats", arr (acc.stats.map fun (s, (n, t, g)) =>
           obj [("service", num s), ("reports", num n), ("transfers", num t), ("gasUsed", num g)])),
         ("outputs", arr (acc.outputs.map fun (s, h) => obj [("service", num s), ("hash", str (hx h))])),
@@ -525,7 +524,7 @@ def pvmTrace (params : Params) (σ : State) (entropy : List UInt8) (slot : Nat)
   let q := editQueue ((pre.ready.drop m).flatten ++ (pre.ready.take m).flatten ++ rQ) (pkgs rBang)
   let rStar := rBang ++ readyOrder q
   let e := pre.pstate
-  let g : Nat := max params.blockAccGas (params.reportAccGas * params.coreCount + e.alwaysAcc.values.sum)
+  let g : Nat := accGasBudget params e.alwaysAcc
   let f := e.alwaysAcc
   -- JAM.accSeq, first round, t = []
   let gI : Int := g

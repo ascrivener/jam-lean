@@ -257,6 +257,12 @@ def accSeq : Nat → Int → List DeferredTransfer → List WorkReport → Parti
 
 end
 
+/-- The gas available to a block's accumulation, $g = \max(\mathsf{G}_T, \mathsf{G}_A \cdot \mathsf{C} +
+    \sum_{x \in \mathcal{V}(\chi_\mathbf{z})} x)$ (GP v0.8.1 §12 "Final State Integration", the `let g`
+    line of the gather that ends in eq. 12.25). `alwaysAcc` is $\chi_\mathbf{z}$. -/
+def accGasBudget (params : Params) (alwaysAcc : Std.ExtTreeMap Nat Nat) : Nat :=
+  max params.blockAccGas (params.reportAccGas * params.coreCount + alwaysAcc.values.sum)
+
 /-- The accumulation state transition (GP §12) for the block with timeslot `slot` and newly
     available reports $\mathbf{R}$. -/
 def accumulate (params : Params) (pre : AccState) (slot : Nat) (reports : List WorkReport) :
@@ -270,7 +276,7 @@ def accumulate (params : Params) (pre : AccState) (slot : Nat) (reports : List W
   let q := editQueue ((pre.ready.drop m).flatten ++ (pre.ready.take m).flatten ++ rQ) (pkgs rBang)
   let rStar := rBang ++ readyOrder q
   let e := pre.pstate
-  let g : Nat := max params.blockAccGas (params.reportAccGas * params.coreCount + e.alwaysAcc.values.sum)
+  let g : Nat := accGasBudget params e.alwaysAcc
   let rounds := rStar.length + g / Constants.CgasT + 2
   let (n, e', b, u, t) ← accSeq params pre.entropy slot rounds g [] rStar e e.alwaysAcc
   -- statistics S(s) = (N(s), T(s), G(s))

@@ -66,6 +66,12 @@ def check(path, want):
     agrees = need(rec, "agrees", bool, "recorded")
     for k in ("recorded", "model"):
         need(need(rec, k, dict, "recorded"), "kind", str, f"recorded.{k}")
+    # the accumulation statistics S(s) = (N(s), X(s), G(s)), GP v0.8.1 eq. 12.29
+    for st in j["stages"]:
+        if st["id"] == "accumulation":
+            for x in need(st["summary"], "serviceStats", list, "accumulation.summary"):
+                for k in ("service", "digests", "transfers", "gasUsed"):
+                    need(x, k, int, "accumulation.summary.serviceStats[]")
     if "pvm" in j:
         pv = j["pvm"]
         for k, t in [("steps", list), ("lastSteps", list), ("totalSteps", int), ("gasUsed", int),

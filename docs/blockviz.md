@@ -92,7 +92,7 @@ The accumulation block is the first block in `no_forks` that makes a report avai
   - a summary of what it computed;
   - `changes`, the state entries (T(σ), GP §D) that differ from the state after the previous stage. Each entry has its label, its key, and its value before and after (hex, cut to 48 octets, with the length).
 
-  Some summaries hold the inputs of an equation for the page's "for this block" lines. Assurances give `|κ|` and `assurancesPerCore`, the number of assurances whose bitfield sets each core (eq. 11.16). Accumulation gives `gas`: 𝖦_T, 𝖦_A, 𝖢, Σ χ_Z and g, which is `JAM.accGasBudget`, the function `JAM.accumulate` itself uses for g = max(𝖦_T, 𝖦_A·𝖢 + Σ χ_Z) (GP v0.8.1 §12, "Final State Integration").
+  The accumulation summary's `serviceStats` holds S(s) = (N(s), X(s), G(s)) of eq. 12.29 as `digests`, `transfers` and `gasUsed`. Some summaries hold the inputs of an equation for the page's "for this block" lines. Assurances give `|κ|` and `assurancesPerCore`, the number of assurances whose bitfield sets each core (eq. 11.16). Accumulation gives `gas`: 𝖦_T, 𝖦_A, 𝖢, Σ χ_Z and g, which is `JAM.accGasBudget`, the function `JAM.accumulate` itself uses for g = max(𝖦_T, 𝖦_A·𝖢 + Σ χ_Z) (GP v0.8.1 §12, "Final State Integration").
 
   Intermediate values go into the component they become: ρ†, ρ‡ and ρ′ go in C(10), β†_H in C(3) and δ‡ in the service entries. A rejected block's last stage has `status: "rejected"` and the error.
 - `preStateRoot`, `postStateRoot`, `stateChanges` (the whole block's diff), `result`, `error`.

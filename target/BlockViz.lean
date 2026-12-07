@@ -316,7 +316,7 @@ def stagedImport (params : Params) (c : Crypto) (chain : Chain) (σ : State) (B 
           ("𝖢", num params.coreCount), ("Σ χ_Z", num accPre.pstate.alwaysAcc.values.sum),
           ("g", num (accGasBudget params accPre.pstate.alwaysAcc))]),
         ("serviceStats", arr (acc.stats.map fun (s, (n, t, g)) =>
-          obj [("service", num s), ("reports", num n), ("transfers", num t), ("gasUsed", num g)])),
+          obj [("service", num s), ("digests", num n), ("transfers", num t), ("gasUsed", num g)])),
         ("outputs", arr (acc.outputs.map fun (s, h) => obj [("service", num s), ("hash", str (hx h))])),
         ("accumulationRoot", str (hx accRoot)),
         ("readyQueued", num (acc.state.ready.map List.length).sum)]

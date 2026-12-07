@@ -256,7 +256,7 @@
       "hex":
       "0x000116021aea45cb65e49f0ddc4d43fcc742e990b7a8edfd656002d5e2fe6ca698749f180000e4795f06570f6c8e60ba"}}]},
   {"summary":
-   {"serviceStats": [{"transfers": 0, "service": 0, "reports": 2, "gasUsed": 1098139}],
+   {"serviceStats": [{"transfers": 0, "service": 0, "gasUsed": 1098139, "digests": 2}],
     "readyQueued": 0,
     "outputs": [],
     "gas": {"𝖦_T": 20000000, "𝖦_A": 10000000, "𝖢": 2, "Σ χ_Z": 0, "g": 20000000},

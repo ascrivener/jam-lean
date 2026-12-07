@@ -1,24 +1,34 @@
 import Lean.Data.Json
 import JamTarget.Replay
 
-/-! # Block import, stage by stage (`lake exe blockviz OUTDIR`)
+/-! # Block import, stage by stage (`blockviz`, `docs/blockviz.md`)
 
-A test-only exporter for the "One block, proved" page. It replays the official GP v0.8.1 fuzzer
-sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, pinned by `scripts/fetch-jam-fuzzing.sh`)
-through the session handler, and for a few chosen blocks writes one JSON file each: the stages of
-`JAM.importBlockWith` in the order its body runs them, with what each stage computed and the state
-entries it changed, the final state root, and for a rejected block the stage and the error.
+The exporter for the "One block through the Gray Paper" page. For one block it writes JSON: the
+stages of `JAM.importBlockWith` in the order its body runs them, with what each stage computed and
+the state entries it changed, the final state root, and for a rejected block the stage and the
+error. Its inputs:
+
+* `blockviz [OPTIONS] TRACE.bin`: a trace step ℰ(pre-state, block, post-state) (the fuzz-reports
+  trace format of `vectors/readings/trace`); the headers of `genesis.bin` and the earlier steps in
+  the same directory are the chain's ancestors;
+* `blockviz [OPTIONS] --session DIR --step N`: request N of a fuzzer session directory, replayed
+  through the target's session handler;
+* `blockviz --examples OUTDIR [SESSIONS]`: the four committed examples (`docs/blockviz/`), from the
+  official GP v0.8.1 fuzzer sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, pinned by
+  `target/scripts/fetch-jam-fuzzing.sh`).
 
 `stagedImport` repeats `JAM.importBlockWith`'s body step by step, calling the same section
 functions with the same arguments, and keeps the intermediate states. It is not trusted: for every
 exported block the exporter also runs `JAM.importBlockWith` itself and checks that the result is the
-same (the same posterior state root and serialized state, or the same error), and that the session
-recorded the same response; a mismatch is fatal.
+same (the same posterior state root and serialized state, or the same error); a mismatch is fatal.
+Υ's answer is compared with the one the input recorded (the session's response, or the trace step's
+post-state root) and the comparison is reported in the output's `recorded` field. Only the examples
+require agreement.
 
-For the accumulation block it also writes a PVM step trace of one accumulate invocation (Ψ_A of the
-first service accumulated in the first round), run by `traceRun`, a copy of `PVM.psiHFuel` and
-`PVM.runFuel` that records each step. The traced run's gas used and output are checked against
-`JAM.accOne` on the same arguments.
+When the block is imported and accumulation runs a service, it also writes a PVM step trace of one
+accumulate invocation (Ψ_A of the first service accumulated in the first round), run by
+`traceRun`, a copy of `PVM.psiHFuel` and `PVM.runFuel` that records each step. The traced run's gas
+used and output are checked against `JAM.accOne` and `PVM.psiM` on the same arguments (fatal).
 
 Nothing in `JAM/`, `PVM/` or `JamCrypto/` imports this.
 -/
@@ -463,9 +473,11 @@ def outS : PVM.InvOutput → String
 
 /-- The PVM trace of Ψ_A for the first service accumulated in Δ+'s first round (GP v0.8.1 eq.
     `accseq`, `accpar`, `accone`): the same i, f and reports as `JAM.accumulate` and `JAM.accSeq`
-    compute, with no deferred transfers (the first round has none). -/
+    compute, with no deferred transfers (the first round has none). `none` when there is nothing to
+    trace (no service in the first round, or its code is missing or not a program); an error when the
+    traced run differs from `JAM.accOne` or `PVM.psiM`. -/
 def pvmTrace (params : Params) (σ : State) (entropy : List UInt8) (slot : Nat)
-    (reports : List WorkReport) (cap : Nat) : Except String Json := do
+    (reports : List WorkReport) (cap : Nat) : Except String (Option Json) := do
   -- JAM.accumulate: R*, g, f
   let E := params.epochLen
   let m := slot % E
@@ -488,7 +500,7 @@ def pvmTrace (params : Params) (σ : State) (entropy : List UInt8) (slot : Nat)
   let i := ((List.range (rStar.length + 1)).filter fun k => prefixGas k + fixedGas ≤ gI).getLast?.getD 0
   let r := rStar.take i
   let ss := ((r.flatMap fun w => w.digests.map (·.service)) ++ f.keys).eraseDups.mergeSort
-  let some s := ss.head? | throw "no service accumulated in the first round"
+  let some s := ss.head? | return none
   -- JAM.accOne / psiA / psiARun with no transfers
   let iU := r.flatMap fun w => (w.digests.filter (·.service == s)).map fun d =>
     AccumulateInput.operand
@@ -496,14 +508,14 @@ def pvmTrace (params : Params) (σ : State) (entropy : List UInt8) (slot : Nat)
         authorizer := w.authorizerHash, payloadHash := d.payloadHash, gasLimit := d.gasLimit,
         authTrace := w.authTrace, result := d.result }
   let gas := f.getD s 0 + (r.flatMap fun w => (w.digests.filter (·.service == s)).map (·.gasLimit)).sum
-  let some a := e.accounts.get? s | throw s!"service {s} is not an account"
-  let some code := a.code | throw s!"service {s} has no code"
+  let some a := e.accounts.get? s | return none
+  let some code := a.code | return none
   let env : AccEnv := { params := params, slot := slot, entropy := entropy, inputs := iU, code := code }
   let x := initImplications e s slot entropy ∅
   let args : ByteArray := ⟨(Codec.nat slot ++ Codec.nat s ++ Codec.nat iU.length).toArray⟩
   let g64 := UInt64.ofNat (min gas (2 ^ 64 - 1))
-  let some (p, ω, μ) := PVM.standardInit code args | throw "Y(p, a) = ∅"
-  let some P := PVM.Blob.parse? p | throw "the program does not parse"
+  let some (p, ω, μ) := PVM.standardInit code args | return none
+  let some P := PVM.Blob.parse? p | return none
   let (steps, total, res) := traceRun p P.prepare (accHostFn env) cap (PVM.runMeasure p 5 g64 false + 10 ^ 7)
     5 g64 false ω μ (x, x) (#[], #[]) 0
   let (u, o, _) := PVM.invocationResult g64 res
@@ -512,7 +524,7 @@ def pvmTrace (params : Params) (σ : State) (entropy : List UInt8) (slot : Nat)
   if u != want.gasUsed then throw s!"traced gas used {u} ≠ accOne's {want.gasUsed}"
   let (u', o', _) := PVM.psiM code 5 g64 args (accHostFn env) (x, x)
   if u != u' || outS o != outS o' then throw "traced run differs from psiM"
-  return obj [("service", num s), ("gasLimit", num gas), ("inputs", num iU.length),
+  return some <| obj [("service", num s), ("gasLimit", num gas), ("inputs", num iU.length),
     ("codeHash", str (hx a.codeHash)), ("codeSize", num code.size),
     ("programSize", num p.size),
     ("initialRegs", arr ((List.range 13).map fun k => num (ω.toArray.getD k 0).toNat)),
@@ -542,25 +554,62 @@ def blockJ (B : Block) : Json :=
       ("verdicts", num X.disputes.verdicts.length), ("culprits", num X.disputes.culprits.length),
       ("faults", num X.disputes.faults.length)])]
 
-/-- Export one block: run `stagedImport` and `JAM.importBlockWith`, check they agree with each other
-    and with the session's recorded response, and build the JSON. -/
-def exportBlock (pk : Pick) (p : Params) (c : Crypto) (chain : Chain) (σ : State) (B : Block)
-    (recorded : List UInt8) : Except String Json := do
+/-- What the input recorded for a block, to compare the model's answer with. -/
+inductive Recorded where
+  /-- A fuzzer session's response to the import request (tag 2: a state root; 255: an error). -/
+  | response (bytes : List UInt8)
+  /-- A trace step's post-state root; equal to the pre-state root when the block is rejected. -/
+  | postRoot (pre post : List UInt8)
+
+/-- The comparison of the model's answer with the recorded one, as a field (not a failure):
+    `agrees`, what was recorded, and what the model gave. -/
+def compareJ (rec : Recorded) (real : Except BlockError (State × ImportTrace)) : Json × Bool :=
+  let model := match real with
+    | .ok (σ', _) => obj [("kind", str "stateRoot"), ("stateRoot", str (hx σ'.root))]
+    | .error e => obj [("kind", str "error"), ("error", str (errS e))]
+  match rec with
+  | .response b =>
+    let recJ := if tagOf b == 255 then
+        obj [("kind", str "error"),
+          ("error", str (String.fromUTF8? ⟨(b.drop 2).toArray⟩ |>.getD "(not UTF-8)"))]
+      else if tagOf b == 2 then obj [("kind", str "stateRoot"), ("stateRoot", str (hx (b.drop 1)))]
+      else obj [("kind", str "other"), ("bytes", bytesJ b)]
+    let agrees := match real with
+      | .ok (σ', _) => tagOf b == 2 && b.drop 1 == σ'.root
+      | .error _ => tagOf b == 255
+    (obj [("source", str "the session's recorded response"), ("agrees", Json.bool agrees),
+      ("recorded", recJ), ("model", model),
+      ("note", str "an error matches any recorded error: the text of an error is not specified")], agrees)
+  | .postRoot pre post =>
+    let rejected := pre == post
+    let recJ := if rejected then
+        obj [("kind", str "error"), ("error", str "rejected (post-state root = pre-state root)"),
+          ("stateRoot", str (hx post))]
+      else obj [("kind", str "stateRoot"), ("stateRoot", str (hx post))]
+    let agrees := match real with
+      | .ok (σ', _) => !rejected && σ'.root == post
+      | .error _ => rejected
+    (obj [("source", str "the trace step's post-state root"), ("agrees", Json.bool agrees),
+      ("recorded", recJ), ("model", model)], agrees)
+
+/-- Export one block: run `stagedImport` and `JAM.importBlockWith`, check that they agree with each
+    other (a mismatch is fatal: the stages would not be Υ's), compare Υ's answer with the recorded
+    one (`compareJ`, reported in `recorded`), and build the JSON. With `pvm`, add the PVM trace of
+    the first accumulate invocation when the block is imported and accumulation runs a service. -/
+def exportBlock (id label : String) (source : Json) (specName : String) (p : Params) (c : Crypto)
+    (chain : Chain) (σ : State) (B : Block) (rec : Recorded) (pvm : Option Nat) :
+    Except String (Json × Bool) := do
   let st := stagedImport p c chain σ B
   let real := importBlockWith p c chain σ B
   -- agreement with Υ itself
   match real, st.final, st.failed with
   | .ok (σ', _), some s, none =>
     if s.root != σ'.root || s.serializeList != σ'.serializeList then
-      throw s!"{pk.id}: staged state differs from importBlockWith"
+      throw s!"{id}: staged state differs from importBlockWith"
   | .error e, none, some (_, _, e') =>
-    if !(e == e') then throw s!"{pk.id}: staged error {errS e'} ≠ importBlockWith's {errS e}"
-  | _, _, _ => throw s!"{pk.id}: staged and importBlockWith disagree on acceptance"
-  -- agreement with the recorded session response (tag 2 = state root, 255 = error)
-  let recOk := match real with
-    | .ok (σ', _) => tagOf recorded == 2 && recorded.drop 1 == σ'.root
-    | .error _ => tagOf recorded == 255
-  if !recOk then throw s!"{pk.id}: model's answer differs from the recorded response"
+    if !(e == e') then throw s!"{id}: staged error {errS e'} ≠ importBlockWith's {errS e}"
+  | _, _, _ => throw s!"{id}: staged and importBlockWith disagree on acceptance"
+  let (cmp, agrees) := compareJ rec real
   let mut prev := σ
   let mut stages : Array Json := #[]
   for s in st.stages do
@@ -575,25 +624,28 @@ def exportBlock (pk : Pick) (p : Params) (c : Crypto) (chain : Chain) (σ : Stat
   let (post, total) := match st.final with
     | some s => (Json.str (hx s.root), diffJ σ s)
     | none => (Json.null, arr [])
-  let recordedResp := if tagOf recorded == 255 then
-      str (String.fromUTF8? ⟨(recorded.drop 2).toArray⟩ |>.getD "(error)")
-    else str (hx (recorded.drop 1))
-  return obj [("id", str pk.id), ("label", str pk.label),
-    ("source", obj [("repo", str "jam-conformance/jam-fuzzing"),
-      ("commit", str "15f206d7e79b3db5f70eea6512766bf7aed665fb"),
-      ("path", str s!"fuzz-proto/examples/0.8.1/{pk.session}/{pk.file}")]),
-    ("params", str "tiny"), ("block", blockJ B),
+  let base := obj [("format", str "jam-lean blockviz 2"), ("id", str id), ("label", str label),
+    ("source", source), ("params", str specName),
+    ("ancestors", num chain.ancestors.length), ("block", blockJ B),
     ("preStateRoot", str (hx σ.root)), ("postStateRoot", post),
     ("result", str (if st.failed.isSome then "rejected" else "imported")),
     ("error", match st.failed with
       | some (id, _, e) => obj [("stage", str id), ("error", str (errS e))]
       | none => Json.null),
-    ("recordedResponse", recordedResp),
-    ("checks", arr [str "staged stages agree with JAM.importBlockWith (state root and T(σ′), or the error)",
-      str "JAM.importBlockWith agrees with the response recorded in the session"]),
+    ("recorded", cmp),
+    ("checks", arr [str "staged stages agree with JAM.importBlockWith (state root and T(σ′), or the error)"]),
     ("stages", Json.arr stages), ("stateChanges", total)]
+  -- Ψ_A's inputs: η′₀ (Safrole's posterior entropy) and R (the reports made available)
+  match pvm, real, st.final with
+  | some cap, .ok (_, t), some σ' =>
+    match ← pvmTrace p σ (σ'.eta.getD 0 []) B.header.slot t.available cap with
+    | some tr => return (base.setObjVal! "pvm" tr, agrees)
+    | none => return (base, agrees)
+  | _, _, _ => return (base, agrees)
 
-/-! ## Driver -/
+/-! ## The committed examples (`blockviz --examples OUTDIR`) -/
+
+def jamFuzzingCommit : String := "15f206d7e79b3db5f70eea6512766bf7aed665fb"
 
 def picks : List Pick :=
   [{ id := "ordinary", label := "Ordinary block", session := "no_forks",
@@ -603,13 +655,22 @@ def picks : List Pick :=
    { id := "rejected", label := "Rejected block", session := "forks",
      file := "00000002_fuzzer_import_block.bin" }]
 
+def pickSource (session file : String) : Json :=
+  obj [("repo", str "jam-conformance/jam-fuzzing"), ("commit", str jamFuzzingCommit),
+    ("path", str s!"fuzz-proto/examples/0.8.1/{session}/{file}")]
+
+/-- The request files of a session directory, in order. -/
+def sessionRequests (dir : System.FilePath) : IO (Array String × Array String) := do
+  let files := ((← dir.readDir).map (·.fileName)).filter (·.endsWith ".bin") |>.qsort (· < ·)
+  return (files, files.filter (fun f => (f.splitOn "_fuzzer_").length == 2))
+
 /-- Replay a session; at each request in `want` (by file name) export the block into `outDir`.
     With `accFirst`, also export the first block that makes reports available (so accumulation
-    runs a service), with its PVM trace. Returns the ids written. -/
+    runs a service), with its PVM trace. The examples must agree with the recorded responses.
+    Returns the ids written. -/
 def runSession (p : Params) (s0 : Session) (dir outDir : System.FilePath) (session : String)
     (want : List Pick) (accFirst : Bool) (cap : Nat) : IO (List String) := do
-  let files := ((← dir.readDir).map (·.fileName)).filter (·.endsWith ".bin") |>.qsort (· < ·)
-  let reqs := files.filter (fun f => (f.splitOn "_fuzzer_").length == 2)
+  let (files, reqs) ← sessionRequests dir
   let lastWanted := (want.map (·.file)).foldl max ""
   let mut s := s0
   let mut out : List String := []
@@ -618,6 +679,12 @@ def runSession (p : Params) (s0 : Session) (dir outDir : System.FilePath) (sessi
   let write (id : String) (j : Json) : IO Unit := do
     IO.FS.writeFile (outDir / s!"{id}.json") (j.pretty 100 ++ "\n")
     err.putStrLn s!"exported {id} ({session})"; err.flush
+  let export1 (id label f : String) (chain : Chain) (σ : State) (b : Block) (recorded : List UInt8)
+      (pvm : Option Nat) : IO Json := do
+    match exportBlock id label (pickSource session f) "tiny" p s.crypto chain σ b (.response recorded) pvm with
+    | .ok (j, true) => pure j
+    | .ok (_, false) => throw (IO.userError s!"{id}: the model's answer differs from the recorded response")
+    | .error e => throw (IO.userError e)
   for f in reqs do
     if accDone && f > lastWanted then break
     let idx := (f.splitOn "_").headD ""
@@ -633,36 +700,24 @@ def runSession (p : Params) (s0 : Session) (dir outDir : System.FilePath) (sessi
       if let some par := s.entries.find? (·.hash == b.header.parent.toList) then
         let chain : Chain := { ancestors := par.ancestors }
         if let some pk := want.find? (·.file == f) then
-          match exportBlock pk p s.crypto chain par.state b recorded with
-          | .ok j => write pk.id j; out := out ++ [pk.id]
-          | .error e => throw (IO.userError e)
+          write pk.id (← export1 pk.id pk.label f chain par.state b recorded none)
+          out := out ++ [pk.id]
         if !accDone then
           if let .ok (_, t) := importBlockWith p s.crypto chain par.state b then
             if !t.available.isEmpty then
-              let pk : Pick :=
-                { id := "accumulation", label := "Accumulation of a work report",
-                  session := session, file := f }
-              err.putStrLn s!"{f}: reports available; exporting"; err.flush
-              let j ← match exportBlock pk p s.crypto chain par.state b recorded with
-                | .ok j => pure j
-                | .error e => throw (IO.userError e)
-              -- Ψ_A's inputs: η′₀ (Safrole's posterior entropy) and R, from Υ's own stages
-              let st := stagedImport p s.crypto chain par.state b
-              let entropy := match st.final with
-                | some σ' => σ'.eta.getD 0 []
-                | none => []
-              err.putStrLn s!"{f}: tracing Ψ_A"; err.flush
-              match pvmTrace p par.state entropy b.header.slot t.available cap with
-              | .ok tr => write "accumulation" (j.setObjVal! "pvm" tr); out := out ++ ["accumulation"]
-              | .error e => throw (IO.userError s!"pvm trace: {e}")
+              err.putStrLn s!"{f}: reports available; exporting with the PVM trace"; err.flush
+              let j ← export1 "accumulation" "Accumulation of a work report" f chain par.state b
+                recorded (some cap)
+              if (j.getObjVal? "pvm").toOption.isNone then
+                throw (IO.userError s!"{f}: no PVM trace")
+              write "accumulation" j
+              out := out ++ ["accumulation"]
               accDone := true
     let (s', _, _) := s.handle r
     s := s'
   return out
 
-def main (args : List String) : IO UInt32 := do
-  let outDir : System.FilePath := args.headD "blockviz-out"
-  let root : System.FilePath := (args.drop 1).headD "target/vendor/jam-fuzzing/fuzz-proto/examples/0.8.1"
+def examplesMain (outDir root : System.FilePath) : IO UInt32 := do
   let cap := 400
   let p := Params.tiny
   IO.FS.createDirAll outDir
@@ -678,7 +733,152 @@ def main (args : List String) : IO UInt32 := do
   IO.println s!"wrote {all.length} blocks to {outDir}"
   return 0
 
+/-! ## Your own block (`blockviz [OPTIONS] TRACE.bin`, `blockviz [OPTIONS] --session DIR --step N`) -/
+
+structure Opts where
+  out : Option String := none
+  spec : String := "tiny"
+  srs : Option String := none
+  cap : Nat := 400
+  session : Option String := none
+  step : Option Nat := none
+  ancestors : Bool := true
+  file : Option String := none
+
+def usage : String :=
+  "usage: blockviz [OPTIONS] TRACE.bin              a trace step ℰ(pre-state, block, post-state)\n" ++
+  "       blockviz [OPTIONS] --session DIR --step N  request N of a fuzzer session directory\n" ++
+  "       blockviz --examples OUTDIR [SESSIONS]      the four committed examples (docs/blockviz)\n" ++
+  "options: -o FILE (default: stdout)  --spec tiny|fuzz|full (default tiny)\n" ++
+  "         --srs FILE (default: $JAM_LEAN_SRS, else JamCrypto's SRS)\n" ++
+  "         --steps N (PVM steps recorded, default 400)  --no-ancestors"
+
+def parseOpts : List String → Opts → Except String Opts
+  | [], o => .ok o
+  | "-o" :: v :: r, o => parseOpts r { o with out := some v }
+  | "--spec" :: v :: r, o => parseOpts r { o with spec := v }
+  | "--srs" :: v :: r, o => parseOpts r { o with srs := some v }
+  | "--steps" :: v :: r, o => match v.toNat? with
+    | some n => parseOpts r { o with cap := n }
+    | none => .error s!"--steps {v}: not a number"
+  | "--session" :: v :: r, o => parseOpts r { o with session := some v }
+  | "--step" :: v :: r, o => match v.toNat? with
+    | some n => parseOpts r { o with step := some n }
+    | none => .error s!"--step {v}: not a number"
+  | "--no-ancestors" :: r, o => parseOpts r { o with ancestors := false }
+  | a :: r, o =>
+    if a.startsWith "-" then .error s!"unknown option {a}"
+    else if o.file.isSome then .error s!"more than one input file ({a})"
+    else parseOpts r { o with file := some a }
+
+/-- The headers that precede a trace step: `genesis.bin`'s header and the blocks of the steps
+    before it in the same directory (oldest first), as `JAM.Chain.ancestors`. -/
+def traceAncestors (p : Params) (file : System.FilePath) : IO (List Header) := do
+  let some dir := file.parent | return []
+  let some name := file.fileName | return []
+  let dir : System.FilePath := if dir.toString.isEmpty then "." else dir
+  let mut hs : List Header := []
+  if ← (dir / "genesis.bin").pathExists then
+    if let .ok h := Decoder.run (do let h ← Header.decode p; let _ ← rawStateR; return h)
+        (← IO.FS.readBinFile (dir / "genesis.bin")) then
+      hs := [h]
+  let earlier := ((← dir.readDir).map (·.fileName)).filter
+    (fun f => f.endsWith ".bin" && f != "genesis.bin" && f != "report.bin" && f < name) |>.qsort (· < ·)
+  for f in earlier do
+    match Decoder.run (do let _ ← rawStateR; let b ← Block.decode p; let _ ← rawStateR; return b)
+        (← IO.FS.readBinFile (dir / f)) with
+    | .ok b => hs := hs ++ [b.header]
+    | .error _ => return []  -- not a trace directory: no ancestors
+  return hs
+
+def emit (o : Opts) (j : Json) : IO Unit := do
+  let s := j.pretty 100 ++ "\n"
+  match o.out with
+  | some f => IO.FS.writeFile f s
+  | none => IO.print s
+
+def cliMain (o : Opts) : IO UInt32 := do
+  let some p := paramsOf o.spec | IO.eprintln s!"--spec {o.spec}: tiny, fuzz or full"; return 2
+  if let some f := o.srs then
+    unless ← System.FilePath.pathExists f do IO.eprintln s!"--srs {f}: no such file"; return 2
+  let srs ← try
+      match o.srs with
+      | some f => pure (JamCrypto.Ring.withSelectors (← JamCrypto.Ring.Srs.load f))
+      | none => loadSrs
+    catch e =>
+      IO.eprintln s!"blockviz: cannot load the ring SRS ({e}); pass --srs FILE or set JAM_LEAN_SRS (JamCrypto's is JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin)"
+      return 2
+  let c := sessionCrypto srs p
+  let fail (e : String) : IO UInt32 := do IO.eprintln s!"blockviz: {e}"; return 1
+  match o.session, o.step, o.file with
+  | none, none, some file =>
+    let bytes ← IO.FS.readBinFile file
+    let d : Decoder TraceStep := do
+      return { pre := ← rawStateR, block := ← Block.decode p, post := ← rawStateR }
+    let st ← match Decoder.run d bytes with
+      | .ok s => pure s
+      | .error e =>
+        IO.eprintln s!"{file}: not a trace step ℰ(pre-state, block, post-state) at --spec {o.spec}: {e}"
+        return 2
+    let σ ← match JAM.StateDecode.decodeState p st.pre.2 with
+      | .ok s => pure s
+      | .error e => IO.eprintln s!"{file}: pre-state: {e}"; return 2
+    if σ.root != st.pre.1 then
+      IO.eprintln s!"{file}: the pre-state's key-values do not give its recorded root"; return 2
+    let anc ← if o.ancestors then traceAncestors p file else pure []
+    let chain : Chain := { ancestors := anc }
+    let name := (System.FilePath.mk file).fileName.getD file
+    let source := obj [("file", str name), ("kind", str "trace step"),
+      ("ancestors", str (if anc.isEmpty then "none: the H_P check is skipped and only this block is a lookup anchor"
+        else s!"{anc.length} headers from genesis.bin and the earlier steps in the same directory"))]
+    match exportBlock "file" name source o.spec p c chain σ st.block (.postRoot st.pre.1 st.post.1) (some o.cap) with
+    | .ok (j, _) => emit o j; return 0
+    | .error e => fail e
+  | some dir, some n, none =>
+    let (files, reqs) ← sessionRequests dir
+
+
+    let idx := "".pushn (Char.ofNat 48) (8 - (toString n).length) ++ toString n
+
+    let some target := reqs.find? (·.startsWith (idx ++ "_")) | IO.eprintln s!"{dir}: no request {idx}"; return 2
+    let mut s ← pure ({ params := p, crypto := c } : Session)
+    for f in reqs do
+      if f > target then break
+      let r ← match Decoder.run (Request.decode p) (← IO.FS.readBinFile (System.FilePath.mk dir / f)) with
+        | .ok r => pure r
+        | .error e => IO.eprintln s!"{f}: {e}"; return 2
+      if f == target then
+        let .importBlock b := r | IO.eprintln s!"{f}: not an import_block request"; return 2
+        let some par := s.entries.find? (·.hash == b.header.parent.toList)
+          | IO.eprintln s!"{f}: the session holds no state for the block's parent"; return 2
+        let recorded ← match files.find? (·.startsWith (idx ++ "_target_")) with
+          | some g => pure (some (← IO.FS.readBinFile (System.FilePath.mk dir / g)).toList)
+          | none => pure none
+        let source := obj [("file", str f), ("kind", str "session request"),
+          ("session", str ((System.FilePath.mk dir).fileName.getD dir))]
+        let rec_ := match recorded with
+          | some b => Recorded.response b
+          | none => .response []
+        match exportBlock "file" f source o.spec p c { ancestors := par.ancestors } par.state b rec_ (some o.cap) with
+        | .ok (j, _) =>
+          let j := if recorded.isNone then j.setObjVal! "recorded" Json.null else j
+          emit o j; return 0
+        | .error e => return ← fail e
+      let (s', _, _) := s.handle r
+      s := s'
+    IO.eprintln s!"{dir}: request {idx} not reached"; return 2
+  | _, _, _ => IO.eprintln usage; return 2
+
+def main (args : List String) : IO UInt32 := do
+  match args with
+  | "--examples" :: outDir :: rest =>
+    examplesMain outDir ((rest.headD "target/vendor/jam-fuzzing/fuzz-proto/examples/0.8.1" : String))
+  | ["--help"] | ["-h"] | [] => IO.println usage; return (if args.isEmpty then 2 else 0)
+  | _ =>
+    match parseOpts args {} with
+    | .ok o => cliMain o
+    | .error e => IO.eprintln s!"blockviz: {e}\n{usage}"; return 2
+
 end BlockViz
 
 def main (args : List String) : IO UInt32 := BlockViz.main args
-

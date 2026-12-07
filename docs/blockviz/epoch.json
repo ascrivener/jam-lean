@@ -436,16 +436,24 @@
   "path": "fuzz-proto/examples/0.8.1/no_forks/00000013_fuzzer_import_block.bin",
   "commit": "15f206d7e79b3db5f70eea6512766bf7aed665fb"},
  "result": "imported",
- "recordedResponse": "0x35165a1c0ebf4f71e3b2557ca5792d03d287da84204780543879619bb6d0cd96",
+ "recorded":
+ {"source": "the session's recorded response",
+  "recorded":
+  {"stateRoot": "0x35165a1c0ebf4f71e3b2557ca5792d03d287da84204780543879619bb6d0cd96",
+   "kind": "stateRoot"},
+  "note": "an error matches any recorded error: the text of an error is not specified",
+  "model":
+  {"stateRoot": "0x35165a1c0ebf4f71e3b2557ca5792d03d287da84204780543879619bb6d0cd96",
+   "kind": "stateRoot"},
+  "agrees": true},
  "preStateRoot": "0xc57ad6ec1c3e22b5c29868f6118ebeb156490999b017400023f26dad7f4475b8",
  "postStateRoot": "0x35165a1c0ebf4f71e3b2557ca5792d03d287da84204780543879619bb6d0cd96",
  "params": "tiny",
  "label": "Epoch change",
  "id": "epoch",
+ "format": "jam-lean blockviz 2",
  "error": null,
- "checks":
- ["staged stages agree with JAM.importBlockWith (state root and T(σ′), or the error)",
-  "JAM.importBlockWith agrees with the response recorded in the session"],
+ "checks": ["staged stages agree with JAM.importBlockWith (state root and T(σ′), or the error)"],
  "block":
  {"winnersMark": false,
   "slot": 12,
@@ -461,4 +469,5 @@
    "culprits": 0,
    "assurances": 6},
   "epochMark": true,
-  "author": 3}}
+  "author": 3},
+ "ancestors": 12}

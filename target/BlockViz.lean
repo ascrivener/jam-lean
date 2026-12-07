@@ -94,6 +94,19 @@ def sealKeysJ : SealKeys → Json
   | .keys k => obj [("kind", str "fallback keys"), ("count", num k.length),
       ("first", str (hx ((k.headD []).take 8)))]
 
+/-- The sums of `JAM.checkReportLoad` (GP v0.8.1 eq. `reportrefineload`) with their limits. -/
+def refineLoadJ (params : Params) (r : WorkReport) : Json :=
+  let ds := r.digests
+  let sum (f : WorkDigest → Nat) := (ds.map f).sum
+  let row (n : String) (v lim : Nat) : Json :=
+    obj [("what", str n), ("value", num v), ("limit", num lim), ("ok", Json.bool (decide (v ≤ lim)))]
+  arr [row "Σ u (refine gas), 𝖦_R" (sum (·.gasUsed)) params.packageRefGas,
+       row "Σ i (imports), 𝖶_M" (sum (·.importCount)) params.maxPackageImports,
+       row "Σ e (exports), 𝖶_X" (sum (·.exportCount)) params.maxPackageExports,
+       row "Σ x (extrinsics), 𝖳" (sum (·.extrinsicCount)) params.maxPackageXts,
+       row "Σ (z + i·𝖶_F) (input size), 𝖶_I"
+         (sum fun d => d.extrinsicSize + d.importCount * Constants.Csegmentfootprint) params.maxInputSize]
+
 def reportJ (r : WorkReport) : Json :=
   obj [("core", num r.core), ("package", str (hxB r.spec.packageHash)),
        ("services", arr (r.digests.map fun d => num d.service)),
@@ -126,6 +139,8 @@ structure Staged where
   stages : Array Stage := #[]
   /-- The stage that rejected the block and its error. -/
   failed : Option (String × String × BlockError) := none
+  /-- What the rejecting stage had computed before its error, where that explains the error. -/
+  failedSummary : List (String × Json) := []
   final : Option State := none
 
 /-- `JAM.importBlockWith`'s body, step by step (JAM/BlockImport.lean), keeping the intermediate
@@ -251,13 +266,17 @@ def stagedImport (params : Params) (c : Crypto) (chain : Chain) (σ : State) (B 
       known := knownPackages σ.recent.history σ.accumulated (σ.ready.flatten.map (·.1)) σ.avail,
       lookupAnchorKnown := lookupAnchorKnown anc }
   let gOut ← match guarantees params c rIn σ.accounts rhoDD X.guarantees with
-    | .error e => return fail out "guarantees" "Work-report guarantees" (.reports e)
+    | .error e => return { fail out "guarantees" "Work-report guarantees" (.reports e) with
+        failedSummary := [("guarantees", num X.guarantees.length),
+          ("reports", arr (X.guarantees.map fun g => reportJ g.report)),
+          ("refineLoad", arr (X.guarantees.map fun g => refineLoadJ params g.report))] }
     | .ok g => pure g
   let σ7 := { σ6 with avail := gOut.assignments }
   out := { out with stages := out.stages.push (
     { id := "guarantees", name := "Work-report guarantees", gp := "§11.3–§11.5 (ρ′)"
       summary := [("guarantees", num X.guarantees.length),
         ("reports", arr (X.guarantees.map fun g => reportJ g.report)),
+        ("refineLoad", arr (X.guarantees.map fun g => refineLoadJ params g.report)),
         ("signers", arr (X.guarantees.map fun g => arr (g.credential.map fun (v, _) => num v))),
         ("reporters", num gOut.reporters.toList.length),
         ("coresPendingAfter", arr ((coresPending gOut.assignments).map num))]
@@ -549,7 +568,7 @@ def exportBlock (pk : Pick) (p : Params) (c : Crypto) (chain : Chain) (σ : Stat
   match st.failed with
   | some (id, name, e) =>
     stages := stages.push (obj [("id", str id), ("name", str name), ("status", str "rejected"),
-      ("error", str (errS e))])
+      ("error", str (errS e)), ("summary", obj st.failedSummary)])
   | none => pure ()
   let (post, total) := match st.final with
     | some s => (Json.str (hx s.root), diffJ σ s)

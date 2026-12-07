@@ -145,6 +145,12 @@
       "core": 1,
       "accumulateGas": [5000000, 5000000]}],
     "reporters": 3,
+    "refineLoad":
+    [[{"what": "Σ u (refine gas), 𝖦_R", "value": 560325, "ok": true, "limit": 1000000000},
+      {"what": "Σ i (imports), 𝖶_M", "value": 0, "ok": true, "limit": 3072},
+      {"what": "Σ e (exports), 𝖶_X", "value": 0, "ok": true, "limit": 3072},
+      {"what": "Σ x (extrinsics), 𝖳", "value": 8, "ok": true, "limit": 128},
+      {"what": "Σ (z + i·𝖶_F) (input size), 𝖶_I", "value": 426, "ok": true, "limit": 13791360}]],
     "guarantees": 1,
     "coresPendingAfter": [1]},
    "status": "ok",

@@ -801,9 +801,13 @@ def cliMain (o : Opts) : IO UInt32 := do
   let some p := paramsOf o.spec | IO.eprintln s!"--spec {o.spec}: tiny, fuzz or full"; return 2
   if let some f := o.srs then
     unless ← System.FilePath.pathExists f do IO.eprintln s!"--srs {f}: no such file"; return 2
-  let srs ← match o.srs with
-    | some f => pure (JamCrypto.Ring.withSelectors (← JamCrypto.Ring.Srs.load f))
-    | none => loadSrs
+  let srs ← try
+      match o.srs with
+      | some f => pure (JamCrypto.Ring.withSelectors (← JamCrypto.Ring.Srs.load f))
+      | none => loadSrs
+    catch e =>
+      IO.eprintln s!"blockviz: cannot load the ring SRS ({e}); pass --srs FILE or set JAM_LEAN_SRS (JamCrypto's is JamCryptoTest/data/bls12-381-srs-2-11-uncompressed-zcash.bin)"
+      return 2
   let c := sessionCrypto srs p
   let fail (e : String) : IO UInt32 := do IO.eprintln s!"blockviz: {e}"; return 1
   match o.session, o.step, o.file with

@@ -34,7 +34,7 @@ Options:
 | --- | --- | --- |
 | `-o FILE` | stdout | where to write the JSON |
 | `--spec tiny\|fuzz\|full` | `tiny` | the chain parameters (`paramsOf`, `docs/fuzz-target.md`) |
-| `--srs FILE` | `$JAM_LEAN_SRS`, else JamCrypto's SRS (`JamCryptoTest/data`) | the ring SRS (the image sets `JAM_LEAN_SRS`) |
+| `--srs FILE` | `$JAM_LEAN_SRS`, else JamCrypto's SRS (`JamCryptoTest/data`, found from the repository root or `target/`) | the ring SRS (the image sets `JAM_LEAN_SRS`); without one, `blockviz` exits 2 and says so |
 | `--steps N` | 400 | PVM steps recorded at the start of the trace (the last 40 are always kept) |
 | `--no-ancestors` | | ignore `genesis.bin` and earlier steps next to a trace file |
 

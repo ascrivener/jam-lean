@@ -264,6 +264,32 @@ jobs:
             tail -1 "$RUNNER_TEMP/session-$d.txt" | grep -q ': 102/102 responses as recorded$' || { echo "::error::0.8.1 $d: expected 102/102"; exit 1; }
           done
 
+      # jam-fuzzing fuzz-proto/README.md, "Entry Point": with JAM_FUZZ defined, a target must refuse
+      # to start if JAM_FUZZ_SPEC, JAM_FUZZ_DATA_PATH or JAM_FUZZ_SOCK_PATH is missing. Each case alone,
+      # for the binary (`serve`) and the image's entry point, and the accepted cases.
+      - name: "Fuzzer target: fuzz mode refuses to start without JAM_FUZZ_SPEC (binary and entry point)"
+        working-directory: target
+        run: |
+          set -u
+          T=../.lake/build/bin/jam-lean-target
+          refuses() {  # refuses PATTERN CMD...: CMD exits nonzero and says PATTERN on stderr
+            pat=$1; shift
+            if err=$("$@" 2>&1 >/dev/null </dev/null); then echo "::error::accepted: $*"; exit 1; fi
+            echo "$err" | grep -q "$pat" || { echo "::error::$*: unexpected message: $err"; exit 1; }
+            echo "refused as expected: $err"
+          }
+          # the binary: fuzz mode without the spec; an unknown spec; outside fuzz mode the default is tiny
+          refuses "JAM_FUZZ_SPEC is not" env -u JAM_FUZZ_SPEC JAM_FUZZ=1 $T serve
+          refuses "must be tiny, fuzz or full" env JAM_FUZZ=1 JAM_FUZZ_SPEC=huge $T serve
+          env -u JAM_FUZZ -u JAM_FUZZ_SPEC $T serve </dev/null || { echo "::error::serve without JAM_FUZZ failed"; exit 1; }
+          env JAM_FUZZ=1 JAM_FUZZ_SPEC=fuzz $T serve </dev/null || { echo "::error::serve with JAM_FUZZ_SPEC=fuzz failed"; exit 1; }
+          # the entry point: each required variable missing alone, then an unknown spec
+          E="sh scripts/entrypoint.sh"; D="$RUNNER_TEMP/ep"
+          refuses "JAM_FUZZ_SPEC is missing" env -u JAM_FUZZ_SPEC JAM_FUZZ=1 JAM_FUZZ_DATA_PATH=$D JAM_FUZZ_SOCK_PATH=$D/s $E
+          refuses "JAM_FUZZ_DATA_PATH is missing" env -u JAM_FUZZ_DATA_PATH JAM_FUZZ=1 JAM_FUZZ_SPEC=fuzz JAM_FUZZ_SOCK_PATH=$D/s $E
+          refuses "JAM_FUZZ_SOCK_PATH is missing" env -u JAM_FUZZ_SOCK_PATH JAM_FUZZ=1 JAM_FUZZ_SPEC=fuzz JAM_FUZZ_DATA_PATH=$D $E
+          refuses "must be tiny, fuzz or full" env JAM_FUZZ=1 JAM_FUZZ_SPEC=huge JAM_FUZZ_DATA_PATH=$D JAM_FUZZ_SOCK_PATH=$D/s $E
+
       # The exporter for the "One block through the Gray Paper" page (docs/blockviz.md): four blocks
       # of the earlier tiny-chain GP v0.8.1 sessions (jam-fuzzing 15f206d), stage by stage. It checks its stages against JAM.importBlockWith and
       # the recorded responses, and its output must match the committed docs/blockviz/*.json. Then

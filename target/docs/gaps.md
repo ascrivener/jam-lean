@@ -22,6 +22,13 @@ under GP v0.8.0 (the last v0.8.0 target is commit `671f256`).
    each value. The model follows v0.8.0 here (finding F7).
 3. **Ancestry**: `Initialize` ancestry items carry (slot, hash) only, but GP eq. 11.36 also
    needs h'_R of the child header; only headers imported in the session form 𝒜.
+   The GP v0.8.1 fuzzer negotiates no ancestry (features `0x2`, forks only, and an empty ancestry
+   list; jam-fuzzing `fuzz-proto/examples/0.8.1` at `1b85472`). Its README says to skip the anchor
+   check then, but the target keeps the paper's check (Adam, 2026-12-09, option c): no fuzz-mode
+   switch. So the 0.8.1 campaign traces (13, no `genesis.bin`) lose 20 of 51 steps to
+   `lookupAnchorNotRecent`, on valid blocks whose anchor is older than the trace's first block. With
+   the check skipped in a local diagnostic build (never committed), all 51 steps matched, every
+   post-state root included. Full ancestry headers from the fuzzer would resolve it.
 4. **No Unix sockets in Lean core/Std**: `serve` uses stdin/stdout behind socat (or
    `scripts/bridge.py`).
 5. **Tiny 𝖫 = 24** as the fuzzer protocol specifies (the GP defines only the full chain).

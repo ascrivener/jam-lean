@@ -21,7 +21,9 @@ import JamTarget.Probe
 * `jam-lean-target probe KIND INIT OUTDIR` — the block-level probe KIND (`control`, `f4`, `f4b`, `f6`,
   see `JamTarget.Probe`) on the genesis of the `Initialize` message INIT, written as by `craft`.
 
-`JAM_FUZZ_SPEC` (`tiny`, `fuzz` or `full`, default `tiny`) selects the parameters.
+`JAM_FUZZ_SPEC` (`tiny`, `fuzz` or `full`) selects the parameters. With `JAM_FUZZ` set (fuzz mode) it
+is required and the target refuses to start without it, as the fuzzer protocol requires; otherwise
+it defaults to `tiny`.
 -/
 
 open JAM JamTarget

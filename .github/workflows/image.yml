@@ -112,6 +112,18 @@ jobs:
           check jltfuzz vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/forks
           check jltfuzz vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/no_forks
           docker rm -f jltfuzz
+      - name: "The image refuses to start in fuzz mode without JAM_FUZZ_SPEC (jam-fuzzing fuzz-proto/README.md, Entry Point)"
+        run: |
+          set -u
+          D="$RUNNER_TEMP/nospec"; mkdir -p "$D"; chmod 0777 "$D"
+          if err=$(timeout 60 docker run --rm --init --platform linux/amd64 --user "$(id -u):$(id -g)" \
+              -v "$D:/tmp/jam_fuzz" -e JAM_FUZZ=1 -e JAM_FUZZ_DATA_PATH=/tmp/jam_fuzz \
+              -e JAM_FUZZ_SOCK_PATH=/tmp/jam_fuzz/fuzz.sock jam-lean-target:ci 2>&1); then
+            echo "::error::the image started without JAM_FUZZ_SPEC"; exit 1
+          fi
+          echo "$err" | grep -q "JAM_FUZZ_SPEC is missing" || { echo "::error::unexpected output: $err"; exit 1; }
+          [ ! -e "$D/fuzz.sock" ] || { echo "::error::a socket was bound"; exit 1; }
+          echo "refused as expected: $err"
       - name: "blockviz in the image (docs/blockviz.md): a readings trace step, stage by stage"
         run: |
           set -eu

@@ -74,7 +74,11 @@ socket with the official GP v0.8.1 fuzzer sessions (forks and no_forks, served w
 `JAM_FUZZ_SPEC=fuzz`), the refine vectors and a session the image's own crafter makes (`tiny`).
 
 The image follows the standard target packaging (`JAM_FUZZ*` variables) and binds the socket with
-socat, one process per fuzzer session. It runs like any other fuzzer target, as any user, with the
+socat, one process per fuzzer session. As the fuzzer protocol requires (jam-fuzzing
+`fuzz-proto/README.md`, "Entry Point"), it refuses to start, with a message naming the variable, when
+`JAM_FUZZ` is set and `JAM_FUZZ_SPEC`, `JAM_FUZZ_DATA_PATH` or `JAM_FUZZ_SOCK_PATH` is missing, or
+when `JAM_FUZZ_SPEC` is not `tiny`, `fuzz` or `full`; so does `jam-lean-target serve` run with
+`JAM_FUZZ` set and no `JAM_FUZZ_SPEC`. The `model` job and the image check test each case. It runs like any other fuzzer target, as any user, with the
 socket in the mounted data directory:
 
 ```
@@ -90,7 +94,8 @@ The image also runs `blockviz`, which follows one block through the model stage 
 JSON for the "One block through the Gray Paper" page (`docs/blockviz.md`):
 `docker run --rm -v "$PWD:/w:ro" ghcr.io/ascrivener/jam-lean blockviz /w/TRACE.bin > block.json`.
 
-`JAM_FUZZ_SPEC` selects the chain: `tiny` (default; jam-lean's `Params.tiny`), `fuzz` (the fuzzing
+`JAM_FUZZ_SPEC` selects the chain (required in fuzz mode; outside it, for the replay and crafting
+tools, the default is `tiny`): `tiny` (jam-lean's `Params.tiny`), `fuzz` (the fuzzing
 chain, the fuzzer's default since GP 0.8.1, as jam-conformance/jam-fuzzing PR 237 shrank it on
 2026-12-07: 17 cores, epochs of 30 slots, 51 genesis validators; jam-lean's `Params.fuzz`) or
 `full`. Each is the protocol's table (jam-fuzzing `fuzz-proto/README.md`, "Protocol Parameters", at
@@ -115,6 +120,20 @@ Every other parameter is the full chain's. Images built before 2026-12-01 used �
 before 2026-12-09 had the first `fuzz` spec (jam-fuzzing issue 215 and PR 225: 85 cores, epochs of
 60 slots, 255 genesis validators) and could not decode a state or block of the shrunk one; the 0.8.1
 fuzzer campaign (jam-fuzzing branch `0.8.1-campaign`) lists such an image as 💀 on all 13 traces.
+
+## Ancestry
+
+The GP v0.8.1 fuzzer negotiates no ancestry: its sessions offer only `feature-forks` (features
+`0x2`, e.g. `00000000_fuzzer_peer_info` of jam-fuzzing `fuzz-proto/examples/0.8.1` at `1b85472`)
+and send an empty ancestry list in `Initialize`. The fuzzer README says a target should then skip
+the lookup-anchor check (GP eq. 11.36: the anchor must be among the last 𝖫 headers). The target
+does not skip it: it runs the paper's check against the headers it has imported in the session
+(Adam, 2026-12-09). A session that starts mid-chain, like a campaign trace without `genesis.bin`,
+then rejects a valid block whose anchor is older than its first header. In the 0.8.1 campaign
+(13 traces, 51 steps) the target rejects 20 such steps with `lookupAnchorNotRecent`. A local
+diagnostic build that skipped the check (never committed) matched all 51 steps, every post-state
+root included. Ancestry headers from the fuzzer (the full headers, not just slot and hash; see
+`target/docs/gaps.md` item 3) would let the target run the check on those blocks too.
 
 ## Notes
 

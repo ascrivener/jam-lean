@@ -35,8 +35,21 @@ def loadSrs : IO JamCrypto.Ring.Srs := do
 def newSession (p : Params) : IO Session := do
   return { params := p, crypto := sessionCrypto (← loadSrs) p }
 
+/-- The message when `JAM_FUZZ` is set without `JAM_FUZZ_SPEC`. -/
+def specMissing : String :=
+  "JAM_FUZZ is set but JAM_FUZZ_SPEC is not: set JAM_FUZZ_SPEC to tiny, fuzz or full " ++
+  "(jam-fuzzing fuzz-proto/README.md, \"Entry Point\": targets must refuse to start without it)"
+
+/-- The parameters of `JAM_FUZZ_SPEC`. In fuzz mode (`JAM_FUZZ` set) the variable is required, as
+    the fuzzer protocol's entry point requires (jam-fuzzing `fuzz-proto/README.md`, "Entry Point":
+    "When `JAM_FUZZ` is defined, the variables `JAM_FUZZ_SPEC`, `JAM_FUZZ_DATA_PATH` and
+    `JAM_FUZZ_SOCK_PATH` MUST all be provided; targets MUST refuse to start if any are missing").
+    Outside fuzz mode (the replay and crafting tools) it defaults to `tiny`. -/
 def getParams : IO Params := do
-  let spec := (← IO.getEnv "JAM_FUZZ_SPEC").getD "tiny"
+  let fuzzMode := (← IO.getEnv "JAM_FUZZ").isSome
+  let spec ← match ← IO.getEnv "JAM_FUZZ_SPEC" with
+    | some s => pure s
+    | none => if fuzzMode then throw (IO.userError specMissing) else pure "tiny"
   match paramsOf spec with
   | some p => return p
   | none => throw (IO.userError s!"JAM_FUZZ_SPEC must be tiny, fuzz or full, not {spec}")

@@ -254,17 +254,18 @@ jobs:
       - name: "Fuzzer target: fetch jam-fuzzing at the pinned commit (0.8.1 sessions, 0.8.0 genesis)"
         run: target/scripts/fetch-jam-fuzzing.sh
 
-      - name: "Fuzzer target: the official GP v0.8.1 fuzzer sessions (jam-fuzzing fuzz-proto/examples/0.8.1, forks and no_forks)"
+      # Recorded on the fuzzer's `fuzz` chain since jam-fuzzing PR 237 (1b85472), so replayed with it.
+      - name: "Fuzzer target: the official GP v0.8.1 fuzzer sessions (jam-fuzzing fuzz-proto/examples/0.8.1 at 1b85472, forks and no_forks, spec fuzz)"
         working-directory: target
         run: |
           set -o pipefail
           for d in forks no_forks; do
-            ../.lake/build/bin/jam-lean-target session "vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/$d" | tee "$RUNNER_TEMP/session-$d.txt"
+            JAM_FUZZ_SPEC=fuzz ../.lake/build/bin/jam-lean-target session "vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/$d" | tee "$RUNNER_TEMP/session-$d.txt"
             tail -1 "$RUNNER_TEMP/session-$d.txt" | grep -q ': 102/102 responses as recorded$' || { echo "::error::0.8.1 $d: expected 102/102"; exit 1; }
           done
 
       # The exporter for the "One block through the Gray Paper" page (docs/blockviz.md): four blocks
-      # of the sessions above, stage by stage. It checks its stages against JAM.importBlockWith and
+      # of the earlier tiny-chain GP v0.8.1 sessions (jam-fuzzing 15f206d), stage by stage. It checks its stages against JAM.importBlockWith and
       # the recorded responses, and its output must match the committed docs/blockviz/*.json. Then
       # its command-line mode on a readings trace step (must agree with the recorded post-state root)
       # and on a copy with the post-state root changed (must report the disagreement, not fail).

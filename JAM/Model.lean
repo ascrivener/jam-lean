@@ -110,7 +110,7 @@ theorem crypto_eq_compose (srs : JamCrypto.Ring.Srs) (validators : Nat) (c : Cry
     §6 (where $\gamma_Z$ is set) names a ring size or domain; Draft 35 §5 fixes the domain at 2048.
     The v0.8.1 test vectors size the ring by $\mathsf{V}$ (jam-conformance/jam-test-vectors#117,
     `stf/safrole/README.md`, line 28: ring size 6 for tiny, 1023 for full), which this follows; for
-    the fuzz chain (255 validators, jam-fuzzing issue 215) the same rule is our reading. Values: 512
+    the fuzz chain (51 validators, jam-fuzzing PR 237, `1b85472`) the same rule is our reading. Values: 512
     for `Params.tiny` and `Params.fuzz`, 2048 (`JamCrypto.Ring.domain081`) for `Params.full`, where
     the crypto is `crypto srs` (`cryptoFor_full`). -/
 def ringDomainOf (p : Params) : Nat := JamCrypto.Ring.domainSize (3 * p.coreCount)
@@ -118,7 +118,7 @@ def ringDomainOf (p : Params) : Nat := JamCrypto.Ring.domainSize (3 * p.coreCoun
 /-- The tiny chain's ring domain: 512 (ring size 6). -/
 theorem ringDomainOf_tiny : ringDomainOf Params.tiny = 512 := by decide +kernel
 
-/-- The fuzz chain's ring domain: 512 (ring size 255). -/
+/-- The fuzz chain's ring domain: 512 (ring size 51). -/
 theorem ringDomainOf_fuzz : ringDomainOf Params.fuzz = 512 := by decide +kernel
 
 /-- The full chain's ring domain: 2048 (ring size 1023), `JamCrypto.Ring.domain081`. -/

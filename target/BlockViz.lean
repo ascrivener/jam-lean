@@ -909,7 +909,7 @@ def cliMain (o : Opts) : IO UInt32 := do
 def main (args : List String) : IO UInt32 := do
   match args with
   | "--examples" :: outDir :: rest =>
-    examplesMain outDir ((rest.headD "target/vendor/jam-fuzzing/fuzz-proto/examples/0.8.1" : String))
+    examplesMain outDir ((rest.headD "target/vendor/jam-fuzzing-15f206d/fuzz-proto/examples/0.8.1" : String))
   | ["--help"] | ["-h"] | [] => IO.println usage; return (if args.isEmpty then 2 else 0)
   | _ =>
     match parseOpts args {} with

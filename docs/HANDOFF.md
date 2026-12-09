@@ -21,8 +21,10 @@ jam-lean parent session is archived.
   (Adam granted jam-lean write access to that package). `release.yml` has an `image` input that
   publishes `vX` for a tag `gp-vX`.
 - The official GP v0.8.1 fuzzer sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, forks and
-  no_forks, pinned at `15f206d`; Adam approved the pin) replay 102/102 each in the `model` job and
-  in `image.yml`.
+  no_forks) replay 102/102 each in the `model` job and in `image.yml`, with `JAM_FUZZ_SPEC=fuzz`.
+  Pinned at `1b85472` (jam-fuzzing PR 237, 2026-12-07, which shrank the `fuzz` spec to 17 cores and
+  re-recorded the sessions on it; `Params.fuzz` follows it). The earlier pin `15f206d` (tiny chain;
+  Adam approved it) stays for the blockviz examples (`target/vendor/jam-fuzzing-15f206d`).
 - `JamTarget.Replay` holds `replaySession`/`replayTrace` (and the `…With` forms that take the
   parameters and the starting session), for the vectors work.
 - The old repository is to be archived by Adam, with a final README pointing here.

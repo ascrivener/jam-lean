@@ -59,7 +59,7 @@ An error matches any recorded error, because the text of an error is not specifi
 ## The committed examples
 
 ```sh
-target/scripts/fetch-jam-fuzzing.sh   # the pinned jam-fuzzing sessions (15f206d)
+target/scripts/fetch-jam-fuzzing.sh   # the pinned jam-fuzzing sessions (these examples: 15f206d)
 .lake/build/bin/blockviz --examples docs/blockviz
 ```
 
@@ -72,7 +72,7 @@ It takes about 6 seconds. CI's `model` job:
 
 The image workflow runs the same trace through `docker run … blockviz`.
 
-All four examples come from the official GP v0.8.1 fuzzer sessions (jam-conformance/jam-fuzzing `fuzz-proto/examples/0.8.1` at `15f206d`, tiny parameters). They are replayed through the target's session handler with the full crypto, and each must agree with the recorded response.
+All four examples come from the official GP v0.8.1 fuzzer sessions (jam-conformance/jam-fuzzing `fuzz-proto/examples/0.8.1` at `15f206d`, tiny parameters; the fetch script checks that commit out in `target/vendor/jam-fuzzing-15f206d`, since the sessions at the CI pin `1b85472` were re-recorded on the `fuzz` chain). They are replayed through the target's session handler with the full crypto, and each must agree with the recorded response.
 
 | file | block | what happens |
 | --- | --- | --- |

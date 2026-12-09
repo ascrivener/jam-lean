@@ -9,7 +9,7 @@ order. `full` is the Gray Paper's chain (`JAM.Constants`, generated from `defini
 is the test-vector chain of davxy/jam-test-vectors (README "Chainspec Parameters"), which differs
 from `full` only in the values listed there. The v0.8.0 vectors were made with v0.8.0's values of
 the constants v0.8.1 changed; the test harnesses use those (`Tests.V080`). `fuzz` is the conformance
-fuzzer's chain (jam-conformance/jam-fuzzing issue 215), also test configuration.
+fuzzer's chain (jam-conformance/jam-fuzzing PR 237, commit `1b85472`), also test configuration.
 -/
 
 namespace JAM
@@ -83,21 +83,23 @@ def Params.tiny : Params :=
                      packageRefGas := 1000000000, maxLookupAnchorAge := 24,
                      reportAccGas := 10000000, packageAuthGas := 50000000 }
 
-/-- The conformance fuzzer's `fuzz` chain (jam-conformance/jam-fuzzing issue 215, "[Spec] Dedicated
-    protocol spec for fuzzing sessions", 2026-10-20, and PR 225, "[fuzz-proto] Add fuzz spec
-    parameters", 2026-11-30, which closes it; a target selects it with `JAM_FUZZ_SPEC=fuzz`): the
-    full chain with 85 cores, epochs of 60 slots, tail start 50, rotation period 5, 4 tickets per
-    extrinsic, an expunge period of 900, a lookup-anchor age $\mathsf{L} = 600$,
-    $\mathsf{G}_T = 4{,}112{,}500{,}000$ and $\mathsf{G}_R = 5{,}875{,}000{,}000$ (PR 225's values;
-    the issue first gave 875,000,000 and 1,250,000,000). Every other value is the full chain's. Like
-    `tiny`, this is test configuration, not the paper's constants. The issue also gives the chain 255
-    genesis validators ($3\mathsf{C}$), resizable by designates to any size in
-    $\{6, 9, \dots, 255\}$; the validator count is not a `fetch` parameter, so it is not a field
-    here. -/
+/-- The conformance fuzzer's `fuzz` chain (a target selects it with `JAM_FUZZ_SPEC=fuzz`), as
+    jam-conformance/jam-fuzzing PR 237, "[fuzz-proto] Shrink the fuzz spec" (commit `1b85472`,
+    2026-12-07), sets it in `fuzz-proto/README.md`, "Protocol Parameters": the full chain with 17
+    cores, epochs of 30 slots, tail start 25, rotation period 5, 4 tickets per extrinsic, an expunge
+    period of 32, a lookup-anchor age $\mathsf{L} = 24$, $\mathsf{G}_T = 800{,}000{,}000$
+    ($= \mathsf{G}_A \cdot \mathsf{C} + 1{,}000{,}000$), $\mathsf{G}_R = 5{,}875{,}000{,}000$,
+    $\mathsf{G}_A = 47{,}000{,}000$ and $\mathsf{G}_I = 235{,}000{,}000$ (the last two the full
+    chain's). "All the other parameters keep their `full` values." PR 237 replaced the first `fuzz`
+    spec (issue 215, 2026-10-20, and PR 225, 2026-11-30: 85 cores, epochs of 60 slots, …) and made
+    `fuzz` the fuzzer's default. Like `tiny`, this is test configuration, not the paper's constants.
+    The README also gives the chain 51 genesis validators ($3\mathsf{C}$), resizable by designates
+    to any size in $\{6, 9, \dots, 51\}$; the validator count is not a `fetch` parameter, so it is
+    not a field here. -/
 def Params.fuzz : Params :=
-  { Params.full with coreCount := 85, epochLen := 60, epochTailStart := 50, rotationPeriod := 5,
-                     maxBlockTickets := 4, expungePeriod := 900, maxLookupAnchorAge := 600,
-                     blockAccGas := 4112500000, packageRefGas := 5875000000 }
+  { Params.full with coreCount := 17, epochLen := 30, epochTailStart := 25, rotationPeriod := 5,
+                     maxBlockTickets := 4, expungePeriod := 32, maxLookupAnchorAge := 24,
+                     blockAccGas := 800000000, packageRefGas := 5875000000 }
 
 /-- $\mathcal{E}$ of the parameters as `fetch` case 0 returns them (GP Appendix B, $\Omega_Y$). -/
 def Params.encode (c : Params) : List UInt8 :=

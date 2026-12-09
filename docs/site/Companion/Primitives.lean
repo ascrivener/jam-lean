@@ -238,18 +238,22 @@ $`\mathsf{W}_A` differs from {api}`JAM.Params.tiny`, whose $`\mathsf{G}_A \cdot 
 meets the paper's guidance that $`\mathsf{G}_T` be no smaller than
 $`\mathsf{G}_A \cdot \mathsf{C} + \sum_{g \in \mathcal{V}(\chi_\mathbf{z})} g` when no service is always accumulated.
 
-{api}`JAM.Params.fuzz` is the conformance fuzzer's chain, from
-[jam-fuzzing issue 215](https://github.com/jam-conformance/jam-fuzzing/issues/215) (a fuzz target
-selects it with `JAM_FUZZ_SPEC=fuzz`). It keeps every value of the full chain except
-$`\mathsf{C} = 85`, $`\mathsf{E} = 60`, $`\mathsf{Y} = 50`, $`\mathsf{R} = 5`, $`\mathsf{K} = 4`,
-$`\mathsf{D} = 900`, $`\mathsf{L} = 600`, $`\mathsf{G}_T = 4\,112\,500\,000` and
-$`\mathsf{G}_R = 5\,875\,000\,000`, as set by
-[jam-fuzzing PR 225](https://github.com/jam-conformance/jam-fuzzing/pull/225), which replaced the issue's
-earlier $`\mathsf{G}_T = 875\,000\,000` and $`\mathsf{G}_R = 1\,250\,000\,000`. Like the tiny chain it is test configuration, not part of the paper. The
-issue also starts the chain with 255 validators ($`3\mathsf{C}`) and lets designates resize the set; the
-validator count is not one of these parameters. With PR 225's value it meets the $`\mathsf{G}_A \cdot \mathsf{C}` part of
-the guidance on $`\mathsf{G}_T`: $`\mathsf{G}_A \cdot \mathsf{C} = 47\,000\,000 \cdot 85 = 3\,995\,000\,000 \le \mathsf{G}_T = 4\,112\,500\,000`,
-leaving $`117\,500\,000` for the always-accumulate services' gas.
+{api}`JAM.Params.fuzz` is the conformance fuzzer's chain, the fuzzer's default since GP v0.8.1 (a
+fuzz target selects it with `JAM_FUZZ_SPEC=fuzz`), as
+[jam-fuzzing PR 237](https://github.com/jam-conformance/jam-fuzzing/pull/237) sets it in the protocol table
+([`fuzz-proto/README.md`](https://github.com/jam-conformance/jam-fuzzing/blob/1b85472/fuzz-proto/README.md#protocol-parameters),
+"Protocol Parameters", at commit `1b85472`). It keeps every value of the full chain except
+$`\mathsf{C} = 17`, $`\mathsf{E} = 30`, $`\mathsf{Y} = 25`, $`\mathsf{R} = 5`, $`\mathsf{K} = 4`,
+$`\mathsf{D} = 32`, $`\mathsf{L} = 24`, $`\mathsf{G}_T = 800\,000\,000` and
+$`\mathsf{G}_R = 5\,875\,000\,000`. PR 237 replaced the first fuzz spec of
+[jam-fuzzing issue 215](https://github.com/jam-conformance/jam-fuzzing/issues/215) and PR 225 (85 cores,
+epochs of 60 slots). Like the tiny chain it is test configuration, not part of the paper. The
+table also starts the chain with 51 validators ($`3\mathsf{C}`) and lets designates resize the set to
+any size in $`\{6, 9, \dots, 51\}`; the validator count is not one of these parameters. Its
+$`\mathsf{G}_T` is chosen as $`\mathsf{G}_A \cdot \mathsf{C} + 1\,000\,000`, so it meets the
+$`\mathsf{G}_A \cdot \mathsf{C}` part of the guidance on $`\mathsf{G}_T`:
+$`\mathsf{G}_A \cdot \mathsf{C} = 47\,000\,000 \cdot 17 = 799\,000\,000 \le \mathsf{G}_T = 800\,000\,000`,
+leaving $`1\,000\,000` for the always-accumulate services' gas.
 
 # Readings chosen
 %%%

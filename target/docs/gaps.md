@@ -41,10 +41,14 @@ under GP v0.8.0 (the last v0.8.0 target is commit `671f256`).
      `JAM.cryptoFor srs (ringDomainOf p)`, which is `JAM.crypto srs` on the full chain
      (`sessionCrypto_eq_crypto`); on tiny and fuzz it differs from `JAM.crypto` only in the domain (Adam,
      2026-11-30, option C; this replaces the fixed 2048 of 2026-11-25). The fuzz chain's ring size
-     is not stated by jam-fuzzing issue 215; sizing it by its 255 genesis validators is our reading.
+     is not stated by the fuzzer's README ("Protocol Parameters", at `1b85472`, jam-fuzzing PR 237);
+     sizing it by its 51 genesis validators is our reading (255 under the earlier issue 215 spec).
 7. **GP 0.8.1 fuzzer data.** Since 2026-12-01 (after the merge into jam-lean) the official GP v0.8.1
-   fuzzer sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, `forks` and `no_forks`, pinned at
-   `15f206d`) replay 102/102 each in jam-lean's `model` job and in the image check. Still suspended:
+   fuzzer sessions (jam-fuzzing `fuzz-proto/examples/0.8.1`, `forks` and `no_forks`) replay 102/102
+   each in jam-lean's `model` job and in the image check: pinned at `15f206d` (tiny chain) until
+   2026-12-09, then at `1b85472` (jam-fuzzing PR 237, re-recorded on the shrunk `fuzz` chain,
+   replayed with `JAM_FUZZ_SPEC=fuzz`). The blockviz examples still come from the `15f206d`
+   sessions (`target/vendor/jam-fuzzing-15f206d`). Still suspended:
    * the recorded 0.8.0 fuzzer sessions (`forks`, `no_forks`) and the shadow driver on them, in CI
      and in the image check: they are GP v0.8.0 chains (H_R, C(13), C(255), assurances, seals);
    * replays of the published 0.8.0 fuzz-reports traces (item 2), and the polkajam feed workflow

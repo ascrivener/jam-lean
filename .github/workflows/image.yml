@@ -77,33 +77,41 @@ jobs:
         working-directory: target
         run: |
           set -eu
-          D="$RUNNER_TEMP/jam_fuzz"; mkdir -p "$D"; chmod 0777 "$D"
-          docker run -d --name jlt --init --platform linux/amd64 --user "$(id -u):$(id -g)" \
-            -v "$D:/tmp/jam_fuzz" \
-            -e JAM_FUZZ=1 -e JAM_FUZZ_SPEC=tiny -e JAM_FUZZ_DATA_PATH=/tmp/jam_fuzz \
-            -e JAM_FUZZ_SOCK_PATH=/tmp/jam_fuzz/fuzz.sock -e JAM_FUZZ_LOG_LEVEL=info \
-            jam-lean-target:ci
-          for i in $(seq 1 60); do [ -S "$D/fuzz.sock" ] && break; sleep 1; done
-          [ -S "$D/fuzz.sock" ] || { docker logs jlt; exit 1; }
-          docker exec jlt chmod 0666 /tmp/jam_fuzz/fuzz.sock
-          check() {
-            out=$(python3 scripts/drive.py "$1" --sock "$D/fuzz.sock" --quiet); echo "$out"
-            last=$(echo "$out" | tail -1)
-            n=$(ls "$1" | grep -c '_fuzzer_.*\.bin$')
-            [ "$last" = "$n/$n as recorded" ] || { echo "::error::$1: $last (expected $n/$n)"; docker logs jlt; exit 1; }
+          # start NAME SPEC: a container serving the fuzzer protocol on $RUNNER_TEMP/NAME/fuzz.sock
+          start() {
+            D="$RUNNER_TEMP/$1"; mkdir -p "$D"; chmod 0777 "$D"
+            docker run -d --name "$1" --init --platform linux/amd64 --user "$(id -u):$(id -g)" \
+              -v "$D:/tmp/jam_fuzz" \
+              -e JAM_FUZZ=1 -e JAM_FUZZ_SPEC="$2" -e JAM_FUZZ_DATA_PATH=/tmp/jam_fuzz \
+              -e JAM_FUZZ_SOCK_PATH=/tmp/jam_fuzz/fuzz.sock -e JAM_FUZZ_LOG_LEVEL=info \
+              jam-lean-target:ci
+            for i in $(seq 1 60); do [ -S "$D/fuzz.sock" ] && break; sleep 1; done
+            [ -S "$D/fuzz.sock" ] || { docker logs "$1"; exit 1; }
+            docker exec "$1" chmod 0666 /tmp/jam_fuzz/fuzz.sock
           }
+          # check NAME DIR: drive the recorded session DIR through container NAME
+          check() {
+            out=$(python3 scripts/drive.py "$2" --sock "$RUNNER_TEMP/$1/fuzz.sock" --quiet); echo "$out"
+            last=$(echo "$out" | tail -1)
+            n=$(ls "$2" | grep -c '_fuzzer_.*\.bin$')
+            [ "$last" = "$n/$n as recorded" ] || { echo "::error::$2: $last (expected $n/$n)"; docker logs "$1"; exit 1; }
+          }
+          start jlt tiny
           # smoke check: a GP v0.8.1 session made by the image's own crafter (crafted blocks on the
           # converted 0.8.0 genesis, signed with the JIP-5 keys), then served through the socket by
           # the same model; plumbing, not conformance evidence
           C="$RUNNER_TEMP/craft"; mkdir -p "$C"
           docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" -v "$PWD:/w:ro" -v "$C:/out" -w /w \
             --entrypoint jam-lean-target jam-lean-target:ci craft tests/craft/epoch.txt /out/epoch
-          check "$C/epoch"
-          check vectors/refine/0.8.1-tiny
-          # the official GP v0.8.1 fuzzer sessions
-          check vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/forks
-          check vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/no_forks
+          check jlt "$C/epoch"
+          check jlt vectors/refine/0.8.1-tiny
           docker rm -f jlt
+          # the official GP v0.8.1 fuzzer sessions, recorded on the `fuzz` chain (jam-fuzzing PR 237,
+          # 1b85472): served as the campaign runs the image, with JAM_FUZZ_SPEC=fuzz
+          start jltfuzz fuzz
+          check jltfuzz vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/forks
+          check jltfuzz vendor/jam-fuzzing/fuzz-proto/examples/0.8.1/no_forks
+          docker rm -f jltfuzz
       - name: "blockviz in the image (docs/blockviz.md): a readings trace step, stage by stage"
         run: |
           set -eu

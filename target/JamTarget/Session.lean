@@ -43,7 +43,8 @@ def oracleCrypto : Crypto :=
     bsRingOut := JamCrypto.Bandersnatch.Thin.vrfOutput }
 
 /-- V, the genesis number of validators, $3\mathsf{C}$: 6 for the tiny chain (the vectors' convention),
-    255 for the fuzz chain (jam-fuzzing issue 215: "The genesis set has 255 validators (3C)") and
+    51 for the fuzz chain (jam-fuzzing `fuzz-proto/README.md` at `1b85472`, PR 237: "The `fuzz` genesis
+    set has 51 validators (3C)") and
     1023 for the full chain. The ring VRF's domain is sized by it: the model's `JAM.ringDomainOf`. -/
 def validatorsOf (p : Params) : Nat := 3 * p.coreCount
 
@@ -110,11 +111,11 @@ structure Session where
 def maxEntries : Nat := 16
 
 /-- The parameters for `JAM_FUZZ_SPEC`, as the fuzzer protocol's table sets them (jam-fuzzing
-    `fuzz-proto/README.md`, "Protocol Parameters", at commit `15f206d`): each spec is `full` with
+    `fuzz-proto/README.md`, "Protocol Parameters", at commit `1b85472`, PR 237): each spec is `full` with
     the table's changes. `tiny` is jam-lean's `Params.tiny` (𝖢 = 2, 𝖤 = 12, 𝖸 = 10, 𝖱 = 4, 𝖪 = 3,
     𝖣 = 32, 𝖫 = 24, 𝖦_T = 20,000,000, 𝖦_R = 1,000,000,000, 𝖦_A = 10,000,000,
-    𝖦_I = 50,000,000); `fuzz` is `Params.fuzz` (𝖢 = 85, 𝖤 = 60, 𝖸 = 50, 𝖱 = 5, 𝖪 = 4, 𝖣 = 900,
-    𝖫 = 600, 𝖦_T = 4,112,500,000, 𝖦_R = 5,875,000,000, 𝖦_A and 𝖦_I the full chain's); `full` is
+    𝖦_I = 50,000,000); `fuzz` is `Params.fuzz` (𝖢 = 17, 𝖤 = 30, 𝖸 = 25, 𝖱 = 5, 𝖪 = 4, 𝖣 = 32,
+    𝖫 = 24, 𝖦_T = 800,000,000, 𝖦_R = 5,875,000,000, 𝖦_A and 𝖦_I the full chain's); `full` is
     the GP's chain. The `#guard`s below check every value the table lists. -/
 def paramsOf (spec : String) : Option Params :=
   match spec with
@@ -129,11 +130,11 @@ def protocolRow (p : Params) : List Nat :=
    p.expungePeriod, p.maxLookupAnchorAge, p.blockAccGas, p.packageRefGas, p.reportAccGas,
    p.packageAuthGas]
 
--- jam-fuzzing `fuzz-proto/README.md` at `15f206d`, "Protocol Parameters", column by column.
+-- jam-fuzzing `fuzz-proto/README.md` at `1b85472` (PR 237), "Protocol Parameters", column by column.
 #guard (paramsOf "tiny").map protocolRow ==
   some [2, 12, 10, 4, 3, 32, 24, 20000000, 1000000000, 10000000, 50000000]
 #guard (paramsOf "fuzz").map protocolRow ==
-  some [85, 60, 50, 5, 4, 900, 600, 4112500000, 5875000000, 47000000, 235000000]
+  some [17, 30, 25, 5, 4, 32, 24, 800000000, 5875000000, 47000000, 235000000]
 #guard (paramsOf "full").map protocolRow ==
   some [341, 600, 500, 10, 16, 19200, 14400, 16450000000, 23500000000, 47000000, 235000000]
 -- "All the other parameters keep their `full` values."

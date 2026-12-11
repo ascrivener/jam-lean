@@ -6,6 +6,11 @@ the `PVM`, `JAM` and `JamCrypto` libraries, never `Services`; toolchain Lean v4.
 only. No model module imports it: CI checks that nothing under `PVM/`, `JAM/` or `JamCrypto/`
 imports `JamTarget` or the target's executables.
 
+The target follows the paper, not the fuzzer: where the two disagree, jam-lean reports the
+difference upstream with evidence and does not add a mode or switch to match the tooling (Adam,
+2026-12-11). So it may show red on a fuzzer report where other targets show green. The
+[ancestry](#ancestry) case is the current example.
+
 **History.** Until 2026-12-01 this was the separate repository
 [jam-lean-target](https://github.com/ascrivener/jam-lean-target), which pinned jam-lean to one
 commit. Adam merged it into jam-lean on 2026-12-01, so it now builds against the model at the same
@@ -126,7 +131,7 @@ fuzzer campaign (jam-fuzzing branch `0.8.1-campaign`) lists such an image as �
 The GP v0.8.1 fuzzer negotiates no ancestry: its sessions offer only `feature-forks` (features
 `0x2`, e.g. `00000000_fuzzer_peer_info` of jam-fuzzing `fuzz-proto/examples/0.8.1` at `1b85472`)
 and send an empty ancestry list in `Initialize`. The fuzzer README says a target should then skip
-the lookup-anchor check (GP eq. 11.36: the anchor must be among the last 𝖫 headers). The target
+the lookup-anchor check (GP eq. 11.38: the anchor must be among the last 𝖫 headers). The target
 does not skip it: it runs the paper's check against the headers it has imported in the session
 (Adam, 2026-12-09). A session that starts mid-chain, like a campaign trace without `genesis.bin`,
 then rejects a valid block whose anchor is older than its first header. In the 0.8.1 campaign

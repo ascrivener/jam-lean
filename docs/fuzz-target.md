@@ -143,6 +143,9 @@ The readings sessions `vectors/readings/session/N32e-anchor-*` show the check on
 target imports from genesis: a valid lookup anchor, one whose hash names no header, and a real
 anchor whose x_lookupanchorpoststate is not its child's H_R, which slot and hash alone cannot
 detect.
+The request for full ancestor headers is jam-fuzzing issue
+[#241](https://github.com/jam-conformance/jam-fuzzing/issues/241) (following
+[#221](https://github.com/jam-conformance/jam-fuzzing/issues/221)).
 
 ## Notes
 

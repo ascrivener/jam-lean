@@ -46,6 +46,9 @@ of the paper the model implements (built from [`docs/site/`](docs/site/README.md
   `ghcr.io/ascrivener/jam-lean` (the old name `ghcr.io/ascrivener/jam-lean-target` gets the same
   tags for a transition). It answers the official GP v0.8.1 fuzzer sessions as recorded. It was
   the separate repository jam-lean-target until it was merged in on 2026-12-01. See [`docs/fuzz-target.md`](docs/fuzz-target.md).
+  It follows the paper, not the fuzzer, so it may show red where other targets show green: for
+  example, it runs the paper's lookup-anchor check, which the fuzzer's sessions don't give it the
+  headers for ([Ancestry](docs/fuzz-target.md#ancestry)).
 
 **What's proven:** [`docs/whats-proven.md`](docs/whats-proven.md) summarises the theorems about real
 service binaries (witness, and Parity's bootstrap service with its picoalloc heap allocator; last

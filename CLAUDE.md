@@ -115,6 +115,9 @@ rebuilds only what changed since then instead of building cold for 4.5–5 h.
     (`scripts/gen_equations.py`), run `scripts/check-equations.py --changed OLD.json` and recheck
     the chapters it lists (the build names each `{transcribed}` display whose equation changed);
   - finally, read the README and `docs/fuzz-target.md` as a visitor would.
+- **The paper over conformance tooling** (Adam, 2026-12-11). jam-lean follows the paper even where
+  a fuzzer or test vector differs. A disagreement is reported upstream with evidence, never patched by a
+  mode or switch, unless the paper itself changes. Example: the lookup-anchor check against ancestors (`docs/fuzz-target.md`, Ancestry).
 - **Contributions** (2026-11-28): licensed Apache-2.0; PRs are accepted from anyone, and
   contributors on a JAM implementation team disclose it in the PR (`CONTRIBUTING.md`, PR template).
 - **Crypto** (Adam, 2026-11-28): `JAM.importBlock` is the closed model with JamCrypto's v0.8.1

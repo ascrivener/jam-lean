@@ -327,6 +327,18 @@
         "v": "covered",
         "sum": "The tiny chain's 𝖫 is 24.",
         "why": "stf/reports/tiny/lookup_anchor_not_recent-1 (master)"
+      },
+      {
+        "part": "e",
+        "v": "yes",
+        "fmt": "session",
+        "eff": "M",
+        "sum": "The lookup-anchor ancestry condition (GP v0.8.1 eq. 11.38: h, h′ ∈ A with h_T = x_t, ℋ(h) = x_l, h′_P = ℋ(h), h′_R = x_lookupanchorpoststate), which no davxy vector carries and which the conformance fuzzer asks targets to skip (docs/fuzz-target.md, Ancestry).",
+        "input": "A session from genesis whose third block guarantees a report with lookup anchor block 1: real (control), a hash of no header, or a real hash with h′_R wrong.",
+        "out": "control accepted; the other two rejected with lookup_anchor_not_recent",
+        "alt": "a target that skips the check (or knows ancestors only by slot and hash) accepts both, with the state roots in the sessions' notes",
+        "why": "",
+        "blk": "yes"
       }
     ]
   },

@@ -1,0 +1,10 @@
+# N32e: the lookup-anchor ancestry condition of GP v0.8.1 §11.4.1, eq. 11.38.
+# As N32e-anchor-ok, but x_lookupanchorpoststate is block 1's own prior state root (its H_R), not
+# h'_R of its child block 2. x_l and x_t name block 1 correctly.
+# jam-lean: block 3 rejected (no h' ∈ A with h'_P = x_l and h'_R = x_lookupanchorpoststate). A target that
+# knows only the slot and hash of each ancestor cannot check this and accepts it.
+service 1 0x0101010101010101010101010101010101010101010101010101010101010101 1000000
+block
+block
+block
+guarantee 0 1 1 forge-root

@@ -1,0 +1,4 @@
+1 initialize: state_root 0x09f728cec6f0537ae1092f2cdb66f7f24ec31aa4f169ac60225d35f1d66efb9e
+2 import_block (slot 1): state_root 0xec2b5183cbcc71466924f109a7414c050a865530bdba334c37f8d27d4deab51c
+3 import_block (slot 2): state_root 0x86e00ca4f83d518b98d48da74fedeba24b0cf0e6985fcfd3c05c4d284680c92a
+4 import_block (slot 3): error JAM.BlockError.reports (JAM.ReportsError.lookupAnchorNotRecent)

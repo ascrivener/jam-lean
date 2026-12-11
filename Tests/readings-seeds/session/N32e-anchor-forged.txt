@@ -1,0 +1,9 @@
+# N32e: the lookup-anchor ancestry condition of GP v0.8.1 §11.4.1, eq. 11.38.
+# As N32e-anchor-ok, but the guarantee's x_l is the hash of no header (x_t = block 1's slot, within 𝖫;
+# x_lookupanchorpoststate and everything else valid, the credentials correctly signed).
+# jam-lean: block 3 rejected (no h ∈ A with ℋ(h) = x_l). A target that skips the check accepts it.
+service 1 0x0101010101010101010101010101010101010101010101010101010101010101 1000000
+block
+block
+block
+guarantee 0 1 1 forge-hash

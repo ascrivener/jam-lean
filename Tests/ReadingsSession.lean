@@ -26,7 +26,13 @@ block                        start a block (on top of the previous accepted one)
 slot N                       H_T (default τ + 1)
 assure V BITS                an assurance by validator V, BITS one 0/1 per core
 preimage S DATA              a preimage for service S
+guarantee C S N [FORGE]      a guarantee of a report on core C for service S (see `GuaranteeDir`)
 ```
+
+A `guarantee` is resolved against the chain crafted so far, so the description stays free of
+hashes: the generator first crafts and imports the blocks one by one through the session handler
+(`resolve`), then hands the resolved block specs to `craftSession`, which crafts the same blocks
+again and writes the session (`gen` checks that the header hashes agree).
 -/
 
 namespace JAM.Tests.ReadingsSession
@@ -101,49 +107,161 @@ def unhex (s : String) : Except String (List UInt8) := do
 def num (w : String) : Except String Nat :=
   match w.toNat? with | some n => .ok n | none => .error s!"not a number: {w}"
 
+/-- `guarantee C S N [FORGE]`: a work report on core `C` with one digest for service `S` (its code
+    hash as in δ, accumulate gas 0, result ok([])), guaranteed at the block's slot by the
+    validators M assigns to `C` (GP §11.3), signed with their dev keys. Its context (GP §11.1.1):
+    the anchor is the parent block, with x_s = the block's H_R and x_b, x_t from its β_H entry;
+    the lookup anchor is the `N`-th crafted block (1-based) h, with x_l = ℋ(h), x_t = h_T and
+    x_lookupanchorpoststate = the state root after h, i.e. h'_R of its child h' (GP v0.8.1
+    eq. 11.38). `FORGE` breaks the lookup anchor alone:
+    * `forge-hash`: x_l is the hash of no header (x_t and the state root unchanged);
+    * `forge-root`: x_lookupanchorpoststate is h's own prior state root h_R instead of h'_R. -/
+structure GuaranteeDir where
+  core : Nat
+  service : Nat
+  lookupBlock : Nat
+  forge : Option String := none
+
+/-- A crafted block's description: its spec and the guarantees still to resolve. -/
+abbrev BlockDesc := BlockSpec × List GuaranteeDir
+
 /-- Parse a description into genesis edits and block specs. -/
-def parseSpec (text : String) : Except String (List GenesisEdit × List BlockSpec) := do
+def parseSpec (text : String) : Except String (List GenesisEdit × List BlockDesc) := do
   let mut edits : List GenesisEdit := []
-  let mut specs : List BlockSpec := []
+  let mut specs : List BlockDesc := []
   for raw in text.splitOn "\n" do
     let line := ((raw.splitOn "#").headD "").trimAscii.toString
     if line.isEmpty then continue
     let ws := (line.splitOn " ").filter (· ≠ "")
-    let upd (f : BlockSpec → Except String BlockSpec) : Except String (List BlockSpec) := do
+    let upd (f : BlockDesc → Except String BlockDesc) : Except String (List BlockDesc) := do
       match specs.getLast? with
       | none => throw s!"'{line}' before any 'block'"
       | some b => return specs.dropLast ++ [← f b]
     match ws with
     | ["service", s, h, b] => edits := edits ++ [.service (← num s) (← unhex h) (← num b)]
     | ["solicit", s, d] => edits := edits ++ [.solicit (← num s) (← unhex d)]
-    | ["block"] => specs := specs ++ [({} : BlockSpec)]
-    | ["slot", n] => let n ← num n; specs ← upd fun b => pure { b with slot := some n }
+    | ["block"] => specs := specs ++ [(({} : BlockSpec), [])]
+    | ["slot", n] => let n ← num n; specs ← upd fun (b, g) => pure ({ b with slot := some n }, g)
     | ["assure", v, bits] =>
       let v ← num v
-      specs ← upd fun b => pure { b with assurances := b.assurances ++ [(v, bits.toList.map (· == '1'))] }
+      specs ← upd fun (b, g) =>
+        pure ({ b with assurances := b.assurances ++ [(v, bits.toList.map (· == '1'))] }, g)
     | ["preimage", s, d] =>
       let s ← num s; let d ← unhex d
-      specs ← upd fun b => pure { b with preimages := b.preimages ++ [(s, d)] }
+      specs ← upd fun (b, g) => pure ({ b with preimages := b.preimages ++ [(s, d)] }, g)
+    | "guarantee" :: c :: sv :: n :: rest =>
+      let forge ← match rest with
+        | [] => pure none
+        | [f] => if f == "forge-hash" || f == "forge-root" then pure (some f)
+                 else throw s!"unknown guarantee option {f}"
+        | _ => throw s!"cannot parse '{line}'"
+      let d : GuaranteeDir := { core := ← num c, service := ← num sv, lookupBlock := ← num n, forge }
+      specs ← upd fun (b, g) => pure (b, g ++ [d])
     | _ => throw s!"cannot parse '{line}'"
   return (edits, specs)
 
 /-- The tiny chain of the readings sessions, with 6 validators (3 per core). -/
 def params : Params := Params.tiny
 
+/-! ## Resolving guarantees -/
+
+/-- The report and guarantors of `d` in a block with spec `spec` on `parent` (posterior state σ),
+    given the crafted blocks so far as (header, posterior state), oldest first. -/
+def resolveGuarantee (p : Params) (c : Crypto) (parent : Header) (σ : State)
+    (done : List (Header × State)) (spec : BlockSpec) (d : GuaranteeDir) :
+    Except String (WorkReport × Nat × List Nat) := do
+  let slot := spec.slot.getD (σ.tau + 1)
+  -- κ', λ', η'_2, η'_3 for the slot (they do not depend on the block's entropy contribution).
+  let sIn : SafroleInput :=
+    { slot, entropy := List.replicate 32 0, tickets := [], offenders := σ.disputes.offenders.toList }
+  let (saf', _) ← match safrole p c σ.safrole sIn with
+    | .ok x => pure x
+    | .error e => throw s!"safrole: {reprStr e}"
+  let rIn : ReportsInput :=
+    { slot, activeEd := saf'.active.map ValidatorKey.ed, previousEd := saf'.prev.map ValidatorKey.ed,
+      entropy2 := ba (saf'.eta.getD 2 []), entropy3 := ba (saf'.eta.getD 3 []),
+      offenders := σ.disputes.offenders, recent := [], authPools := [], known := ∅,
+      lookupAnchorKnown := fun _ => true }
+  let m := assignments p rIn
+  let who := ((List.range m.cores.length).filter (m.cores.getD · 0 == d.core)).take 3
+  -- The anchor: the parent, as β_H records it.
+  let some y := σ.recent.history.getLast? | throw "guarantee: no block to anchor on"
+  unless y.headerHash == parent.hash do throw "guarantee: β_H's last entry is not the parent"
+  -- The lookup anchor: the N-th crafted block and the state root after it.
+  if d.lookupBlock == 0 then throw "guarantee: blocks are numbered from 1"
+  let some (h, σh) := done[d.lookupBlock - 1]? | throw s!"guarantee: no block {d.lookupBlock}"
+  let lookupHash := if d.forge == some "forge-hash"
+    then hashL "jam-lean readings: the hash of no header".toUTF8.toList else h.hash
+  let lookupRoot := if d.forge == some "forge-root" then h.priorStateRoot.toList else σh.root
+  let some a := σ.accounts.get? d.service | throw s!"guarantee: no service {d.service}"
+  let ctx : RefineContext :=
+    { anchorHash := ba parent.hash, anchorSlot := y.slot, anchorStateRoot := ba σ.root,
+      anchorAccOutLog := ba y.accRoot, lookupAnchorHash := ba lookupHash,
+      lookupAnchorSlot := h.slot, lookupAnchorStateRoot := ba lookupRoot }
+  let r : WorkReport :=
+    { spec := { packageHash := ba (hashL s!"jam-lean readings package, slot {slot}, core {d.core}".toUTF8.toList),
+                bundleLength := 0, erasureRoot := ba (List.replicate 32 0),
+                erasureShards := saf'.active.length, segmentRoot := ba (List.replicate 32 0),
+                segmentCount := 0 },
+      context := ctx, core := d.core,
+      authorizerHash := ba ((σ.authPools.getD d.core []).headD (List.replicate 32 0)),
+      authTrace := ByteArray.empty,
+      digests := [{ service := d.service, codeHash := ba a.codeHash, payloadHash := ba (hashL []),
+                    gasLimit := 0, result := .ok ByteArray.empty, gasUsed := 0,
+                    importCount := 0, extrinsicCount := 0, extrinsicSize := 0, exportCount := 0 }],
+      authGasUsed := 0 }
+  return (r, slot, who)
+
+/-- Craft and import the blocks one by one through the session handler, resolving each block's
+    guarantees against the blocks accepted before it. A rejected block leaves the chain as it was
+    (as `craftSession` does). Returns the resolved specs and each block's header hash. -/
+def resolve (s0 : Session) (genesis : Header) (σ0 : State) (descs : List BlockDesc) :
+    IO (List BlockSpec × List (List UInt8)) := do
+  let p := s0.params
+  let keys := devKeys σ0.active.length
+  let (s1, r1, log1) := s0.handle (.initialize genesis σ0.serializeList [])
+  let some _ := r1 | throw (IO.userError s!"Initialize refused: {log1}")
+  let mut s := s1
+  let mut parent := genesis
+  let mut σ := (s1.entries.head?.map (·.state)).getD σ0
+  let mut done : List (Header × State) := []
+  let mut specs := []
+  let mut hashes := []
+  for (spec, gs) in descs do
+    let extra ← match gs.mapM (resolveGuarantee p s.crypto parent σ done spec) with
+      | .ok x => pure x
+      | .error e => throw (IO.userError e)
+    let spec := { spec with guarantees := spec.guarantees ++ extra }
+    let b ← match craftBlock p s.crypto keys parent σ spec with
+      | .ok b => pure b
+      | .error e => throw (IO.userError e)
+    let (s', r, _) := s.handle (.importBlock b)
+    specs := specs ++ [spec]
+    hashes := hashes ++ [b.header.hash]
+    if let some (.stateRoot _) := r then
+      s := s'
+      parent := b.header
+      σ := ((s'.entries.find? (·.hash == b.header.hash)).map (·.state)).getD σ
+      done := done ++ [(b.header, σ)]
+  return (specs, hashes)
+
 /-! ## The two commands -/
 
 /-- `gen SEED OUT`: the genesis, its edits, then the crafted blocks, imported by the target's
     session handler; writes the session and `messages.txt` (one line per answer). -/
 def gen (seed out : String) : IO UInt32 := do
-  let (edits, specs) ← match parseSpec (← IO.FS.readFile seed) with
+  let (edits, descs) ← match parseSpec (← IO.FS.readFile seed) with
     | .ok x => pure x
     | .error e => IO.eprintln s!"{seed}: {e}"; return 1
   let s0 ← newSession params
   let σ0 ← match edits.foldlM GenesisEdit.apply (genesis params s0.crypto (validatorsOf params)) with
     | .ok σ => pure σ
     | .error e => IO.eprintln s!"{seed}: {e}"; return 1
+  let (specs, hashes) ← resolve s0 genesisHeader σ0 descs
   let r ← CraftCli.craftSession s0 genesisHeader σ0 specs out
   if !r.sigsOk then IO.eprintln s!"{seed}: a crafted signature does not verify"; return 1
+  if r.steps.map (·.1) != hashes then
+    IO.eprintln s!"{seed}: craftSession crafted other blocks than the resolution pass"; return 1
   let line (i : Nat) (b : Block) (resp : Response) : String :=
     match resp with
     | .stateRoot root => s!"{i + 2} import_block (slot {b.header.slot}): state_root {hex root}"

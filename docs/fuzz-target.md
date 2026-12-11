@@ -139,6 +139,10 @@ then rejects a valid block whose anchor is older than its first header. In the 0
 diagnostic build that skipped the check (never committed) matched all 51 steps, every post-state
 root included. Ancestry headers from the fuzzer (the full headers, not just slot and hash; see
 `target/docs/gaps.md` item 3) would let the target run the check on those blocks too.
+The readings sessions `vectors/readings/session/N32e-anchor-*` show the check on a chain the
+target imports from genesis: a valid lookup anchor, one whose hash names no header, and a real
+anchor whose x_lookupanchorpoststate is not its child's H_R, which slot and hash alone cannot
+detect.
 
 ## Notes
 

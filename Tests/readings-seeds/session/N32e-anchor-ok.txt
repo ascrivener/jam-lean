@@ -1,0 +1,9 @@
+# N32e: the lookup-anchor ancestry condition of GP v0.8.1 §11.4.1, eq. 11.38 (control).
+# Three blocks from genesis. Block 3 carries a guarantee whose lookup anchor is block 1: x_l = ℋ(block 1),
+# x_t = its slot, x_lookupanchorpoststate = h'_R of block 2 (block 1's child). Both are in A.
+# jam-lean: all three accepted.
+service 1 0x0101010101010101010101010101010101010101010101010101010101010101 1000000
+block
+block
+block
+guarantee 0 1 1

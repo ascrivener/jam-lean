@@ -78,9 +78,9 @@ every item of its extrinsic.
 
 What one service's accumulation can do to the rest of the state, and where balance goes. These
 need no crypto assumption at all: they hold for the accumulation functions alone, so for every
-crypto parameter. Stage 1 covers one accumulation of one service, $\Psi_A$ (GP v0.8.1 eq. B.9,
-`accinvocation`, with the host calls of Appendix B.7); the parallel round $\Delta_*$ and the block
-follow.
+crypto parameter. They cover one accumulation of one service, $\Psi_A$ (GP v0.8.1 eq. B.9,
+`accinvocation`, with the host calls of Appendix B.7), and one parallel round $\Delta_*$ (eq.
+`accpar`, in `Round.lean` and `RoundFunds.lean`); the block follows.
 
 **The one hypothesis, `IdRoom`.** $|\mathbf{e}_\mathbf{d}| + \lfloor g / \mathsf{M}_N \rfloor + 44 <
 2^{32} - 2^8 - \mathsf{S}$: the accounts and the gas leave room in the public id range for every
@@ -97,6 +97,9 @@ account.
 | `psiA_modified_sound` | B.9 ($x_\mathbf{w}$) | **IdRoom.** Every account of $\mathbf{e}$ the accumulation changed or removed is in the modified set it returns (what $\Delta_*$'s merge relies on). |
 | `psiA_privileges` | B.7 ($\Omega_B$, $\Omega_A$, $\Omega_D$) | No hypothesis. The manager and always-accumulate map change only if $s$ is the manager; the delegator, registrar and staging set only if $s$ is the manager or holds the role; core $c$'s assigner and authorizer queue only if $s$ is the manager or $c$'s assigner (roles as in $\mathbf{e}$; the manager appears because it can `bless` itself into a role mid-run). |
 | `psiA_conserves` | B.9, B.7 ($\Omega_T$, $\Omega_N$, $\Omega_J$) | **IdRoom.** Total funds (balance plus supervisor balance, over all accounts) afterwards plus the deferred transfers made equal total funds before plus the incoming transfers to $s$. |
+| `accPar_isolation` | 12.19 (`accpar`) | **IdRoom** for the round's gas. After a round that succeeds, an account is unchanged, or a service of the round ($\mathbf{s}$) is it or its effective supervisor, or the only change is preimages provided to its requests ($I$, §12.2; `Provided`), or it is new: created in this slot by a service of the round (possibly with preimages provided since). |
+| `accPar_conserves` | 12.19 (`accpar`) | **IdRoom** and **`hpart`**. Total funds afterwards plus the round's outgoing deferred transfers equal total funds before plus the incoming transfers addressed to accounts. |
+| `psiA_zero` | B.9 | No hypothesis. $\Psi_A$ with gas 0 and no inputs returns $\mathbf{e}$, nothing modified, no transfers (every host call costs gas). This is why the effective supervisors and privileged services $\Delta_*$ runs outside $\mathbf{s}$ change nothing. |
 | `new_no_overwrite` | B.7 ($\Omega_N$) | If the next free id is not an account (which the run invariant gives before every host call, under IdRoom), `new` keeps every existing account, changing at most the balance fields of the one paying. |
 
 ### How to read them
@@ -109,6 +112,19 @@ account.
 * **Accounting.** Balance only moves: deferred transfers carry it out of $s$, `new` moves it from
   the paying account to the new one, `eject` moves the ejected account's funds to the ejector,
   and incoming transfers are credited before the code runs.
+* **The round.** $\Delta_*$ takes each account from the run of the service itself if it modified
+  it, and otherwise from its effective supervisor's run ($M$), and discards a service's run when
+  both modified its account ($N$). `accPar_isolation` shows that this merge lets no service of the
+  round change an account it neither is nor supervises. `accPar_conserves` shows that the merge
+  loses no balance: whichever run $M$ picks for an account, every other run left that account as
+  it was (`roundAcc_other`, from `psiA_modified_sound` and the discard rule).
+* **`hpart`**: no transfer of the round is addressed to a service whose effective supervisor
+  (another service) also runs in it. Without it, a discarded run would drop that service's incoming
+  transfers. It is what $\Delta_+$'s partition $T$ (eq. `accseq`) is for; the block-level theorem
+  will discharge it.
+* **IdRoom for a round** is stated for `roundGas`: the free gas $\mathbf{f}$, the transfers' gas
+  and the work digests' gas limits, which bounds the gas of every service's $\Delta_1$
+  (eq. `accone`).
 * **Named loss.** If $s$ has no account when its transfers arrive (for example, it was ejected
   earlier in the block), $\Psi_A$ returns $\mathbf{e}$ (eq. B.9, first case) and the transfers'
   amounts are lost: `psiA_conserves`'s `if e.accounts.contains s then inSum inputs else 0`. This
@@ -116,6 +132,6 @@ account.
 
 ### What they do not prove
 
-* Stage 1 is one service's accumulation. The parallel round $\Delta_*$ and the block are next.
+* The block level ($\Delta_+$ and $\Upsilon$) is next.
 * The theorems are about the model. That the model is faithful to the paper is checked by the
   vectors, not proved.

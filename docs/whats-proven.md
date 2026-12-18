@@ -185,6 +185,14 @@ section):
   before plus incoming transfers, which are lost only when $s$ has no account (`psiA_conserves`).
   With no hypothesis: privileges and authorizer queues change only through the manager or the
   role's holder (`psiA_privileges`).
+  For one parallel round $\Delta_*$ (`Round.lean`, `RoundFunds.lean`, GP v0.8.1 eq. `accpar`),
+  under IdRoom for the round's gas (`roundGas`): an account changes only if a service of the round
+  is it or its effective supervisor, or by preimages provided to its requests, or it is new and
+  created by a service of the round (`accPar_isolation`); with the further hypothesis `hpart` (no
+  transfer to a service whose effective supervisor also runs, which $\Delta_+$'s partition $T$
+  ensures), total funds after plus outgoing transfers equal total funds before plus incoming
+  transfers to accounts (`accPar_conserves`). A run with gas 0 and no inputs changes nothing
+  (`psiA_zero`).
 
 **Provenance.** The model was written from the Gray Paper and the test vectors only. No other PVM
 or JAM implementation was consulted.

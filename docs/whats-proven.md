@@ -157,6 +157,22 @@ section):
   (`acceptable_head_of_chain`); `metric_child` (m(H) = m(P(H)) + 𝐓(H)). Readings v0.8.1-A21–A25 in
   `docs/upstream-candidates.md`. Scenario tests in `Tests/BestChainTest.lean` (no vectors exist for
   §19).
+- Security, authorization (`JAM/Theorems/Security/Authorization.lean`, GP v0.8.1 §6.4, §10,
+  §11.2, §11.4; `docs/security.md`), for an accepted block under **any** crypto `c` and with no
+  crypto hypothesis: every guarantee has 2–3 credentials from distinct validators assigned to its
+  core by **M**/**M**\*, not offenders, each signature verifying under the validator's own key
+  (`guarantees_authorized`); every assurance is signed by the prior-κ validator at its index, each
+  at most once (`assurances_authorized`); every verdict has ⌊2/3|k|⌋+1 judgments from distinct
+  validators of κ or λ, each verifying, and a defined outcome (`verdicts_authorized`); culprits and
+  faults are signed by non-offender keys of λ ∪ κ (`offences_authorized`); the seal and entropy
+  source verify under H_A, which in fallback mode is the slot's key and in ticket mode has the
+  ticket as VRF output (`seal_authorized`). Each comes with an extractor from (σ, B) to the signed
+  triples and a theorem that each triple verifies (`guaranteeClaims_valid`, `assuranceClaims_valid`,
+  `judgmentClaims_valid`, `offenceClaims_valid`, `sealClaims_valid`): a reduction to forgery, read
+  against a polynomial-time classical adversary only (JAM's curves are not quantum-safe). With at
+  most a third of the judging set malicious (a hypothesis of this theorem only), a good or bad
+  verdict carries a judgment of its direction from an honest validator (`verdict_has_honest_judge`).
+  Not covered: ticket ring proofs and BLS (Beefy, outside Υ); "distinct" is distinct indices.
 
 **Provenance.** The model was written from the Gray Paper and the test vectors only. No other PVM
 or JAM implementation was consulted.

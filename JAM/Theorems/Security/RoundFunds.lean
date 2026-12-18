@@ -3,6 +3,12 @@ import JAM.Theorems.Security.Accounting
 
 /-!
 # Conservation for one parallel round $\Delta_*$ (GP v0.8.1 eq. `accpar`)
+
+`accPar_conserves`: in a round that succeeds, total funds plus the round's outgoing transfers equal
+total funds before plus the incoming transfers to accounts. The proof sums each service's
+`psiA_conserves` and shows the merge $M$ loses nothing: for each account, every run other than the
+one $M$ takes it from left it unchanged (`roundAcc_other`); new accounts are summed by
+`collectNew_total`.
 -/
 
 namespace JAM.Security

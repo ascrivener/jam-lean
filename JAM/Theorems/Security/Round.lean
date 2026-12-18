@@ -2,7 +2,12 @@ import JAM.Theorems.Security.ZeroGas
 import JAM.Accumulation
 
 /-!
-# Isolation and accounting for one parallel round $\Delta_*$ (GP v0.8.1 eq. `accpar`)
+# Isolation for one parallel round $\Delta_*$ (GP v0.8.1 eq. `accpar`)
+
+The structure of `accPar` (the round's services $\mathbf{s}$, each service's outcome, $M$,
+$\mathbf{n}$ and $I$) and `accPar_isolation`: an account changes in a round only if a service of
+the round is it or its effective supervisor, by provided preimages, or as a new account created
+by a service of the round. Conservation is in `RoundFunds.lean`.
 -/
 
 namespace JAM.Security

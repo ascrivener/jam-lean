@@ -606,4 +606,166 @@ theorem eject_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (
         simp only [ServiceAccount.funds] at *
         omega
 
+
+/-! ### `new` -/
+
+/-- The accounts after `new`: a new account `a` (created in slot $t$ with parent $s$) at the fresh
+    id $i'$, its funds taken from service `sf`'s account, which the run may modify, and a fresh
+    next id. -/
+theorem IsoX.newAcct {x : Implications} {g : Nat} (hx : IsoX D0 s t x (g + Constants.CgasN))
+    {sf i' iStar : Nat} {sa sa' a : ServiceAccount}
+    (hsa : x.state.accounts.get? sf = some sa) (hm : mayModify x sf = true)
+    (hcr : sa'.created = sa.created) (hp : sa'.parent = sa.parent)
+    (hf : sa'.funds + a.funds = sa.funds)
+    (hacr : a.created = t) (hap : a.parent = s)
+    (hi' : x.state.accounts.contains i' = false)
+    (hnf : (x.state.accounts.insert i' a).contains iStar = false)
+    (hnr : Constants.Cminpublicindex ≤ iStar ∧ iStar < Constants.Cminpublicindex + publicIds) :
+    IsoX D0 s t (putAcct { x with state := { x.state with accounts := x.state.accounts.insert i' a },
+                                  nextFree := iStar } sf sa') g := by
+  have hsi : sf ≠ i' := fun h => by rw [← h, contains_of_get? hsa] at hi'; cases hi'
+  have hi'g : x.state.accounts.get? i' = none := by
+    cases h : x.state.accounts.get? i'
+    · rfl
+    · rw [contains_eq, h] at hi'; cases hi'
+  have hmd := hx.mod_cases hm
+  refine ⟨hx.id, fun k hk => ?_, ?_, hnr, ?_, ?_, fun k hk0 hkm => ?_, ?_⟩
+  · simp only [putAcct]
+    by_cases hks : k = sf
+    · subst hks
+      rw [get?_insert_same]
+      rcases hmd with h | ⟨h0, a2, h2, h3, h4⟩
+      · exact absurd h hk
+      · rw [hsa] at h2; cases h2
+        exact .inr ⟨h0, sa', get?_insert_same _ _ _, hcr ▸ h3, hp ▸ h4⟩
+    · rw [get?_insert_ne _ _ hks]
+      by_cases hki : k = i'
+      · subst hki
+        rw [get?_insert_same]
+        rcases hx.outside k hk with h | ⟨-, a2, h2, -⟩
+        · rw [hi'g] at h
+          exact .inr ⟨h.symm, a, by rw [get?_insert_ne _ _ hks, get?_insert_same], hacr, hap⟩
+        · rw [hi'g] at h2; cases h2
+      · rw [get?_insert_ne _ _ hki]
+        rcases hx.outside k hk with h | ⟨h0, a2, h2, h3, h4⟩
+        · exact .inl h
+        · exact .inr ⟨h0, a2, by rw [get?_insert_ne _ _ hks, get?_insert_ne _ _ hki]; exact h2, h3, h4⟩
+  · obtain ⟨a0, a1, h0, h1, hc⟩ := hx.self
+    have hsi' : s ≠ i' := fun h => by rw [h, hi'g] at h1; cases h1
+    by_cases hss : s = sf
+    · subst hss
+      rw [hsa] at h1; cases h1
+      exact ⟨a0, sa', h0, get?_insert_same _ _ _, hcr.trans hc⟩
+    · refine ⟨a0, a1, h0, ?_, hc⟩
+      simp only [putAcct]
+      rw [get?_insert_ne _ _ hss, get?_insert_ne _ _ hsi']; exact h1
+  · have hn : iStar ≠ sf := fun h => by
+      rw [h, contains_insert_ne _ _ hsi, contains_of_get? hsa] at hnf; cases hnf
+    simp only [putAcct]
+    rw [contains_insert_ne _ _ hn]; exact hnf
+  · have h1 : (x.state.accounts.insert i' a).size = x.state.accounts.size + 1 := by
+      rw [Std.ExtTreeMap.size_insert]; simp [hi']
+    have h2 : ((x.state.accounts.insert i' a).insert sf sa').size = x.state.accounts.size + 1 := by
+      rw [size_insert_of_contains _ (by rw [contains_insert_ne _ _ hsi]; exact contains_of_get? hsa), h1]
+    simp only [putAcct, h2]
+    have := hx.room
+    have : (g + Constants.CgasN) / Constants.CgasN = g / Constants.CgasN + 1 :=
+      Nat.add_div_right _ (by decide)
+    omega
+  · simp only [putAcct, set_contains_insert, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hkm
+    obtain ⟨hks, hkm⟩ := hkm
+    simp only [putAcct]
+    rw [get?_insert_ne _ _ (Ne.symm hks)]
+    by_cases hki : k = i'
+    · subst hki
+      have := hx.modified k hk0 hkm
+      rw [hi'g] at this
+      rw [Std.ExtTreeMap.contains_eq_isSome_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, ← this] at hk0
+      cases hk0
+    · rw [get?_insert_ne _ _ hki]; exact hx.modified k hk0 hkm
+  · have h3 := totalBalance_insert x.state.accounts i' a
+    have h4 := totalBalance_insert (x.state.accounts.insert i' a) sf sa'
+    have h5 : fundsAt x.state.accounts i' = 0 := by simp only [fundsAt, hi'g]; rfl
+    rw [fundsAt_some (by rw [get?_insert_ne _ _ hsi]; exact hsa)] at h4
+    have h6 := hx.funds
+    simp only [putAcct]
+    omega
+
+theorem cand_add (i a b : Nat) : cand (cand i a) b = cand i (a + b) := by
+  simp only [cand, publicIds, Constants.Cminpublicindex]
+  omega
+
+/-- The next id `new` picks after using $i' = $ the next free id: it is not an account, not $i'$,
+    and public, while the accounts leave room. -/
+theorem next_fresh (d : Accounts) (nf : Nat) (a : ServiceAccount)
+    (hr : Constants.Cminpublicindex ≤ nf ∧ nf < Constants.Cminpublicindex + publicIds)
+    (hroom : d.size + 44 < publicIds) :
+    (d.insert nf a).contains (checkId d (d.size + 1) (Constants.Cminpublicindex +
+        (nf - Constants.Cminpublicindex + 42) % (2 ^ 32 - Constants.Cminpublicindex - 2 ^ 8))) = false ∧
+      Constants.Cminpublicindex ≤ checkId d (d.size + 1) (Constants.Cminpublicindex +
+        (nf - Constants.Cminpublicindex + 42) % (2 ^ 32 - Constants.Cminpublicindex - 2 ^ 8)) ∧
+      checkId d (d.size + 1) (Constants.Cminpublicindex +
+        (nf - Constants.Cminpublicindex + 42) % (2 ^ 32 - Constants.Cminpublicindex - 2 ^ 8)) <
+        Constants.Cminpublicindex + publicIds := by
+  have hstart : Constants.Cminpublicindex +
+      (nf - Constants.Cminpublicindex + 42) % (2 ^ 32 - Constants.Cminpublicindex - 2 ^ 8) =
+      cand nf 42 := by simp only [cand, publicIds, Constants.Cminpublicindex]
+  rw [hstart]
+  have hP : publicIds = 4294901504 := rfl
+  have hcr := cand_range nf 42
+  obtain ⟨j, hj, hres, hnc⟩ := checkId_fresh d (cand nf 42) hcr.1 hcr.2 (by omega)
+  rw [hres, cand_add]
+  have hne : cand nf (42 + j) ≠ nf := by
+    intro h
+    have h' : cand nf (42 + j) = cand nf 0 := h.trans (cand_zero nf hr.1 hr.2).symm
+    have := cand_inj nf (by omega) (by rw [hP]; decide) h'
+    omega
+  refine ⟨?_, cand_range _ _⟩
+  rw [contains_insert_ne _ _ hne, ← cand_add, ← hnc]
+
+theorem allowed_of3 {A B C : Bool} (h : ¬ ((A || !B || C) = true)) : B = true := by
+  cases A <;> cases B <;> simp_all
+
+set_option maxRecDepth 8000 in
+theorem new_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (μ : Memory)
+    (c : AccCtx) (hc : IsoCtx D0 s t gas c) :
+    IsoCtx D0 s t (new env gas ω μ c).gas (new env gas ω μ c).ctx := by
+  unfold new charged
+  split
+  · exact hc.mono (Nat.zero_le _)
+  rename_i hgas
+  have hc' := hc.mono (Nat.sub_le gas Constants.CgasN)
+  have hx' : IsoX D0 s t c.1 ((gas - Constants.CgasN) + Constants.CgasN) := by
+    rw [Nat.sub_add_cancel (by omega)]; exact hc.1
+  have hroom := hc.1.room
+  have hid := hc.1.id
+  have hnf := hc.1.nextFresh
+  have hnr := hc.1.nextRange
+  have hroom' : c.1.state.accounts.size + 44 < publicIds := by
+    have := Nat.zero_le (gas / Constants.CgasN); omega
+  dsimp only
+  (repeat' split) <;> (try simp only [r7, AccHost.panic, updX]) <;> (try exact hc')
+  all_goals (
+    rename_i hsa _ hal hcash hfull hreg _
+    refine ⟨?_, hc'.2⟩
+    dsimp only
+    refine hx'.newAcct hsa ?_ rfl rfl ?_ ?_ ?_ ?_ ?_ ?_
+    · first
+      | exact allowed_of3 hal
+      | (unfold AccHost.mayModify; simp only [Bool.or_eq_true]; exact .inr (allowed_of3 hal))
+    · simp only [not_or, Int.not_lt] at hcash
+      simp only [ServiceAccount.funds]
+      omega
+    · simp [henv]
+    · simp [hid]
+    · first
+      | exact hnf
+      | (simp only [not_and, Bool.not_eq_true] at hfull; exact hfull hreg.1 hreg.2)
+    · first
+      | exact (next_fresh _ _ _ hnr hroom').1
+      | (rw [contains_insert_ne _ _ (by have := hreg.2; omega)]; exact hnf)
+    · first
+      | exact (next_fresh _ _ default hnr hroom').2
+      | exact hnr)
+
 end JAM.Security

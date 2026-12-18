@@ -173,6 +173,18 @@ section):
   most a third of the judging set malicious (a hypothesis of this theorem only), a good or bad
   verdict carries a judgment of its direction from an honest validator (`verdict_has_honest_judge`).
   Not covered: ticket ring proofs and BLS (Beefy, outside Υ); "distinct" is distinct indices.
+- Security, isolation and accounting (`JAM/Theorems/Security/Isolation.lean`, `Accounting.lean`,
+  with the run invariant in `RunInv.lean`; GP v0.8.1 eq. B.9 and Appendix B.7; `docs/security.md`),
+  for one accumulation $\Psi_A$ of a service $s$, under every crypto parameter. **Named hypothesis
+  `IdRoom`** (accounts + gas/𝖬_N + 44 below the public id range): it excludes exactly the paper's
+  undefined case v0.8.1-A77 (full id range) and is decidable from the inputs; under it `new` never
+  overwrites an account (`new_no_overwrite`). Under IdRoom: an account $s$ is not and does not
+  effectively supervise is unchanged, except new accounts $s$ creates at ids that had none
+  (`psiA_isolation`); every changed account of $\mathbf{e}$ is in the returned modified set
+  (`psiA_modified_sound`); total funds after plus outgoing deferred transfers equal total funds
+  before plus incoming transfers, which are lost only when $s$ has no account (`psiA_conserves`).
+  With no hypothesis: privileges and authorizer queues change only through the manager or the
+  role's holder (`psiA_privileges`).
 
 **Provenance.** The model was written from the Gray Paper and the test vectors only. No other PVM
 or JAM implementation was consulted.

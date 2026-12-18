@@ -50,6 +50,8 @@ import JAM.Theorems.CheckedIndex.Keccak
 import JAM.Theorems.CheckedIndex.Erasure
 import JAM.Theorems.BestChain
 import JAM.Theorems.Security.Authorization
+import JAM.Theorems.Security.Isolation
+import JAM.Theorems.Security.Accounting
 
 /-!
 # Gray Paper v0.8.1, Appendix B and the protocol terms it needs

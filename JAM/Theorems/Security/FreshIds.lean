@@ -67,13 +67,13 @@ theorem checkId_cases (d : Accounts) : ∀ (n i : Nat), Constants.Cminpublicinde
       exact ⟨0, by omega, (cand_zero i hi hi').symm, by rw [cand_zero i hi hi']; exact Bool.eq_false_iff.mpr hc⟩
 
 /-- A duplicate-free list inside another is no longer. -/
-theorem length_le_of_nodup_subset {α : Type} [DecidableEq α] :
+theorem nodup_length_le_of_subset {α : Type} [DecidableEq α] :
     ∀ (l₁ l₂ : List α), l₁.Nodup → (∀ a ∈ l₁, a ∈ l₂) → l₁.length ≤ l₂.length
   | [], _, _, _ => Nat.zero_le _
   | a :: l₁, l₂, hn, hs => by
     have ha : a ∈ l₂ := hs a (by simp)
     have hn' := List.nodup_cons.1 hn
-    have := length_le_of_nodup_subset l₁ (l₂.erase a) hn'.2 (fun b hb => by
+    have := nodup_length_le_of_subset l₁ (l₂.erase a) hn'.2 (fun b hb => by
       have hba : b ≠ a := fun h => hn'.1 (h ▸ hb)
       exact (List.mem_erase_of_ne hba).2 (hs b (by simp [hb])))
     rw [List.length_erase_of_mem ha] at this
@@ -90,7 +90,7 @@ theorem checkId_fresh (d : Accounts) (i : Nat) (hi : Constants.Cminpublicindex �
   rcases checkId_cases d (d.size + 1) i hi hi' with ⟨j, hj, hr, hnc⟩ | ⟨hall, -⟩
   · exact ⟨j, by omega, hr, hnc⟩
   · exfalso
-    have hle := length_le_of_nodup_subset ((List.range (d.size + 1)).map (cand i)) d.keys
+    have hle := nodup_length_le_of_subset ((List.range (d.size + 1)).map (cand i)) d.keys
       (by
         refine List.pairwise_map.2 (List.pairwise_lt_range.imp_of_mem ?_)
         intro j k hj hk hjk h

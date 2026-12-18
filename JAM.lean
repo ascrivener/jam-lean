@@ -49,6 +49,7 @@ import JAM.Theorems.CheckedIndex.Blake2b
 import JAM.Theorems.CheckedIndex.Keccak
 import JAM.Theorems.CheckedIndex.Erasure
 import JAM.Theorems.BestChain
+import JAM.Theorems.Security.Authorization
 
 /-!
 # Gray Paper v0.8.1, Appendix B and the protocol terms it needs

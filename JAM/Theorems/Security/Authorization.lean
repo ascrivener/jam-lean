@@ -25,7 +25,7 @@ adversary.
 
 Not covered: ticket proofs (Ring VRF, anonymous by design, so no per-key claim), and BLS (used only
 by the Beefy commitment of §18, outside $\Upsilon$). "Distinct validators" means distinct validator
-indices: the paper does not make keys of distinct validators distinct, and nothing here assumes it.
+indices; these theorems do not assume that distinct indices hold distinct keys.
 See `docs/security.md`.
 -/
 

@@ -61,9 +61,8 @@ every item of its extrinsic.
 ### What they do not prove
 
 * Nothing against a quantum adversary.
-* **Distinct validators means distinct indices.** The paper does not require the keys of distinct
-  validators to differ, and these theorems do not assume it: two indices holding the same key
-  would count as two credentials.
+* **Distinct validators means distinct indices.** These theorems do not assume that distinct
+  indices hold distinct keys: two indices holding the same key would count as two credentials.
 * **Ticket mode is anonymous.** The paper designates a slot's author in ticket mode only by its
   ticket, so `seal_authorized` says that $\mathbf{H}_A$'s VRF output equals the ticket, not that
   $\mathbf{H}_A$ is a named key.

@@ -280,6 +280,159 @@ theorem roundMerged_get (params : Params) (entropy : List UInt8) (slot : Nat) (e
   · cases roundM params entropy slot e t r f k <;> rfl
   · rfl
 
+/-! ## New accounts -/
+
+theorem collectInner_iso (d n0 : Accounts) (L : List (Nat × ServiceAccount)) (n' n1 : Accounts)
+    (h : L.foldlM (fun (a : Accounts) (b : Nat × ServiceAccount) =>
+      (if d.contains b.1 then .ok a
+       else if n0.contains b.1 then .error (AccumulationError.newServiceConflict b.1)
+       else .ok (a.insert b.1 b.2) : Except AccumulationError Accounts)) n' = .ok n1) :
+    ∀ k a, n1.get? k = some a → n'.get? k = some a ∨ ((k, a) ∈ L ∧ d.contains k = false) := by
+  induction L generalizing n' with
+  | nil => intro k a hk; cases h; exact .inl hk
+  | cons x L ih =>
+    intro k a hk
+    simp only [List.foldlM_cons] at h
+    by_cases hd : d.contains x.1 = true
+    · simp only [hd, ↓reduceIte] at h
+      rcases ih n' h k a hk with h' | ⟨h1, h2⟩
+      · exact .inl h'
+      · exact .inr ⟨.tail _ h1, h2⟩
+    · by_cases hn : n0.contains x.1 = true
+      · simp only [hd, hn, ↓reduceIte] at h; cases h
+      · simp only [hd, hn, Bool.false_eq_true, ↓reduceIte] at h
+        rcases ih _ h k a hk with h' | ⟨h1, h2⟩
+        · by_cases hkx : k = x.1
+          · subst hkx
+            rw [get?_insert_same] at h'; cases h'
+            exact .inr ⟨.head _, Bool.eq_false_iff.2 hd⟩
+          · rw [get?_insert_ne _ _ hkx] at h'; exact .inl h'
+        · exact .inr ⟨.tail _ h1, h2⟩
+
+/-- One step of `collectNew`. -/
+def collectStep (d n0 n' : Accounts) (k : Nat) (a : ServiceAccount) : Except AccumulationError Accounts :=
+  if d.contains k then .ok n' else if n0.contains k then .error (.newServiceConflict k)
+  else .ok (n'.insert k a)
+
+/-- Every new account of $\mathbf{n}$ (`collectNew`) is outside $\mathbf{d}$ and is in one of the
+    services' post-state accounts. -/
+theorem collectNew_iso {d : Accounts} {outs : List Accounts} {n : Accounts}
+    (h : collectNew d outs = .ok n) (k : Nat) (a : ServiceAccount) (hk : n.get? k = some a) :
+    d.contains k = false ∧ ∃ acc ∈ outs, acc.get? k = some a := by
+  unfold collectNew at h
+  suffices H : ∀ (n0 : Accounts), (∀ k a, n0.get? k = some a →
+      d.contains k = false ∧ ∃ acc ∈ outs, acc.get? k = some a) →
+      ∀ (os : List Accounts), (∀ acc ∈ os, acc ∈ outs) →
+      ∀ n1, os.foldlM (fun (n : Accounts) (acc : Accounts) => acc.foldlM (collectStep d n) n) n0 =
+        Except.ok n1 →
+      ∀ k a, n1.get? k = some a → d.contains k = false ∧ ∃ acc ∈ outs, acc.get? k = some a from
+    H ∅ (fun k a h => by simp at h) outs (fun _ h => h) n h k a hk
+  intro n0 h0 os
+  induction os generalizing n0 with
+  | nil => intro _ n1 h k a hk; cases h; exact h0 k a hk
+  | cons acc os ih =>
+    intro hos n1 h
+    simp only [List.foldlM_cons] at h
+    cases hi : acc.foldlM (collectStep d n0) n0 with
+    | error err => rw [hi] at h; cases h
+    | ok n2 =>
+      rw [hi] at h
+      apply ih n2 _ (fun a ha => hos a (.tail _ ha)) n1 h
+      intro k a hk
+      rw [Std.ExtTreeMap.foldlM_eq_foldlM_toList] at hi
+      rcases collectInner_iso d n0 acc.toList n0 n2 (by simpa [collectStep] using hi) k a hk with h' | ⟨h1, h2⟩
+      · exact h0 k a h'
+      · exact ⟨h2, acc, hos acc (.head _), mem_toList.1 h1⟩
+
+/-! ## The round's gas -/
+
+/-- The round's gas: the free gas $\mathbf{f}$, the transfers' gas and the work digests' gas limits.
+    It bounds the gas $g$ of every service's $\Delta_1$ (eq. `accone`). -/
+def roundGas (t : List DeferredTransfer) (r : List WorkReport) (f : Std.ExtTreeMap Nat Nat) : Nat :=
+  (f.toList.map (·.2)).sum + (t.map (·.gas)).sum + (r.flatMap fun w => w.digests.map (·.gasLimit)).sum
+
+theorem sum_map_filter_le {α : Type} (l : List α) (p : α → Bool) (g : α → Nat) :
+    ((l.filter p).map g).sum ≤ (l.map g).sum := by
+  induction l with
+  | nil => exact Nat.le_refl _
+  | cons x l ih => by_cases hp : p x <;> simp [List.filter_cons, hp] <;> omega
+
+theorem le_sum_of_mem' {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.sum := by
+  induction l with
+  | nil => cases h
+  | cons y l ih =>
+    rcases List.mem_cons.1 h with h | h
+    · subst h; simp
+    · have := ih h; simp; omega
+
+theorem accOne_gas_le (t : List DeferredTransfer) (r : List WorkReport) (f : Std.ExtTreeMap Nat Nat)
+    (s : Nat) :
+    f.getD s 0 + ((t.filter (·.dest == s)).map (·.gas)).sum +
+      (r.flatMap fun w => (w.digests.filter (·.service == s)).map (·.gasLimit)).sum ≤ roundGas t r f := by
+  unfold roundGas
+  have h1 : f.getD s 0 ≤ (f.toList.map (·.2)).sum := by
+    by_cases hs : s ∈ f
+    · apply le_sum_of_mem'
+      rw [List.mem_map]
+      refine ⟨(s, f.getD s 0), ?_, rfl⟩
+      rw [Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some]
+      exact Std.ExtTreeMap.getElem?_eq_some_getD hs
+    · rw [Std.ExtTreeMap.getD_eq_fallback hs]; exact Nat.zero_le _
+  have h2 := sum_map_filter_le t (·.dest == s) (·.gas)
+  have h3 : (r.flatMap fun w => (w.digests.filter (·.service == s)).map (·.gasLimit)).sum ≤
+      (r.flatMap fun w => w.digests.map (·.gasLimit)).sum := by
+    induction r with
+    | nil => exact Nat.le_refl _
+    | cons w r ih =>
+      simp only [List.flatMap_cons, List.sum_append]
+      have := sum_map_filter_le w.digests (·.service == s) (·.gasLimit)
+      omega
+  omega
+
+theorem IdRoom.mono {n g g' : Nat} (h : IdRoom n g) (hg : g' ≤ g) : IdRoom n g' := by
+  unfold IdRoom at *
+  have := Nat.div_le_div_right (c := Constants.CgasN) hg
+  omega
+
+theorem inSum_cons_operand (o : OperandTuple) (l : List AccumulateInput) :
+    inSum (.operand o :: l) = inSum l := rfl
+
+theorem inSum_cons_transfer (x : DeferredTransfer) (l : List AccumulateInput) :
+    inSum (.transfer x :: l) = x.amount + inSum l := rfl
+
+theorem inSum_append (a b : List AccumulateInput) : inSum (a ++ b) = inSum a + inSum b := by
+  induction a with
+  | nil => simp [inSum, xferSum]
+  | cons x a ih =>
+    cases x with
+    | operand o => rw [List.cons_append, inSum_cons_operand, inSum_cons_operand, ih]
+    | transfer x => rw [List.cons_append, inSum_cons_transfer, inSum_cons_transfer, ih]; omega
+
+theorem inSum_map_transfer (l : List DeferredTransfer) :
+    inSum (l.map AccumulateInput.transfer) = xferSum l := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => rw [List.map_cons, inSum_cons_transfer, ih]; rfl
+
+theorem inSum_flatMap_operand {X Y : Type} (l : List X) (L : X → List Y) (G : X → Y → OperandTuple) :
+    inSum (l.flatMap fun w => (L w).map fun d => AccumulateInput.operand (G w d)) = 0 := by
+  induction l with
+  | nil => rfl
+  | cons w l ih =>
+    rw [List.flatMap_cons, inSum_append, ih, Nat.add_zero]
+    induction L w with
+    | nil => rfl
+    | cons d ds ih' => rw [List.map_cons, inSum_cons_operand, ih']
+
+/-- $\Delta_1$ of $s$ is $\Psi_A$ with some gas within the round's gas. -/
+theorem accOne_eq (params : Params) (entropy : List UInt8) (slot : Nat) (e : PartialState)
+    (t : List DeferredTransfer) (r : List WorkReport) (f : Std.ExtTreeMap Nat Nat) (s : Nat) :
+    ∃ g inputs, g ≤ roundGas t r f ∧
+      inSum inputs = xferSum (t.filter (·.dest == s)) ∧
+      accOne params entropy slot e t r f s = psiA params entropy e slot s g inputs := by
+  refine ⟨_, _, accOne_gas_le t r f s, ?_, rfl⟩
+  rw [inSum_append, inSum_flatMap_operand, inSum_map_transfer, Nat.add_zero]
+
 theorem accPar_ok {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
     {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
     {st : PartialState} {t' : List DeferredTransfer} {b : List (Nat × List UInt8)}
@@ -305,5 +458,145 @@ theorem accPar_ok {params : Params} {entropy : List UInt8} {slot : Nat} {e : Par
     rw [hn] at h
     cases h
     exact ⟨n, rfl, rfl, rfl⟩
+
+/-! ## Each service's outcome in the round -/
+
+theorem roundAcc_cases (params : Params) (entropy : List UInt8) (slot : Nat) (e : PartialState)
+    (t : List DeferredTransfer) (r : List WorkReport) (f : Std.ExtTreeMap Nat Nat) (s : Nat) :
+    roundAcc params entropy slot e t r f s = roundOut params entropy slot e t r f s ∨
+      ((roundAcc params entropy slot e t r f s).state = e ∧
+        (roundAcc params entropy slot e t r f s).modified = ∅ ∧
+        (roundAcc params entropy slot e t r f s).xfers = []) := by
+  unfold roundAcc discardIfBoth
+  split
+  · exact .inr ⟨rfl, rfl, rfl⟩
+  · exact .inl rfl
+
+/-- The outcome `acc(s)` of a service in the round: it leaves the accounts as they were with nothing
+    modified, or $s \in \mathbf{s}$ and it is $\Psi_A$ for $s$ within the round's gas. -/
+theorem roundAcc_view (params : Params) (entropy : List UInt8) (slot : Nat) (e : PartialState)
+    (t : List DeferredTransfer) (r : List WorkReport) (f : Std.ExtTreeMap Nat Nat) (s : Nat) :
+    ((roundAcc params entropy slot e t r f s).state.accounts = e.accounts ∧
+      (roundAcc params entropy slot e t r f s).modified = ∅) ∨
+    (s ∈ roundServices t r f ∧ ∃ g inputs, g ≤ roundGas t r f ∧
+      inSum inputs = xferSum (t.filter (·.dest == s)) ∧
+      roundAcc params entropy slot e t r f s = psiA params entropy e slot s g inputs) := by
+  rcases roundAcc_cases params entropy slot e t r f s with h | ⟨h1, h2, -⟩
+  · rw [h]
+    rcases roundOut_cases params entropy slot e t r f s with h' | h'
+    · by_cases hs : s ∈ roundServices t r f
+      · rw [h']; exact .inr ⟨hs, accOne_eq params entropy slot e t r f s⟩
+      · have := roundOut_idle params entropy slot e t r f hs
+        exact .inl ⟨by rw [this.1], this.2.1⟩
+    · rw [h']; exact .inl ⟨rfl, rfl⟩
+  · exact .inl ⟨by rw [h1], h2⟩
+
+theorem Supervises_of_none {d : Accounts} {s k : Nat} (hk : d.get? k = none)
+    (h : Supervises d s k) : k = s := by
+  rcases h with h | h
+  · exact h
+  · unfold effectiveSupervisor at h; rw [hk] at h; exact h
+
+/-- **Isolation of a parallel round** (GP v0.8.1 eq. `accpar`). After one round $\Delta_*$ that
+    succeeds, an account $k$ is unchanged, or some service $s$ of the round ($\mathbf{s}$) is $k$ or
+    its effective supervisor, or the only change is preimages provided to $k$'s requests (§12.2,
+    $I$), or $k$ is new: an account created in this slot by a service of the round (possibly with
+    preimages provided since).
+
+    Hypothesis: `IdRoom` for the round's gas (excludes GP gap v0.8.1-A77). -/
+theorem accPar_isolation {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
+    {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
+    {st : PartialState} {t' : List DeferredTransfer} {b : List (Nat × List UInt8)}
+    {u : List (Nat × Nat)}
+    (h : accPar params entropy slot e t r f = .ok (st, t', b, u))
+    (hroom : IdRoom e.accounts.size (roundGas t r f)) (k : Nat) :
+    st.accounts.get? k = e.accounts.get? k ∨
+    (∃ s ∈ roundServices t r f, Supervises e.accounts s k) ∨
+    (∃ a a', e.accounts.get? k = some a ∧ st.accounts.get? k = some a' ∧ Provided slot a a') ∨
+    (e.accounts.get? k = none ∧ ∃ s ∈ roundServices t r f, ∃ a,
+      st.accounts.get? k = some a ∧ a.created = slot ∧ a.parent = s) := by
+  obtain ⟨n, hn, hst, -⟩ := accPar_ok h
+  have hP := (integrateProvisions_from slot
+    (n.foldl (fun mm k a => mm.insert k a) (roundMerged params entropy slot e t r f))
+    ((roundServices t r f).foldl
+      (fun p s => p.union (roundAcc params entropy slot e t r f s).provisions) ∅)).1 k
+  rw [← hst, foldl_override_get, roundMerged_get] at hP
+  by_cases hk : e.accounts.contains k = true
+  · have hnk : n.get? k = none := by
+      cases hnk : n.get? k with
+      | none => rfl
+      | some a => rw [(collectNew_iso hn k a hnk).1] at hk; cases hk
+    rw [hnk, hk] at hP
+    simp only [↓reduceIte, Option.none_or] at hP
+    -- the run whose view M takes
+    have key : ∀ π, (π = k ∨ π = effectiveSupervisor e.accounts k) →
+        roundM params entropy slot e t r f k =
+          (roundAcc params entropy slot e t r f π).state.accounts.get? k →
+        st.accounts.get? k = e.accounts.get? k ∨
+        (∃ s ∈ roundServices t r f, Supervises e.accounts s k) ∨
+        (∃ a a', e.accounts.get? k = some a ∧ st.accounts.get? k = some a' ∧ Provided slot a a') := by
+      intro π hπ hM
+      rcases roundAcc_view params entropy slot e t r f π with ⟨hv, -⟩ | ⟨hπs, -⟩
+      · rw [hM, hv] at hP
+        rcases hP with hP | ⟨a, a', h1, h2, h3⟩
+        · exact .inl hP
+        · exact .inr (.inr ⟨a, a', h1, h2, h3⟩)
+      · refine .inr (.inl ⟨π, hπs, ?_⟩)
+        rcases hπ with hπ | hπ
+        · exact .inl hπ.symm
+        · exact .inr hπ.symm
+    have hcases : roundM params entropy slot e t r f k =
+          (roundAcc params entropy slot e t r f k).state.accounts.get? k ∨
+        roundM params entropy slot e t r f k = (roundAcc params entropy slot e t r f
+          (effectiveSupervisor e.accounts k)).state.accounts.get? k := by
+      unfold roundM; split
+      · exact .inl rfl
+      · exact .inr rfl
+    rcases hcases with hM | hM
+    · rcases key k (.inl rfl) hM with h1 | h1 | h1
+      · exact .inl h1
+      · exact .inr (.inl h1)
+      · exact .inr (.inr (.inl h1))
+    · rcases key _ (.inr rfl) hM with h1 | h1 | h1
+      · exact .inl h1
+      · exact .inr (.inl h1)
+      · exact .inr (.inr (.inl h1))
+  · have hke : e.accounts.get? k = none := by
+      cases hg : e.accounts.get? k with
+      | none => rfl
+      | some a => exact absurd (contains_of_get? hg) hk
+    have hk' : e.accounts.contains k = false := Bool.eq_false_iff.2 hk
+    rw [hk'] at hP
+    simp only [Bool.false_eq_true, ↓reduceIte, Option.or_none] at hP
+    cases hnk : n.get? k with
+    | none =>
+      rw [hnk] at hP
+      rcases hP with hP | ⟨a, a', h1, -, -⟩
+      · exact .inl (hP.trans hke.symm)
+      · cases h1
+    | some a =>
+      rw [hnk] at hP
+      obtain ⟨-, acc, hacc, hka⟩ := collectNew_iso hn k a hnk
+      rw [List.mem_map] at hacc
+      obtain ⟨s, hs, rfl⟩ := hacc
+      rcases roundAcc_view params entropy slot e t r f s with ⟨hv, -⟩ | ⟨-, g, inputs, hg, -, hpsi⟩
+      · rw [hv, hke] at hka; cases hka
+      · rw [hpsi] at hka
+        have hfresh : a.created = slot ∧ a.parent = s := by
+          by_cases hsup : Supervises e.accounts s k
+          · have hks := Supervises_of_none hke hsup
+            subst hks
+            unfold psiA at hka
+            rw [hke] at hka
+            rw [hke] at hka; cases hka
+          · rcases psiA_isolation params entropy e slot s g inputs
+              (hroom.mono (Nat.le_trans (Nat.min_le_left _ _) hg)) k hsup with h1 | ⟨-, a0, h1, h2, h3⟩
+            · rw [hka, hke] at h1; cases h1
+            · rw [hka] at h1; cases h1; exact ⟨h2, h3⟩
+        refine .inr (.inr (.inr ⟨hke, s, hs, ?_⟩))
+        rcases hP with hP | ⟨a1, a', h1, h2, h3⟩
+        · exact ⟨a, hP, hfresh⟩
+        · cases h1
+          exact ⟨a', h2, by rw [h3.created.1, hfresh.1], by rw [h3.created.2, hfresh.2]⟩
 
 end JAM.Security

@@ -8,7 +8,7 @@ import JAM.Theorems.Security.GasInv
 One invariant, `IsoX`, of the implications of a run of service $s$ that starts from accounts
 $\mathbf{d}_0$ in timeslot $t$, carried through every host call:
 
-* accounts $s$ has no authority over in $\mathbf{d}_0$ (`Auth`) are as in $\mathbf{d}_0$, or new
+* accounts $s$ has no authority over in $\mathbf{d}_0$ (`Supervises`) are as in $\mathbf{d}_0$, or new
   accounts $s$ created in slot $t$;
 * $s$'s account stays, with its creation slot;
 * the next free id is a public id that is not an account, and the accounts and the gas left leave
@@ -23,7 +23,7 @@ open PVM JAM.AccHost
 
 /-- $s$ has authority over $k$ in $\mathbf{d}$: $k = s$ or $s = E(\mathbf{d}, k)$ (GP v0.8.1 §9
     "Supervisors", eq. `effectivesupervisor`). -/
-def Auth (d : Accounts) (s k : Nat) : Prop := k = s ∨ effectiveSupervisor d k = s
+def Supervises (d : Accounts) (s k : Nat) : Prop := k = s ∨ effectiveSupervisor d k = s
 
 /-- $k$ holds an account created in slot $t$ with parent $s$. -/
 def FreshAt (d : Accounts) (s t k : Nat) : Prop :=
@@ -36,7 +36,7 @@ def xferSum (ts : List DeferredTransfer) : Nat := (ts.map (·.amount)).sum
 structure IsoX (D0 : Accounts) (M0 : Std.ExtTreeSet Nat) (s t : Nat) (x : Implications) (gas : Nat) :
     Prop where
   id : x.id = s
-  outside : ∀ k, ¬ Auth D0 s k →
+  outside : ∀ k, ¬ Supervises D0 s k →
     x.state.accounts.get? k = D0.get? k ∨ (D0.get? k = none ∧ FreshAt x.state.accounts s t k)
   self : ∃ a0 a, D0.get? s = some a0 ∧ x.state.accounts.get? s = some a ∧ a.created = a0.created
   nextRange : Constants.Cminpublicindex ≤ x.nextFree ∧
@@ -78,8 +78,8 @@ theorem IsoX.eff {x : Implications} {g k : Nat} (hx : IsoX D0 M0 s t x g)
     $\mathbf{d}_0$, or one it created. -/
 theorem IsoX.mod_cases {x : Implications} {g d : Nat} (hx : IsoX D0 M0 s t x g)
     (hm : mayModify x d = true) :
-    Auth D0 s d ∨ (D0.get? d = none ∧ FreshAt x.state.accounts s t d) := by
-  by_cases ha : Auth D0 s d
+    Supervises D0 s d ∨ (D0.get? d = none ∧ FreshAt x.state.accounts s t d) := by
+  by_cases ha : Supervises D0 s d
   · exact .inl ha
   · rcases hx.outside d ha with hk | hf
     · exfalso
@@ -569,7 +569,7 @@ theorem eject_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (
       generalize hd : reg ω 7 = dId at *
       have hds : dId ≠ c.1.id := hne
       -- dId is one $s$ has authority over in D0
-      have hauth : Auth D0 s dId := by
+      have hauth : Supervises D0 s dId := by
         refine Classical.byContradiction fun ha => ?_
         rcases hx.outside dId ha with h | ⟨-, a2, h2, h3, -⟩
         · exact ha (.inr (hx.eff h (hid ▸ hds) (hid ▸ hsup.symm)))
@@ -732,6 +732,37 @@ theorem next_fresh (d : Accounts) (nf : Nat) (a : ServiceAccount)
 
 theorem allowed_of3 {A B C : Bool} (h : ¬ ((A || !B || C) = true)) : B = true := by
   cases A <;> cases B <;> simp_all
+
+/-- **No overwrite** (GP gap v0.8.1-A77 excluded). If the next free id is not an account, as the run
+    invariant guarantees before every host call (`IsoX.nextFresh`, which needs `IdRoom`), then `new`
+    keeps every existing account, changing at most the balance and supervisor balance of the one
+    paying for the new service: the new account goes to an id that had none. -/
+theorem new_no_overwrite (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx)
+    (hnf : c.1.state.accounts.contains c.1.nextFree = false) (k : Nat) (a0 : ServiceAccount)
+    (hk : c.1.state.accounts.get? k = some a0) :
+    ∃ a, (new env gas ω μ c).ctx.1.state.accounts.get? k = some a ∧
+      { a with balance := a0.balance, supervisorBalance := a0.supervisorBalance } = a0 := by
+  unfold new
+  apply charged_ctx (fun c' : AccCtx => ∃ a, c'.1.state.accounts.get? k = some a ∧
+      { a with balance := a0.balance, supervisorBalance := a0.supervisorBalance } = a0)
+  · exact ⟨a0, hk, rfl⟩
+  dsimp only
+  (repeat' split) <;> (try simp only [r7, AccHost.panic, updX]) <;> (try exact ⟨a0, hk, rfl⟩)
+  all_goals (
+    rename_i hsa _ _ _ hfull hreg _
+    simp only [putAcct]
+    by_cases hks : k = tgt (reg ω 7) c.1.id
+    · rw [← hks, get?_insert_same]
+      rw [← hks, hk] at hsa; cases hsa
+      exact ⟨_, rfl, rfl⟩
+    · rw [get?_insert_ne _ _ hks]
+      first
+      | (rw [get?_insert_ne _ _ (fun h => by rw [← h, contains_eq, hk] at hnf; cases hnf)])
+      | (rw [get?_insert_ne _ _ (fun h => by
+            simp only [not_and, Bool.not_eq_true] at hfull
+            have := hfull hreg.1 hreg.2; rw [← h, contains_eq, hk] at this; cases this)])
+      exact ⟨a0, hk, rfl⟩)
+
 
 set_option maxRecDepth 8000 in
 theorem new_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (μ : Memory)

@@ -1,4 +1,5 @@
 import JAM.Theorems.Confinement
+import JAM.Theorems.Security.RunInv
 
 /-!
 # Service isolation (security theorems, tier 1)
@@ -317,5 +318,156 @@ theorem psiA_privileges (params : Params) (entropy : List UInt8) (e : PartialSta
   split
   · exact PrivInv.refl e s _
   · exact psiARun_priv params entropy e _ t s g inputs _ ((PrivInv.refl e s _).accounts _)
+
+/-! ## Accounts -/
+
+/-- **IdRoom**, the one hypothesis of the account theorems: the accounts $\mathbf{d}$ and the gas
+    $g$ leave room in the public id range for every `new` the run can make,
+    $|\mathbf{d}| + \lfloor g / \mathsf{M}_N \rfloor + 44 < 2^{32} - 2^8 - \mathsf{S}$. It excludes exactly
+    the case the paper leaves undefined, GP gap v0.8.1-A77 (`docs/upstream-candidates.md`: with the
+    public id range full, $\text{check}$ does not terminate and the model's `new` overwrites an
+    account). It is decidable from the inputs. -/
+def IdRoom (n g : Nat) : Prop := n + g / Constants.CgasN + 44 < publicIds
+
+instance (n g : Nat) : Decidable (IdRoom n g) := inferInstanceAs (Decidable (_ < _))
+
+/-- The total amount of the deferred transfers among the inputs of $\Psi_A$. -/
+def inSum (inputs : List AccumulateInput) : Nat :=
+  xferSum (inputs.filterMap fun | .transfer x => some x | _ => none)
+
+/-- Replacing an account by one with the same creation slot and supervisor fields keeps every
+    effective supervisor (GP v0.8.1 eq. `effectivesupervisor`). -/
+theorem effectiveSupervisor_congr {d : Accounts} {s : Nat} {a a' : ServiceAccount}
+    (ha : d.get? s = some a) (hc : a'.created = a.created) (hsu : a'.supervisor = a.supervisor)
+    (hsc : a'.supervisorCreated = a.supervisorCreated) (k : Nat) :
+    effectiveSupervisor (d.insert s a') k = effectiveSupervisor d k := by
+  have h1 : ∀ u, (d.insert s a').get? u = if s = u then some a' else d.get? u :=
+    fun u => get?_insert _ _ _ _
+  unfold effectiveSupervisor
+  rw [h1 k]
+  by_cases hk : s = k
+  · subst hk
+    simp only [↓reduceIte, ha]
+    rw [hsu, hsc, h1]
+    by_cases hu : s = a.supervisor
+    · rw [← hu]; simp only [↓reduceIte, ha, hc]
+    · simp only [hu, ↓reduceIte]
+  · simp only [hk, ↓reduceIte]
+    cases d.get? k with
+    | none => rfl
+    | some b =>
+      dsimp only
+      rw [h1]
+      by_cases hu : s = b.supervisor
+      · rw [← hu]; simp only [↓reduceIte, ha, hc]
+      · simp only [hu, ↓reduceIte]
+
+theorem sum_filter_split (xs : List DeferredTransfer) :
+    ((xs.filter (!·.destSupervisor)).map (·.amount)).sum +
+      ((xs.filter (·.destSupervisor)).map (·.amount)).sum = xferSum xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    unfold xferSum at *
+    cases hx : x.destSupervisor <;> simp [hx] <;> omega
+
+/-- $\Psi_A$ for a service $s$ with an account: credit the incoming transfers to $s$'s account (same
+    creation slot and supervisor fields, funds up by `inSum inputs`), then run. If the modified set
+    the run starts with does not contain $s$, no transfer came in and the account is unchanged. -/
+theorem psiA_some {params : Params} {entropy : List UInt8} {e : PartialState} {t s g : Nat}
+    {inputs : List AccumulateInput} {a : ServiceAccount} (ha : e.accounts.get? s = some a) :
+    ∃ a' m, psiA params entropy e t s g inputs =
+        psiARun params entropy { e with accounts := e.accounts.insert s a' } t s g inputs m ∧
+      a'.created = a.created ∧ a'.supervisor = a.supervisor ∧
+      a'.supervisorCreated = a.supervisorCreated ∧ a'.parent = a.parent ∧
+      a'.funds = a.funds + inSum inputs ∧ (m.contains s = false → a' = a) := by
+  unfold psiA
+  rw [ha]
+  refine ⟨_, _, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · have h := sum_filter_split (inputs.filterMap fun | .transfer x => some x | _ => none)
+    show a.balance + ((List.filter (!·.destSupervisor)
+        (inputs.filterMap fun | .transfer x => some x | _ => none)).map (·.amount)).sum +
+      (a.supervisorBalance + ((List.filter (·.destSupervisor)
+        (inputs.filterMap fun | .transfer x => some x | _ => none)).map (·.amount)).sum) =
+      a.balance + a.supervisorBalance + inSum inputs
+    unfold inSum
+    omega
+  · intro hm
+    split at hm
+    · rename_i hxs
+      rw [List.isEmpty_iff] at hxs
+      rw [hxs]
+      simp
+    · simp at hm
+
+/-- **Isolation of one accumulation** (GP v0.8.1 §12, eq. `accinvocation`, Appendix B.7). In one
+    accumulation of service $s$ ($\Psi_A$) from partial state $\mathbf{e}$ in timeslot $t$, an
+    account $k$ that is not $s$ and whose effective supervisor in $\mathbf{e}$ is not $s$ is unchanged
+    (kept, or still absent), except that an id with no account in $\mathbf{e}$ may now hold a new
+    account created by $s$ in slot $t$. Transfers $s$ makes to $k$ are deferred: they reach $k$ in
+    $k$'s own accumulation.
+
+    Hypothesis: `IdRoom` (excludes GP gap v0.8.1-A77; see its docstring). -/
+theorem psiA_isolation (params : Params) (entropy : List UInt8) (e : PartialState) (t s g : Nat)
+    (inputs : List AccumulateInput) (hroom : IdRoom e.accounts.size (min g (2 ^ 64 - 1)))
+    (k : Nat) (hk : ¬ Supervises e.accounts s k) :
+    let o := (psiA params entropy e t s g inputs).state
+    o.accounts.get? k = e.accounts.get? k ∨
+      (e.accounts.get? k = none ∧ ∃ a, o.accounts.get? k = some a ∧ a.created = t ∧ a.parent = s) := by
+  intro o
+  cases hs : e.accounts.get? s with
+  | none =>
+    left
+    simp only [o]; unfold psiA; rw [hs]
+  | some a =>
+    obtain ⟨a', m, heq, hc, hsu, hsc, -, -, -⟩ := psiA_some (params := params) (entropy := entropy)
+      (t := t) (g := g) (inputs := inputs) hs
+    have hks : k ≠ s := fun h => hk (.inl h)
+    have hsup : ¬ Supervises (e.accounts.insert s a') s k := by
+      unfold Supervises at *; rw [effectiveSupervisor_congr hs hc hsu hsc]; exact hk
+    obtain ⟨x, g', hx, hst, -, -⟩ := psiARun_iso params entropy { e with accounts := e.accounts.insert s a' }
+      t s g inputs m ⟨a', get?_insert_same _ _ _⟩
+      (by dsimp only; rw [size_insert_of_contains _ (contains_of_get? hs)]; exact hroom)
+    have hget : (e.accounts.insert s a').get? k = e.accounts.get? k := get?_insert_ne _ _ hks
+    simp only [o, heq, hst]
+    rcases hx.outside k hsup with h | ⟨h0, h1⟩
+    · left; rw [h]; exact hget
+    · right; rw [← hget]; exact ⟨h0, h1⟩
+
+/-- **The modified set is sound** (GP v0.8.1 eq. `accinvocation`, $x_\mathbf{w}$). Every account of
+    $\mathbf{e}$ that one accumulation of $s$ changed or removed is in the modified set it returns.
+    (The parallel accumulation $\Delta_*$ relies on this when it merges the runs' accounts.)
+
+    Hypothesis: `IdRoom` (excludes GP gap v0.8.1-A77). -/
+theorem psiA_modified_sound (params : Params) (entropy : List UInt8) (e : PartialState) (t s g : Nat)
+    (inputs : List AccumulateInput) (hroom : IdRoom e.accounts.size (min g (2 ^ 64 - 1)))
+    (k : Nat) (hk : e.accounts.contains k = true)
+    (hm : (psiA params entropy e t s g inputs).modified.contains k = false) :
+    (psiA params entropy e t s g inputs).state.accounts.get? k = e.accounts.get? k := by
+  cases hs : e.accounts.get? s with
+  | none =>
+    unfold psiA; rw [hs]
+  | some a =>
+    obtain ⟨a', m, heq, hc, hsu, hsc, -, -, hma⟩ := psiA_some (params := params) (entropy := entropy)
+      (t := t) (g := g) (inputs := inputs) hs
+    obtain ⟨x, g', hx, hst, hmod, -⟩ := psiARun_iso params entropy { e with accounts := e.accounts.insert s a' }
+      t s g inputs m ⟨a', get?_insert_same _ _ _⟩
+      (by dsimp only; rw [size_insert_of_contains _ (contains_of_get? hs)]; exact hroom)
+    rw [heq] at hm ⊢
+    rw [hst]
+    rw [hmod] at hm
+    have hk' : (e.accounts.insert s a').contains k = true := by
+      rw [Std.ExtTreeMap.contains_insert]; simp [hk]
+    have := hx.modified k hk' hm
+    dsimp only at this
+    rw [this]
+    by_cases hks : k = s
+    · subst hks
+      have hms : m.contains k = false := by
+        cases h : m.contains k
+        · rfl
+        · rw [hx.keep k h] at hm; cases hm
+      rw [hma hms, get?_insert_same, hs]
+    · exact get?_insert_ne _ _ hks
 
 end JAM.Security

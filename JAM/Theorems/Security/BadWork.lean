@@ -7,14 +7,14 @@ Security theorems, tier 1: what the disputes system does to a work report judged
 the parametric core `JAM.importBlockWith params c` (and `JAM.importChainWith` for chains of
 blocks), for **any** crypto `c`, with no hypothesis but acceptance.
 
-* **Same block** (`newly_judged_cleared`, eq. 10.15): a report newly judged bad or wonky is not
+* **Same block** (`newly_judged_cleared`, eq. 10.14): a report newly judged bad or wonky is not
   among the reports the block makes available ($\mathbf{R}$, which §12 accumulates); it is in
   $\rho'$ only if this same block guarantees it; and if it was pending in $\rho$ it is gone from
-  $\rho'$ (the duplicate-package check of eq. 11.42 keeps the block from guaranteeing it again).
-* **Permanent** (`judged_permanent`, eqs. 10.10, 10.16–10.19): along a chain, $\psi_G$, $\psi_B$,
+  $\rho'$ (the duplicate-package check of eqs. 11.40–11.41 keeps the block from guaranteeing it again).
+* **Permanent** (`judged_permanent`, eqs. 10.10, 10.15–10.18): along a chain, $\psi_G$, $\psi_B$,
   $\psi_W$ and $\psi_O$ only grow, and no verdict is ever accepted on an already judged report.
-* **Offenders** (`culprits_punished`, `offender_never_guarantees`, eqs. 10.6, 10.7, 10.19,
-  11.19–11.22): every culprit and fault key becomes a new offender; $\psi'_O$ is exactly $\psi_O$
+* **Offenders** (`culprits_punished`, `offender_never_guarantees`, eqs. 10.6, 10.7, 10.18,
+  6.16, 11.21–11.22): every culprit and fault key becomes a new offender; $\psi'_O$ is exactly $\psi_O$
   with them; nobody is punished over a wonky verdict; and a key in $\psi_O$ is the key of no
   guarantee credential in any later block.
 * **Honest judge** (`newly_bad_has_honest_judge`, `bad_has_honest_judge`, eq. 10.12): a report
@@ -27,7 +27,7 @@ work"):
 * No equation of §11 or §12 reads $\psi_B$: a report judged bad that was not pending in $\rho$ can be
   guaranteed and accumulated by a later block (or the same one). §10's prose says recording bad
   reports ensures they "are not allowed to be resubmitted".
-* Eq. 10.15 clears only $\rho$: a report already in the ready queue $\omega$ is accumulated despite
+* Eq. 10.14 clears only $\rho$: a report already in the ready queue $\omega$ is accumulated despite
   a bad verdict. §10's prose says a non-positive verdict cancels "its imminent accumulation".
 * A bad verdict needs no culprits: eq. 10.13 asks a fault for each good verdict, and nothing asks a
   culprit for a bad one.
@@ -329,7 +329,7 @@ theorem checkVerdict_fresh {params : Params} {crypto : Crypto} {i : DisputesInpu
   exact ⟨h4.1.1, h4.1.2, h4.2⟩
 
 /-- $\availassignmentspostjudgment$ keeps only entries of $\rho$ whose report has no bad or wonky
-    verdict in $\mathbf{v}$ (GP v0.8.1 eq. 10.15). -/
+    verdict in $\mathbf{v}$ (GP v0.8.1 eq. 10.14). -/
 theorem clearNonPositive_mem {ρ : AvailAssignments} {v : List (List UInt8 × Outcome)}
     {a : AvailAssignment} (h : some a ∈ clearNonPositive ρ v) :
     some a ∈ ρ ∧ (hashL a.guarantee.report.encode, .bad) ∉ v ∧
@@ -363,7 +363,7 @@ theorem newly_judged_verdict {ψ : DisputesState} {v : List (List UInt8 × Outco
     · exact absurd h h2
     · exact .inr h
 
-/-! ## 1. A bad or wonky verdict clears the report from $\rho$ (GP v0.8.1 eq. 10.15) -/
+/-! ## 1. A bad or wonky verdict clears the report from $\rho$ (GP v0.8.1 eq. 10.14) -/
 
 /-- **A non-positive verdict cancels the report's pending availability.** Let `r` be a report hash
     that an accepted block newly puts in $\psi'_B$ or $\psi'_W$ (so the block has a bad or wonky
@@ -371,12 +371,12 @@ theorem newly_judged_verdict {ψ : DisputesState} {v : List (List UInt8 × Outco
     * (a) no report the block makes available ($\mathbf{R}$, which §12 accumulates) has hash `r`;
     * (b) an entry of $\rho'$ whose report has hash `r` is a guarantee of this same block;
     * (c) a report pending in the prior $\rho$ with hash `r` is not in $\rho'$: the verdict removes
-      it (eq. 10.15), and the same block cannot guarantee it again, because its package is in the
-      known set of eq. 11.42 (prior $\rho$).
+      it (eq. 10.14), and the same block cannot guarantee it again, because its package is in the
+      known set of eqs. 11.40–11.41 (prior $\rho$).
 
     Not claimed (the paper does not give it): that `r` cannot be guaranteed by a later block, or in
     this block when it was not pending; and that a report with hash `r` already waiting in the ready
-    queue $\omega$ is not accumulated (eq. 10.15 clears only $\rho$). See `docs/security.md`. -/
+    queue $\omega$ is not accumulated (eq. 10.14 clears only $\rho$). See `docs/security.md`. -/
 theorem newly_judged_cleared {params : Params} {c : Crypto} {chain : Chain} {σ σ' : State}
     {B : Block} {t : ImportTrace} (h : importBlockWith params c chain σ B = .ok (σ', t))
     (r : List UInt8)
@@ -477,7 +477,7 @@ theorem judgedGrows.trans {ψ₁ ψ₂ ψ₃ : DisputesState} (h₁ : judgedGrow
 theorem judgedGrows.refl (ψ : DisputesState) : judgedGrows ψ ψ :=
   ⟨fun _ h => h, fun _ h => h, fun _ h => h, fun _ h => h⟩
 
-/-- One accepted block: $\psi$ grows (eqs. 10.16–10.19), and none of its verdicts is on a report
+/-- One accepted block: $\psi$ grows (eqs. 10.15–10.18), and none of its verdicts is on a report
     already judged (eq. 10.10). -/
 theorem block_judged {params : Params} {c : Crypto} {chain : Chain} {σ σ' : State} {B : Block}
     {t : ImportTrace} (h : importBlockWith params c chain σ B = .ok (σ', t)) :
@@ -495,7 +495,7 @@ theorem block_judged {params : Params} {c : Crypto} {chain : Chain} {σ σ' : St
 
 /-- **Once judged, always judged.** Along an accepted chain of blocks, the good, bad and wonky sets
     and the offenders only grow, and no block carries a verdict on a report that was already judged
-    at the start (GP v0.8.1 eqs. 10.10, 10.16–10.19). So a report in $\psi_B$ stays there and can
+    at the start (GP v0.8.1 eqs. 10.10, 10.15–10.18). So a report in $\psi_B$ stays there and can
     never be judged good or wonky later; a key in $\psi_O$ stays there. -/
 theorem judged_permanent {params : Params} {c : Crypto} :
     ∀ {ch : Chain} {σ σn : State} {Bs : List Block} {ts : List ImportTrace},
@@ -516,7 +516,7 @@ theorem judged_permanent {params : Params} {c : Crypto} :
       exact ⟨fun h => h1 (hg.1 _ h), fun h => h2 (hg.2.1 _ h), fun h => h3 (hg.2.2.1 _ h)⟩
 
 
-/-! ## 3. Offenders (GP v0.8.1 eqs. 10.6, 10.7, 10.19) -/
+/-! ## 3. Offenders (GP v0.8.1 eqs. 10.6, 10.7, 10.18) -/
 
 /-- A report with a wonky verdict in the block is in neither $\psi'_B$ nor $\psi'_G$. -/
 theorem wonky_not_bad_good {params : Params} {crypto : Crypto} {i : DisputesInput}
@@ -544,7 +544,7 @@ theorem wonky_not_bad_good {params : Params} {crypto : Crypto} {i : DisputesInpu
       $\mathsf{X}_G \frown r$ (a guarantee of $r$);
     * every fault's key is likewise a new offender of $\lambda \cup \kappa$, and its signature
       verifies over $\mathsf{X}_v \frown r$;
-    * $\psi'_O$ is exactly $\psi_O$ with the culprits' and faults' keys (eq. 10.19);
+    * $\psi'_O$ is exactly $\psi_O$ with the culprits' and faults' keys (eq. 10.18);
     * no culprit or fault names a report this block judges wonky: nobody is punished over a wonky
       verdict.
 
@@ -604,7 +604,7 @@ theorem culprits_punished {params : Params} {c : Crypto} {chain : Chain} {σ σ'
 
 /-- In an accepted block, no guarantee credential's key (as `guaranteeClaims` extracts it) is a
     prior offender: $\mathbf{M}$ and $\mathbf{M}^\ast$ are built with $\Phi(\cdot)$ against
-    $\psi'_O \supseteq \psi_O$ (GP v0.8.1 eqs. 11.19–11.22). -/
+    $\psi'_O \supseteq \psi_O$ (GP v0.8.1 eqs. 6.16, 11.21–11.22). -/
 theorem guarantor_not_offender {params : Params} {c : Crypto} {chain : Chain} {σ : State}
     {B : Block} {r : State × ImportTrace} (h : importBlockWith params c chain σ B = .ok r) :
     ∀ t ∈ guaranteeClaims params c chain σ B, t.key ∉ σ.disputes.offenders := by

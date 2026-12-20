@@ -207,7 +207,7 @@ jobs:
         if: success() && github.ref == 'refs/heads/main' && env.CI_TIMED_OUT != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/publish-lake.sh
+        run: scripts/publish-lake.sh full
 
       - name: Report whether the build budget ran out
         id: report

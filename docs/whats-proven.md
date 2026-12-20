@@ -193,6 +193,18 @@ section):
   ensures), total funds after plus outgoing transfers equal total funds before plus incoming
   transfers to accounts (`accPar_conserves`). A run with gas 0 and no inputs changes nothing
   (`psiA_zero`).
+- Security, bad work (`JAM/Theorems/Security/BadWork.lean`, GP v0.8.1 §10–§12; `docs/security.md`),
+  for an accepted block or chain under **any** crypto `c` and with no other hypothesis: a report
+  newly judged bad or wonky is not among the block's newly available reports, is in ρ′ only if the
+  same block guarantees it, and if it was pending in ρ is gone from ρ′ (`newly_judged_cleared`);
+  along a chain ψ_G, ψ_B, ψ_W, ψ_O only grow and no verdict is accepted on a judged report
+  (`judged_permanent`); every culprit and fault key becomes a new offender, ψ′_O is exactly ψ_O plus
+  them, and no one is punished over a wonky verdict (`culprits_punished`); a key in ψ_O guarantees
+  in no later block (`offender_never_guarantees`); a report enters ψ_B only through a bad verdict
+  with a negative judgment, signed and verifying, from outside any set of at most a third of the
+  judges (`newly_bad_has_honest_judge`, `bad_has_honest_judge`). Not proved because the paper does
+  not give it: that a report in ψ_B cannot be guaranteed or accumulated later, that a bad verdict
+  stops a report waiting in ω, or that a bad verdict has culprits (see `docs/security.md`).
 
 **Provenance.** The model was written from the Gray Paper and the test vectors only. No other PVM
 or JAM implementation was consulted.

@@ -135,3 +135,53 @@ account.
 * The block level ($\Delta_+$ and $\Upsilon$) is next.
 * The theorems are about the model. That the model is faithful to the paper is checked by the
   vectors, not proved.
+
+## Bad work (`JAM/Theorems/Security/BadWork.lean`)
+
+What the disputes system (§10) does to a work report once a verdict judges it bad, against
+guaranteeing (§11) and accumulation (§12). Every theorem has only the hypothesis that the block
+(`importBlockWith params c chain σ B = .ok (σ', t)`) or the chain of blocks
+(`importChainWith params c ch σ Bs = .ok (σn, ts)`) is accepted, for any crypto `c`.
+
+| Theorem | GP v0.8.1 | What it proves |
+|---|---|---|
+| `newly_judged_cleared` | 10.15, 11.42 | Let $r$ be newly in $\psi'_B$ or $\psi'_W$ (the block has a bad or wonky verdict on it). (a) No report the block makes available ($\mathbf{R}$, `t.available`, which §12 accumulates) has hash $r$. (b) An entry of $\rho'$ with hash $r$ is a guarantee of this same block. (c) A report pending in the prior $\rho$ with hash $r$ is not in $\rho'$: the verdict clears it and the block cannot guarantee it again (its package is in the known set, eq. 11.42). |
+| `judged_permanent` | 10.10, 10.16–10.19 | Along a chain: $\psi_G$, $\psi_B$, $\psi_W$ and $\psi_O$ only grow, and no block carries a verdict on a report judged at the start. A bad report stays bad and can never be judged good or wonky. |
+| `culprits_punished` | 10.6, 10.7, 10.19 | Each culprit names a report in $\psi'_B$ and its key is a new offender (in $\psi'_O$, not in $\psi_O$, a key of $\lambda \cup \kappa$) whose signature verifies over $\mathsf{X}_G \frown r$; the same for faults (over $\mathsf{X}_v \frown r$); $\psi'_O$ is exactly $\psi_O$ plus these keys; and no culprit or fault names a report the block judges wonky. |
+| `offender_never_guarantees` | 11.19–11.22 | Along a chain: a key in $\psi_O$ at the start is the key of no guarantee credential (`guaranteeClaims`) in any later block. |
+| `newly_bad_has_honest_judge` | 10.12 | If $r$ is newly in $\psi'_B$, the block has a verdict on $r$ with outcome bad, and for **every** set `bad` of at most a third of its judging set's indices, a judge outside `bad` signed $\mathsf{X}_I \frown r$ (and the signature verifies). The honest-supermajority bound is quantified inside the conclusion, not a hypothesis. |
+| `bad_has_honest_judge` | 10.12 | Chain form: if $r \in \psi_B$ at the end and not at the start, some block of the chain newly judged it bad, with the conclusion above. |
+
+### How to read them
+
+* **Cancelling availability.** A verdict that judges $r$ bad or wonky before $r$ becomes available
+  cancels it: $r$ leaves $\rho$ in the same block and is not among the reports that block hands
+  to accumulation. With the reduction: $r$ was judged bad only if an honest validator signed
+  "invalid" for it, or someone forged that signature.
+* **Permanent record.** A judged report cannot be judged again, so a bad verdict can never be
+  overturned on the same chain, and offenders stay offenders and never guarantee again.
+
+### What they do not prove
+
+GP v0.8.1 does not give the following, so the theorems do not claim it. The first three are
+being recorded as findings in `docs/upstream-candidates.md`, each with a vector.
+
+* **Resubmission.** No equation of §11 or §12 reads $\psi_B$ (it appears only in §10 and in the
+  state serialization). A report judged bad that is not pending in $\rho$ (for example, one
+  guaranteed only on another fork) can be guaranteed by a later block, or the same one, and then
+  accumulated. §10's prose says recording bad reports "is important to ensure that said reports
+  are not allowed to be resubmitted".
+* **The ready queue.** Eq. 10.15 clears only $\rho$. A report that has become available and waits
+  in the ready queue $\omega$ is accumulated despite a bad verdict, in the verdict's block or
+  later. §10's prose says a non-positive verdict "has the effect of cancelling its imminent
+  accumulation, as can be seen in equation 10.15", which holds only for reports still in $\rho$.
+* **Culprits are optional.** A bad verdict needs no culprits: eq. 10.13 asks a fault for each
+  good verdict, and nothing asks a culprit for a bad one. So a bad verdict need not punish anyone.
+* **Where offenders are excluded.** $\psi_O$ keys are excluded from new guarantees (Φ in
+  eqs. 11.19–11.22), from Safrole's incoming keys (eq. 6.14, the null key) and from being reported
+  again (**k** in §10.2). They are not excluded from assurances (§11.2) or from judging verdicts
+  ($K(a)$ is $\kappa$ or $\lambda$ unfiltered). Only the guarantee exclusion is proved here.
+* **Wonky verdicts** only clear $\rho$; they carry no honest-judge claim and punish no one.
+* The paper's backstop against accumulated bad work is off-chain: validators disregard any chain
+  that accumulates a report at least a third of them judge invalid (§17.3, §19;
+  `JAM/BestChain.lean`). No theorem here is about fork choice.

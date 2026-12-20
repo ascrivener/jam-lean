@@ -1034,5 +1034,17 @@
   },
   "C:JAM/Theorems/BestChain.lean#43ad67": {
     "same_as": "A21"
+  },
+  "C:JAM/Theorems/Security/BadWork.lean#43e26d": {
+    "v": "yes",
+    "fmt": "session",
+    "eff": "M",
+    "sum": "Gaps in GP v0.8.1 §10-§12: no equation of §11/§12 reads ψ_B (a report judged bad can be guaranteed and accumulated later), and eq. 10.15 clears only ρ, not the ready queue ω.",
+    "input": "A bad verdict on a report not pending in ρ, then a guarantee of it (accepted); a report waiting in ω accumulated in or after its bad verdict's block.",
+    "out": "accepted: the report is guaranteed / accumulated",
+    "alt": "under §10's prose (no resubmission, accumulation cancelled): the guarantee is rejected / the report is not accumulated",
+    "why": "",
+    "pending": "chunk 3, bad work findings PR",
+    "blk": "yes"
   }
 }

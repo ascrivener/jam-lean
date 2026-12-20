@@ -54,6 +54,7 @@ import JAM.Theorems.Security.Isolation
 import JAM.Theorems.Security.Accounting
 import JAM.Theorems.Security.Round
 import JAM.Theorems.Security.RoundFunds
+import JAM.Theorems.Security.BadWork
 
 /-!
 # Gray Paper v0.8.1, Appendix B and the protocol terms it needs

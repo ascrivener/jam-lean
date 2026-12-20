@@ -1,0 +1,29 @@
+# v0.8.1-A84 (GP v0.8.1 eq. 10.14, §12.2): a bad verdict clears only ρ, not the ready queue ω.
+# Block 2 guarantees x (core 0) and y (core 1, prerequisite x's package). Block 3 makes y
+# available (5 of 6 assurances on core 1); x is not yet accumulated, so y waits in ω. Block 4
+# carries a bad verdict on y with two culprits, and makes x available: x is accumulated, which
+# frees y, and y is accumulated in the same block (its package enters ξ').
+# jam-lean: all accepted, y accumulated in block 4. Under §10's prose ("cancelling its imminent
+# accumulation") y would not be accumulated.
+service 1 0x0101010101010101010101010101010101010101010101010101010101010101 1000000
+report x 0 1 1
+report y 1 1 1 x
+block
+block
+guarantee-report x
+guarantee-report y
+block
+assure 0 01
+assure 1 01
+assure 2 01
+assure 3 01
+assure 4 01
+block
+verdict-bad y
+culprit y 0
+culprit y 1
+assure 0 10
+assure 1 10
+assure 2 10
+assure 3 10
+assure 4 10

@@ -1035,16 +1035,34 @@
   "C:JAM/Theorems/BestChain.lean#43ad67": {
     "same_as": "A21"
   },
-  "C:JAM/Theorems/Security/BadWork.lean#43e26d": {
+  "A83": {
     "v": "yes",
     "fmt": "session",
     "eff": "M",
-    "sum": "Gaps in GP v0.8.1 §10-§12: no equation of §11/§12 reads ψ_B (a report judged bad can be guaranteed and accumulated later), and eq. 10.15 clears only ρ, not the ready queue ω.",
-    "input": "A bad verdict on a report not pending in ρ, then a guarantee of it (accepted); a report waiting in ω accumulated in or after its bad verdict's block.",
-    "out": "accepted: the report is guaranteed / accumulated",
-    "alt": "under §10's prose (no resubmission, accumulation cancelled): the guarantee is rejected / the report is not accumulated",
-    "why": "",
-    "pending": "chunk 3, bad work findings PR",
+    "sum": "No equation of §11/§12 reads ψ_B: a report judged bad can be guaranteed (same block or later) despite §10's \"not allowed to be resubmitted\".",
+    "input": "A bad verdict (with two culprits) on report r and a guarantee of r in the same block (A83-1); the verdict in block 2 and the guarantee in block 3 (A83-2).",
+    "out": "accepted: r ∈ ψ'_B and r pending in ρ'",
+    "alt": "guarantees of a report in ψ_B rejected: the block with the guarantee is rejected",
+    "blk": "yes"
+  },
+  "A84": {
+    "v": "yes",
+    "fmt": "session",
+    "eff": "M",
+    "sum": "Eq. 10.14 clears only ρ: a report waiting in ω is accumulated despite a bad verdict.",
+    "input": "y (prerequisite x) available and waiting in ω; then a block with a bad verdict on y (two culprits) makes x available.",
+    "out": "accepted: x and y both accumulated in that block (both packages in ξ')",
+    "alt": "a non-positive verdict cancels y's accumulation: y not accumulated, different state root",
+    "blk": "yes"
+  },
+  "A85": {
+    "v": "yes",
+    "fmt": "session",
+    "eff": "S",
+    "sum": "A bad verdict needs no culprits (eq. 10.13 asks a fault only for a good verdict).",
+    "input": "A bad verdict on a never-guaranteed report r, with no culprits or faults.",
+    "out": "accepted: r ∈ ψ'_B, ψ'_O unchanged",
+    "alt": "culprits required for a bad verdict: the block is rejected",
     "blk": "yes"
   }
 }

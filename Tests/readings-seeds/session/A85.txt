@@ -1,0 +1,10 @@
+# v0.8.1-A85 (GP v0.8.1 §10.2): a bad verdict needs no culprits. Eq. 10.13 requires a fault for
+# each good verdict, and nothing requires a culprit for a bad one. Block 2 carries a bad verdict
+# on report r (never guaranteed) and no culprits or faults.
+# jam-lean: accepted, r ∈ ψ'_B, ψ'_O unchanged. A rule requiring culprits for a bad verdict would
+# reject the block.
+service 1 0x0101010101010101010101010101010101010101010101010101010101010101 1000000
+report r 0 1 1
+block
+block
+verdict-bad r

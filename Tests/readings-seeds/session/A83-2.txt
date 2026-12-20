@@ -1,0 +1,14 @@
+# v0.8.1-A83 (GP v0.8.1 §10, §11): a report judged bad that was never pending can be guaranteed
+# by a later block. Block 2 carries a bad verdict on report r and two culprits for it; block 3
+# guarantees r (anchored on block 1, by validators other than the culprits).
+# jam-lean: all accepted, r pending in ρ' after block 3. Under §10's prose ("not allowed to be
+# resubmitted") block 3 would be rejected.
+service 1 0x0101010101010101010101010101010101010101010101010101010101010101 1000000
+report r 0 1 1
+block
+block
+verdict-bad r
+culprit r 0
+culprit r 1
+block
+guarantee-report r

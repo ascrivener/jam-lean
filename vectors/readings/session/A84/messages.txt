@@ -1,0 +1,5 @@
+1 initialize: state_root 0x09f728cec6f0537ae1092f2cdb66f7f24ec31aa4f169ac60225d35f1d66efb9e
+2 import_block (slot 1): state_root 0xec2b5183cbcc71466924f109a7414c050a865530bdba334c37f8d27d4deab51c
+3 import_block (slot 2): state_root 0x672352f8fa43322f49a6d610b432e8e6ad115ac4fc4fd661c88a35e02bb8a066
+4 import_block (slot 3): state_root 0xf02dcb88467f5124356d6c5fab4b786758ba97037ec05a2ae32e9b69dab029ce
+5 import_block (slot 4): state_root 0x1fdf82c21067fb9962566919dd7a518a03399bb879d6b1d7a35e8288f5e11ca6

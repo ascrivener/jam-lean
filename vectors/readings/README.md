@@ -20,7 +20,8 @@ possible. The inventory of every item, vectorisable or not, is
   vector"). The blocks are crafted, signed with the JIP-5 dev keys and imported by the fuzzer
   target's crafter (`JamTarget.Craft`, `JamTarget.CraftCli.craftSession`), on a genesis of 6
   dev-key validators (tiny chain) built by `Tests/ReadingsSession.lean`, which also resolves a
-  `guarantee` directive into a signed guarantee anchored on the chain crafted so far. Errors match by kind
+  `guarantee` directive into a signed guarantee anchored on the chain crafted so far, and named
+  reports (`report`) into guarantees, bad verdicts and culprits. Errors match by kind
   only, since the text of an error is not specified.
 * `trace/<id>/` holds fuzz-reports trace steps `NNNNNNNN.bin` = ℰ(pre-state, block, post-state),
   with an optional `genesis.bin`. Without one, no header is retained. They are GP v0.8.1, made by

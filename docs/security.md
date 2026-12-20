@@ -227,18 +227,19 @@ guaranteeing (§11) and accumulation (§12). Every theorem has only the hypothes
 ### What they do not prove
 
 GP v0.8.1 does not give the following, so the theorems do not claim it. The first three are
-being recorded as findings in `docs/upstream-candidates.md`, each with a vector.
+findings in `docs/upstream-candidates.md` (v0.8.1-A83, A84, A85), each with a block-import session
+under `vectors/readings/session/`.
 
-* **Resubmission.** No equation of §11 or §12 reads $\psi_B$ (it appears only in §10 and in the
+* **Resubmission (v0.8.1-A83).** No equation of §11 or §12 reads $\psi_B$ (it appears only in §10 and in the
   state serialization). A report judged bad that is not pending in $\rho$ (for example, one
   guaranteed only on another fork) can be guaranteed by a later block, or the same one, and then
   accumulated. §10's prose says recording bad reports "is important to ensure that said reports
   are not allowed to be resubmitted".
-* **The ready queue.** Eq. 10.14 clears only $\rho$. A report that has become available and waits
+* **The ready queue (v0.8.1-A84).** Eq. 10.14 clears only $\rho$. A report that has become available and waits
   in the ready queue $\omega$ is accumulated despite a bad verdict, in the verdict's block or
   later. §10's prose says a non-positive verdict "has the effect of cancelling its imminent
   accumulation, as can be seen in equation 10.14", which holds only for reports still in $\rho$.
-* **Culprits are optional.** A bad verdict needs no culprits: eq. 10.13 asks a fault for each
+* **Culprits are optional (v0.8.1-A85).** A bad verdict needs no culprits: eq. 10.13 asks a fault for each
   good verdict, and nothing asks a culprit for a bad one. So a bad verdict need not punish anyone.
 * **Where offenders are excluded.** $\psi_O$ keys are excluded from new guarantees (Φ in
   eqs. 6.16, 11.21–11.22), from Safrole's incoming keys (Φ, eq. 6.16) and from being reported

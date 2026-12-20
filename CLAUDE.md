@@ -6,8 +6,10 @@ the real compiled service binaries in `services/`. Read `docs/whats-proven.md` f
 `docs/HANDOFF.md` for the state of work in flight.
 
 **Start of session:** run `scripts/fetch-lake.sh` before building. It installs the toolchain and
-unpacks main's latest CI build (about 2–3 min; needs about 13 GB of free disk), so `lake build`
-rebuilds only what changed since then instead of building cold for 4.5–5 h.
+unpacks main's latest green CI build (a few minutes; a full build needs about 13 GB of free disk),
+so `lake build` rebuilds only what changed since then instead of building cold for 4.5–5 h. That
+build is usually the model job's, without Services (the script says `scope model`); after a green
+manual proofs run on main it is the full build.
 
 ## Rules
 

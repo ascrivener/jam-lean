@@ -53,6 +53,7 @@ jobs:
   model:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions: { contents: write }  # publish .lake to the lake-cache release (main only)
     steps:
       - uses: actions/checkout@v4
 
@@ -362,6 +363,15 @@ jobs:
         with:
           path: .lake
           key: lake-model-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+
+      # Cloud sessions can't reach the Actions cache, so green main runs also publish this .lake (scope
+      # `model`: no Services) as the `lake-cache` prerelease for scripts/fetch-lake.sh. A green proofs run
+      # on main replaces it with its full build (scope `full`); see scripts/publish-lake.sh.
+      - name: Publish .lake for cloud sessions (model)
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publish-lake.sh model
 
   # Mathlib proofs (proofs/, a separate Lake package; Adam, 2026-11-26, jam-lean#272). Parallel to
   # `model`, always on main, on PRs only when proofs/ or what it imports changed. Not in the `proofs` gate.

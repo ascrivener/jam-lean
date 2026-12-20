@@ -1,0 +1,13 @@
+# v0.8.1-A83 (GP v0.8.1 §10, §11): no equation of §11 reads ψ_B, so a report can be guaranteed in
+# the block that judges it bad. Block 2 carries a bad verdict on report r (5 of 6 judgments
+# invalid), two culprits for it, and a guarantee of r (by validators other than the culprits).
+# jam-lean: accepted, r ∈ ψ'_B and r pending in ρ'. Under §10's prose ("not allowed to be
+# resubmitted") the guarantee would be rejected and the block with it.
+service 1 0x0101010101010101010101010101010101010101010101010101010101010101 1000000
+report r 0 1 1
+block
+block
+verdict-bad r
+culprit r 0
+culprit r 1
+guarantee-report r

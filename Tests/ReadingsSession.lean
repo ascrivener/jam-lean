@@ -27,6 +27,10 @@ slot N                       H_T (default τ + 1)
 assure V BITS                an assurance by validator V, BITS one 0/1 per core
 preimage S DATA              a preimage for service S
 guarantee C S N [FORGE]      a guarantee of a report on core C for service S (see `GuaranteeDir`)
+report NAME C S N [PRE]      a named report on core C for service S, anchored on block N (see `ReportDef`)
+guarantee-report NAME        a guarantee of the named report
+verdict-bad NAME             a bad verdict on the named report: ⌊2/3·|κ|⌋+1 judgments "invalid"
+culprit NAME V               a culprit for the named report, signed by κ[V]
 ```
 
 A `guarantee` is resolved against the chain crafted so far, so the description stays free of
@@ -122,13 +126,38 @@ structure GuaranteeDir where
   lookupBlock : Nat
   forge : Option String := none
 
-/-- A crafted block's description: its spec and the guarantees still to resolve. -/
-abbrev BlockDesc := BlockSpec × List GuaranteeDir
+/-- `report NAME C S N [PRE]`: a work report named `NAME` on core `C` with one digest for service
+    `S` (as for `guarantee`), whose anchor and lookup anchor are both the `N`-th crafted block h
+    (1-based): x_a = ℋ(h), x_s = the state root after h, x_b and x_t from h's β_H entry, x_l = ℋ(h),
+    x_t = h_T, x_lookupanchorpoststate = the state root after h (GP v0.8.1 §11.1.1, eq. 11.38; so a
+    block that guarantees it must have h's child among A). Its package hash is ℋ of a string naming
+    `NAME`, so it does not depend on the block that guarantees it, and a verdict can name it before
+    any guarantee. With `PRE` (the name of another report), x_p = {that report's package hash}.
+    The report is built once, when a block first names it, from the chain crafted before that
+    block. -/
+structure ReportDef where
+  name : String
+  core : Nat
+  service : Nat
+  anchorBlock : Nat
+  prereq : Option String := none
 
-/-- Parse a description into genesis edits and block specs. -/
-def parseSpec (text : String) : Except String (List GenesisEdit × List BlockDesc) := do
+/-- A directive on a named report, in a block. -/
+inductive NamedDir where
+  | guarantee (name : String)
+  | verdictBad (name : String)
+  | culprit (name : String) (v : Nat)
+
+/-- A crafted block's description: its spec, the guarantees still to resolve, and the directives
+    on named reports. -/
+abbrev BlockDesc := BlockSpec × List GuaranteeDir × List NamedDir
+
+/-- Parse a description into genesis edits, block specs and named reports. -/
+def parseSpec (text : String) :
+    Except String (List GenesisEdit × List BlockDesc × List ReportDef) := do
   let mut edits : List GenesisEdit := []
   let mut specs : List BlockDesc := []
+  let mut reports : List ReportDef := []
   for raw in text.splitOn "\n" do
     let line := ((raw.splitOn "#").headD "").trimAscii.toString
     if line.isEmpty then continue
@@ -140,15 +169,28 @@ def parseSpec (text : String) : Except String (List GenesisEdit × List BlockDes
     match ws with
     | ["service", s, h, b] => edits := edits ++ [.service (← num s) (← unhex h) (← num b)]
     | ["solicit", s, d] => edits := edits ++ [.solicit (← num s) (← unhex d)]
-    | ["block"] => specs := specs ++ [(({} : BlockSpec), [])]
-    | ["slot", n] => let n ← num n; specs ← upd fun (b, g) => pure ({ b with slot := some n }, g)
+    | ["block"] => specs := specs ++ [(({} : BlockSpec), [], [])]
+    | ["slot", n] => let n ← num n; specs ← upd fun (b, g, nd) => pure ({ b with slot := some n }, g, nd)
     | ["assure", v, bits] =>
       let v ← num v
-      specs ← upd fun (b, g) =>
-        pure ({ b with assurances := b.assurances ++ [(v, bits.toList.map (· == '1'))] }, g)
+      specs ← upd fun (b, g, nd) =>
+        pure ({ b with assurances := b.assurances ++ [(v, bits.toList.map (· == '1'))] }, g, nd)
     | ["preimage", s, d] =>
       let s ← num s; let d ← unhex d
-      specs ← upd fun (b, g) => pure ({ b with preimages := b.preimages ++ [(s, d)] }, g)
+      specs ← upd fun (b, g, nd) => pure ({ b with preimages := b.preimages ++ [(s, d)] }, g, nd)
+    | "report" :: n :: c :: sv :: blk :: rest =>
+      let prereq ← match rest with
+        | [] => pure none
+        | [q] => pure (some q)
+        | _ => throw s!"cannot parse '{line}'"
+      if reports.any (·.name == n) then throw s!"report {n} defined twice"
+      let c ← num c; let sv ← num sv; let blk ← num blk
+      reports := reports ++ [{ name := n, core := c, service := sv, anchorBlock := blk, prereq }]
+    | ["guarantee-report", n] => specs ← upd fun (b, g, nd) => pure (b, g, nd ++ [.guarantee n])
+    | ["verdict-bad", n] => specs ← upd fun (b, g, nd) => pure (b, g, nd ++ [.verdictBad n])
+    | ["culprit", n, v] =>
+      let v ← num v
+      specs ← upd fun (b, g, nd) => pure (b, g, nd ++ [.culprit n v])
     | "guarantee" :: c :: sv :: n :: rest =>
       let forge ← match rest with
         | [] => pure none
@@ -156,9 +198,9 @@ def parseSpec (text : String) : Except String (List GenesisEdit × List BlockDes
                  else throw s!"unknown guarantee option {f}"
         | _ => throw s!"cannot parse '{line}'"
       let d : GuaranteeDir := { core := ← num c, service := ← num sv, lookupBlock := ← num n, forge }
-      specs ← upd fun (b, g) => pure (b, g ++ [d])
+      specs ← upd fun (b, g, nd) => pure (b, g ++ [d], nd)
     | _ => throw s!"cannot parse '{line}'"
-  return (edits, specs)
+  return (edits, specs, reports)
 
 /-- The tiny chain of the readings sessions, with 6 validators (3 per core). -/
 def params : Params := Params.tiny
@@ -212,10 +254,101 @@ def resolveGuarantee (p : Params) (c : Crypto) (parent : Header) (σ : State)
       authGasUsed := 0 }
   return (r, slot, who)
 
+/-- The package hash of the named report `n`. -/
+def packageOf (n : String) : List UInt8 := hashL s!"jam-lean readings package {n}".toUTF8.toList
+
+/-- Build the named report `d` (see `ReportDef`) on the chain crafted so far: σ is the parent's
+    posterior state and `done` the crafted blocks as (header, posterior state), oldest first. -/
+def buildReport (σ : State) (done : List (Header × State)) (d : ReportDef) :
+    Except String WorkReport := do
+  if d.anchorBlock == 0 then throw "report: blocks are numbered from 1"
+  let some (h, σh) := done[d.anchorBlock - 1]? | throw s!"report {d.name}: no block {d.anchorBlock}"
+  let some y := σ.recent.history.find? (·.headerHash == h.hash)
+    | throw s!"report {d.name}: block {d.anchorBlock} is not in β_H"
+  let some a := σ.accounts.get? d.service | throw s!"report {d.name}: no service {d.service}"
+  let ctx : RefineContext :=
+    { anchorHash := ba h.hash, anchorSlot := y.slot, anchorStateRoot := ba σh.root,
+      anchorAccOutLog := ba y.accRoot, lookupAnchorHash := ba h.hash,
+      lookupAnchorSlot := h.slot, lookupAnchorStateRoot := ba σh.root,
+      prerequisites := match d.prereq with
+        | some q => Std.ExtTreeSet.ofList [packageOf q]
+        | none => ∅ }
+  return { spec := { packageHash := ba (packageOf d.name), bundleLength := 0,
+                     erasureRoot := ba (List.replicate 32 0), erasureShards := σ.active.length,
+                     segmentRoot := ba (List.replicate 32 0), segmentCount := 0 },
+           context := ctx, core := d.core,
+           authorizerHash := ba ((σ.authPools.getD d.core []).headD (List.replicate 32 0)),
+           authTrace := ByteArray.empty,
+           digests := [{ service := d.service, codeHash := ba a.codeHash, payloadHash := ba (hashL []),
+                         gasLimit := 0, result := .ok ByteArray.empty, gasUsed := 0,
+                         importCount := 0, extrinsicCount := 0, extrinsicSize := 0,
+                         exportCount := 0 }],
+           authGasUsed := 0 }
+
+/-- The validators M assigns to core `core` at `slot` (GP §11.3), except those whose key is in
+    `excluded`, at most 3. -/
+def assignedTo (p : Params) (c : Crypto) (σ : State) (slot core : Nat) (excluded : List (List UInt8)) :
+    Except String (List Nat) := do
+  let sIn : SafroleInput :=
+    { slot, entropy := List.replicate 32 0, tickets := [], offenders := σ.disputes.offenders.toList }
+  let (saf', _) ← match safrole p c σ.safrole sIn with
+    | .ok x => pure x
+    | .error e => throw s!"safrole: {reprStr e}"
+  let rIn : ReportsInput :=
+    { slot, activeEd := saf'.active.map ValidatorKey.ed, previousEd := saf'.prev.map ValidatorKey.ed,
+      entropy2 := ba (saf'.eta.getD 2 []), entropy3 := ba (saf'.eta.getD 3 []),
+      offenders := σ.disputes.offenders, recent := [], authPools := [], known := ∅,
+      lookupAnchorKnown := fun _ => true }
+  let m := assignments p rIn
+  let ok (v : Nat) := m.cores.getD v 0 == core &&
+    !excluded.contains ((saf'.active.getD v ValidatorKey.null).ed)
+  return ((List.range m.cores.length).filter ok).take 3
+
+/-- Resolve a block's directives on named reports into its guarantees, verdicts and culprits.
+    `cache` holds the reports built so far. -/
+def resolveNamed (p : Params) (c : Crypto) (σ : State) (done : List (Header × State))
+    (reports : List ReportDef) (spec : BlockSpec) (nds : List NamedDir)
+    (cache : List (String × WorkReport)) :
+    Except String (BlockSpec × List (String × WorkReport)) := do
+  let slot := spec.slot.getD (σ.tau + 1)
+  let mut cache := cache
+  let mut spec := spec
+  let get (cache : List (String × WorkReport)) (n : String) :
+      Except String (WorkReport × List (String × WorkReport)) := do
+    match cache.lookup n with
+    | some r => pure (r, cache)
+    | none =>
+      let some d := reports.find? (·.name == n) | throw s!"no report named {n}"
+      let r ← buildReport σ done d
+      pure (r, cache ++ [(n, r)])
+  -- Validators named as culprits in this block become offenders in ψ'_O: they cannot guarantee.
+  let culpritKeys := nds.filterMap fun
+    | .culprit _ v => some (σ.active.getD v ValidatorKey.null).ed
+    | _ => none
+  let n := σ.active.length
+  for nd in nds do
+    match nd with
+    | .guarantee name =>
+      let (r, c') ← get cache name
+      cache := c'
+      let who ← assignedTo p c σ slot r.core (σ.disputes.offenders.toList ++ culpritKeys)
+      spec := { spec with guarantees := spec.guarantees ++ [(r, slot, who)] }
+    | .verdictBad name =>
+      let (r, c') ← get cache name
+      cache := c'
+      let js := (List.range (2 * n / 3 + 1)).map fun i => (false, i)
+      spec := { spec with verdicts := spec.verdicts ++ [(hashL r.encode, σ.tau / p.epochLen, js)] }
+    | .culprit name v =>
+      let (r, c') ← get cache name
+      cache := c'
+      spec := { spec with culprits := spec.culprits ++ [(hashL r.encode, v)] }
+  return (spec, cache)
+
 /-- Craft and import the blocks one by one through the session handler, resolving each block's
     guarantees against the blocks accepted before it. A rejected block leaves the chain as it was
     (as `craftSession` does). Returns the resolved specs and each block's header hash. -/
-def resolve (s0 : Session) (genesis : Header) (σ0 : State) (descs : List BlockDesc) :
+def resolve (s0 : Session) (genesis : Header) (σ0 : State) (descs : List BlockDesc)
+    (reports : List ReportDef := []) :
     IO (List BlockSpec × List (List UInt8)) := do
   let p := s0.params
   let keys := devKeys σ0.active.length
@@ -227,11 +360,16 @@ def resolve (s0 : Session) (genesis : Header) (σ0 : State) (descs : List BlockD
   let mut done : List (Header × State) := []
   let mut specs := []
   let mut hashes := []
-  for (spec, gs) in descs do
+  let mut cache : List (String × WorkReport) := []
+  for (spec, gs, nds) in descs do
     let extra ← match gs.mapM (resolveGuarantee p s.crypto parent σ done spec) with
       | .ok x => pure x
       | .error e => throw (IO.userError e)
     let spec := { spec with guarantees := spec.guarantees ++ extra }
+    let (spec, c') ← match resolveNamed p s.crypto σ done reports spec nds cache with
+      | .ok x => pure x
+      | .error e => throw (IO.userError e)
+    cache := c'
     let b ← match craftBlock p s.crypto keys parent σ spec with
       | .ok b => pure b
       | .error e => throw (IO.userError e)
@@ -250,14 +388,14 @@ def resolve (s0 : Session) (genesis : Header) (σ0 : State) (descs : List BlockD
 /-- `gen SEED OUT`: the genesis, its edits, then the crafted blocks, imported by the target's
     session handler; writes the session and `messages.txt` (one line per answer). -/
 def gen (seed out : String) : IO UInt32 := do
-  let (edits, descs) ← match parseSpec (← IO.FS.readFile seed) with
+  let (edits, descs, reports) ← match parseSpec (← IO.FS.readFile seed) with
     | .ok x => pure x
     | .error e => IO.eprintln s!"{seed}: {e}"; return 1
   let s0 ← newSession params
   let σ0 ← match edits.foldlM GenesisEdit.apply (genesis params s0.crypto (validatorsOf params)) with
     | .ok σ => pure σ
     | .error e => IO.eprintln s!"{seed}: {e}"; return 1
-  let (specs, hashes) ← resolve s0 genesisHeader σ0 descs
+  let (specs, hashes) ← resolve s0 genesisHeader σ0 descs reports
   let r ← CraftCli.craftSession s0 genesisHeader σ0 specs out
   if !r.sigsOk then IO.eprintln s!"{seed}: a crafted signature does not verify"; return 1
   if r.steps.map (·.1) != hashes then

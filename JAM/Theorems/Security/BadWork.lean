@@ -23,7 +23,7 @@ blocks), for **any** crypto `c`, with no hypothesis but acceptance.
   $\mathsf{X}_I \frown r$.
 
 **What GP v0.8.1 does not give**, so these theorems do not claim it (`docs/security.md`, "Bad
-work"):
+work"; `docs/upstream-candidates.md`, v0.8.1-A83, A84, A85):
 * No equation of §11 or §12 reads $\psi_B$: a report judged bad that was not pending in $\rho$ can be
   guaranteed and accumulated by a later block (or the same one). §10's prose says recording bad
   reports ensures they "are not allowed to be resubmitted".
@@ -375,8 +375,9 @@ theorem newly_judged_verdict {ψ : DisputesState} {v : List (List UInt8 × Outco
       known set of eqs. 11.40–11.41 (prior $\rho$).
 
     Not claimed (the paper does not give it): that `r` cannot be guaranteed by a later block, or in
-    this block when it was not pending; and that a report with hash `r` already waiting in the ready
-    queue $\omega$ is not accumulated (eq. 10.14 clears only $\rho$). See `docs/security.md`. -/
+    this block when it was not pending (v0.8.1-A83); and that a report with hash `r` already waiting
+    in the ready queue $\omega$ is not accumulated (eq. 10.14 clears only $\rho$; v0.8.1-A84). See
+    `docs/security.md`. -/
 theorem newly_judged_cleared {params : Params} {c : Crypto} {chain : Chain} {σ σ' : State}
     {B : Block} {t : ImportTrace} (h : importBlockWith params c chain σ B = .ok (σ', t))
     (r : List UInt8)
@@ -549,7 +550,7 @@ theorem wonky_not_bad_good {params : Params} {crypto : Crypto} {i : DisputesInpu
       verdict.
 
     Not claimed: that a bad verdict comes with culprits. GP v0.8.1 requires a fault for each good
-    verdict (eq. 10.13) but no culprit for a bad one. -/
+    verdict (eq. 10.13) but no culprit for a bad one (v0.8.1-A85). -/
 theorem culprits_punished {params : Params} {c : Crypto} {chain : Chain} {σ σ' : State}
     {B : Block} {t : ImportTrace} (h : importBlockWith params c chain σ B = .ok (σ', t)) :
     (∀ x ∈ B.extrinsic.disputes.culprits,

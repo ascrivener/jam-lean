@@ -1,6 +1,7 @@
 import JAM.Theorems.Security.FreshIds
 import JAM.Theorems.Security.Funds
 import JAM.Theorems.Security.GasInv
+import JAM.Theorems.HostGas
 
 /-!
 # The run invariant of $\Psi_A$ for isolation and accounting
@@ -29,12 +30,18 @@ def Supervises (d : Accounts) (s k : Nat) : Prop := k = s ∨ effectiveSuperviso
 def FreshAt (d : Accounts) (s t k : Nat) : Prop :=
   ∃ a, d.get? k = some a ∧ a.created = t ∧ a.parent = s
 
+/-- Where the account $a'$ at $k$ comes from: $\mathbf{d}_0$'s account at $k$, with the same creation
+    slot and parent, or a new account created in slot $t$ with parent $s$. -/
+def Origin (D0 : Accounts) (s t k : Nat) (a' : ServiceAccount) : Prop :=
+  (∃ a, D0.get? k = some a ∧ a'.created = a.created ∧ a'.parent = a.parent) ∨
+    (a'.created = t ∧ a'.parent = s)
+
 /-- The sum of the amounts of a list of deferred transfers. -/
 def xferSum (ts : List DeferredTransfer) : Nat := (ts.map (·.amount)).sum
 
 /-- The run invariant (see the module docstring), at `gas` left. -/
-structure IsoX (D0 : Accounts) (M0 : Std.ExtTreeSet Nat) (s t : Nat) (x : Implications) (gas : Nat) :
-    Prop where
+structure IsoX (D0 : Accounts) (M0 : Std.ExtTreeSet Nat) (s t G L : Nat) (x : Implications)
+    (gas : Nat) : Prop where
   id : x.id = s
   outside : ∀ k, ¬ Supervises D0 s k →
     x.state.accounts.get? k = D0.get? k ∨ (D0.get? k = none ∧ FreshAt x.state.accounts s t k)
@@ -42,28 +49,31 @@ structure IsoX (D0 : Accounts) (M0 : Std.ExtTreeSet Nat) (s t : Nat) (x : Implic
   nextRange : Constants.Cminpublicindex ≤ x.nextFree ∧
     x.nextFree < Constants.Cminpublicindex + publicIds
   nextFresh : x.state.accounts.contains x.nextFree = false
-  room : x.state.accounts.size + gas / Constants.CgasN + 44 < publicIds
+  room : ∃ l : List Nat, (∀ k, x.state.accounts.contains k = true → D0.contains k = false → k ∈ l) ∧
+    l.length * Constants.CgasN + gas ≤ G
   modified : ∀ k, D0.contains k = true → x.modified.contains k = false →
     x.state.accounts.get? k = D0.get? k
   funds : totalBalance x.state.accounts + xferSum x.xfers = totalBalance D0
   keep : ∀ k, M0.contains k = true → x.modified.contains k = true
+  budget : D0.size + (G - L) / Constants.CgasN + 44 < publicIds
+  origin : ∀ k a', x.state.accounts.get? k = some a' → Origin D0 s t k a'
 
 /-- Both dimensions satisfy `IsoX`. -/
-def IsoCtx (D0 : Accounts) (M0 : Std.ExtTreeSet Nat) (s t : Nat) (gas : Nat) (c : AccCtx) : Prop :=
-  IsoX D0 M0 s t c.1 gas ∧ IsoX D0 M0 s t c.2 gas
+def IsoCtx (D0 : Accounts) (M0 : Std.ExtTreeSet Nat) (s t G L : Nat) (gas : Nat) (c : AccCtx) : Prop :=
+  IsoX D0 M0 s t G L c.1 gas ∧ IsoX D0 M0 s t G L c.2 gas
 
-variable {D0 : Accounts} {M0 : Std.ExtTreeSet Nat} {s t : Nat}
+variable {D0 : Accounts} {M0 : Std.ExtTreeSet Nat} {s t G L : Nat}
 
-theorem IsoX.mono {x : Implications} {g g' : Nat} (h : IsoX D0 M0 s t x g) (hg : g' ≤ g) :
-    IsoX D0 M0 s t x g' :=
-  { h with room := by have := Nat.div_le_div_right (c := Constants.CgasN) hg; have := h.room; omega }
+theorem IsoX.mono {x : Implications} {g g' : Nat} (h : IsoX D0 M0 s t G L x g) (hg : g' ≤ g) :
+    IsoX D0 M0 s t G L x g' :=
+  { h with room := by obtain ⟨l, hl, hg'⟩ := h.room; exact ⟨l, hl, by omega⟩ }
 
-theorem IsoCtx.mono {c : AccCtx} {g g' : Nat} (h : IsoCtx D0 M0 s t g c) (hg : g' ≤ g) :
-    IsoCtx D0 M0 s t g' c := ⟨h.1.mono hg, h.2.mono hg⟩
+theorem IsoCtx.mono {c : AccCtx} {g g' : Nat} (h : IsoCtx D0 M0 s t G L g c) (hg : g' ≤ g) :
+    IsoCtx D0 M0 s t G L g' c := ⟨h.1.mono hg, h.2.mono hg⟩
 
 /-- An account the run has not touched keeps its effective supervisor, as long as $s$ keeps its
     creation slot. -/
-theorem IsoX.eff {x : Implications} {g k : Nat} (hx : IsoX D0 M0 s t x g)
+theorem IsoX.eff {x : Implications} {g k : Nat} (hx : IsoX D0 M0 s t G L x g)
     (hk : x.state.accounts.get? k = D0.get? k) (hks : k ≠ s)
     (he : effectiveSupervisor x.state.accounts k = s) : effectiveSupervisor D0 k = s := by
   obtain ⟨a, b, ha, hsup, hb, hcr⟩ := effectiveSupervisor_eq he hks
@@ -76,7 +86,7 @@ theorem IsoX.eff {x : Implications} {g k : Nat} (hx : IsoX D0 M0 s t x g)
 
 /-- What the run may modify ($x_s \in \{d, E(\mathbf{d}, d)\}$) is an account $s$ has authority over in
     $\mathbf{d}_0$, or one it created. -/
-theorem IsoX.mod_cases {x : Implications} {g d : Nat} (hx : IsoX D0 M0 s t x g)
+theorem IsoX.mod_cases {x : Implications} {g d : Nat} (hx : IsoX D0 M0 s t G L x g)
     (hm : mayModify x d = true) :
     Supervises D0 s d ∨ (D0.get? d = none ∧ FreshAt x.state.accounts s t d) := by
   by_cases ha : Supervises D0 s d
@@ -129,14 +139,56 @@ theorem set_contains_insert (m : Std.ExtTreeSet Nat) (a k : Nat) :
     rw [h']
     cases hc : compare a k <;> simp_all
 
+/-- The `room` of the invariant for implications whose accounts are among those of `x`. -/
+theorem IsoX.room_of {x : Implications} {g : Nat} (hx : IsoX D0 M0 s t G L x g) {X : Accounts}
+    (hs : ∀ k, X.contains k = true → x.state.accounts.contains k = true) :
+    ∃ l : List Nat, (∀ k, X.contains k = true → D0.contains k = false → k ∈ l) ∧
+      l.length * Constants.CgasN + g ≤ G := by
+  obtain ⟨l, hl, hg⟩ := hx.room
+  exact ⟨l, fun k hk h0 => hl k (hs k hk) h0, hg⟩
+
+/-- Accounts whose ids outside $\mathbf{d}_0$ are all in `l` number at most $|\mathbf{d}_0| + |l|$. -/
+theorem size_le_cover {D0 X : Accounts} {l : List Nat}
+    (h : ∀ k, X.contains k = true → D0.contains k = false → k ∈ l) : X.size ≤ D0.size + l.length := by
+  rw [← Std.ExtTreeMap.length_keys, ← Std.ExtTreeMap.length_keys, ← List.length_append]
+  apply nodup_length_le_of_subset _ _ Std.ExtTreeMap.nodup_keys
+  intro k hk
+  have hc : X.contains k = true := Std.ExtTreeMap.mem_iff_contains.1 (Std.ExtTreeMap.mem_keys.1 hk)
+  cases h0 : D0.contains k
+  · exact List.mem_append_right _ (h k hc h0)
+  · exact List.mem_append_left _ (Std.ExtTreeMap.mem_keys.2 (Std.ExtTreeMap.mem_iff_contains.2 h0))
+
+theorem contains_insert_of {X : Accounts} {d : Nat} {a : ServiceAccount} (hd : X.contains d = true)
+    (k : Nat) (h : (X.insert d a).contains k = true) : X.contains k = true := by
+  by_cases hk : k = d
+  · rw [hk]; exact hd
+  · rwa [contains_insert_ne _ _ hk] at h
+
+/-- The origin of an account replaced by one with the same creation slot and parent. -/
+theorem IsoX.origin_insert {x : Implications} {g d : Nat} {a a' : ServiceAccount}
+    (hx : IsoX D0 M0 s t G L x g) (ha : x.state.accounts.get? d = some a)
+    (hcr : a'.created = a.created) (hp : a'.parent = a.parent) {X : Accounts}
+    (hX : ∀ k, k ≠ d → X.get? k = x.state.accounts.get? k) :
+    ∀ k b, (X.insert d a').get? k = some b → Origin D0 s t k b := by
+  intro k b hb
+  by_cases hkd : k = d
+  · subst hkd
+    rw [get?_insert_same] at hb; cases hb
+    rcases hx.origin _ _ ha with ⟨a0, h0, h1, h2⟩ | ⟨h1, h2⟩
+    · exact .inl ⟨a0, h0, hcr.trans h1, hp.trans h2⟩
+    · exact .inr ⟨hcr.trans h1, hp.trans h2⟩
+  · rw [get?_insert_ne _ _ hkd, hX k hkd] at hb
+    exact hx.origin k b hb
+
 /-- **Replacing an account the run may modify**, keeping its creation slot, parent and funds. -/
-theorem IsoX.put {x : Implications} {g d : Nat} {a a' : ServiceAccount} (hx : IsoX D0 M0 s t x g)
+theorem IsoX.put {x : Implications} {g d : Nat} {a a' : ServiceAccount} (hx : IsoX D0 M0 s t G L x g)
     (hm : mayModify x d = true) (ha : x.state.accounts.get? d = some a)
     (hcr : a'.created = a.created) (hp : a'.parent = a.parent) (hf : a'.funds = a.funds) :
-    IsoX D0 M0 s t (putAcct x d a') g := by
+    IsoX D0 M0 s t G L (putAcct x d a') g := by
   have hcd := contains_of_get? ha
   have hmd := hx.mod_cases hm
-  refine ⟨hx.id, fun k hk => ?_, ?_, hx.nextRange, ?_, ?_, fun k hk hkm => ?_, ?_, ?keep⟩
+  refine ⟨hx.id, fun k hk => ?_, ?_, hx.nextRange, ?_, ?_, fun k hk hkm => ?_, ?_, ?keep, hx.budget,
+    hx.origin_insert ha hcr hp (fun _ _ => rfl)⟩
   case keep => exact fun k hk => by simp only [putAcct, set_contains_insert, hx.keep k hk, Bool.or_true]
   · by_cases hkd : k = d
     · subst hkd
@@ -158,7 +210,7 @@ theorem IsoX.put {x : Implications} {g d : Nat} {a a' : ServiceAccount} (hx : Is
   · have hnd : x.nextFree ≠ d := fun h => by
       have := hx.nextFresh; rw [h, hcd] at this; cases this
     simp only [putAcct, contains_insert_ne _ _ hnd]; exact hx.nextFresh
-  · simp only [putAcct, size_insert_of_contains _ hcd]; exact hx.room
+  · exact hx.room_of (contains_insert_of hcd)
   · simp only [putAcct, Std.ExtTreeSet.contains_insert, Bool.or_eq_false_iff] at hkm
     by_cases hkd : k = d
     · subst hkd; simp at hkm
@@ -203,13 +255,13 @@ open PVM JAM.AccHost
 
 /-! ## Host calls -/
 
-variable {D0 : Accounts} {M0 : Std.ExtTreeSet Nat} {s t : Nat}
+variable {D0 : Accounts} {M0 : Std.ExtTreeSet Nat} {s t G L : Nat}
 
 theorem charged_iso {cost gas : Nat} {ω : Regs} {μ : Memory} {c : AccCtx}
-    {body : HostOut AccCtx → HostOut AccCtx} (hc : IsoCtx D0 M0 s t gas c)
-    (hb : IsoCtx D0 M0 s t (gas - cost) c →
-      IsoCtx D0 M0 s t (body ⟨.cont, gas - cost, ω, μ, c⟩).gas (body ⟨.cont, gas - cost, ω, μ, c⟩).ctx) :
-    IsoCtx D0 M0 s t (charged cost gas ω μ c body).gas (charged cost gas ω μ c body).ctx := by
+    {body : HostOut AccCtx → HostOut AccCtx} (hc : IsoCtx D0 M0 s t G L gas c)
+    (hb : IsoCtx D0 M0 s t G L (gas - cost) c →
+      IsoCtx D0 M0 s t G L (body ⟨.cont, gas - cost, ω, μ, c⟩).gas (body ⟨.cont, gas - cost, ω, μ, c⟩).ctx) :
+    IsoCtx D0 M0 s t G L (charged cost gas ω μ c body).gas (charged cost gas ω μ c body).ctx := by
   unfold charged
   split
   · exact hc.mono (Nat.zero_le _)
@@ -232,22 +284,22 @@ macro "iso_put_tac" hc:term : tactic =>
       | exact ⟨hc'.1.put (mayModify_of_not ‹_›) ‹_› (by first | rfl | simp) (by first | rfl | simp)
           (by first | rfl | simp), hc'.2⟩))
 
-theorem write_iso (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx) (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (write gas ω μ c).gas (write gas ω μ c).ctx := by
+theorem write_iso (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx) (hc : IsoCtx D0 M0 s t G L gas c) :
+    IsoCtx D0 M0 s t G L (write gas ω μ c).gas (write gas ω μ c).ctx := by
   unfold write; iso_put_tac hc
 
-theorem IsoX.put' {x : Implications} {g d : Nat} {a a' : ServiceAccount} (hx : IsoX D0 M0 s t x g)
+theorem IsoX.put' {x : Implications} {g d : Nat} {a a' : ServiceAccount} (hx : IsoX D0 M0 s t G L x g)
     (hm : mayModify x d = true) (ha : x.state.accounts.get? d = some a)
     (h : a'.created = a.created ∧ a'.parent = a.parent ∧ a'.funds = a.funds) :
-    IsoX D0 M0 s t (putAcct x d a') g := hx.put hm ha h.1 h.2.1 h.2.2
+    IsoX D0 M0 s t G L (putAcct x d a') g := hx.put hm ha h.1 h.2.1 h.2.2
 
-theorem upgrade_iso (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx) (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (upgrade gas ω μ c).gas (upgrade gas ω μ c).ctx := by
+theorem upgrade_iso (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx) (hc : IsoCtx D0 M0 s t G L gas c) :
+    IsoCtx D0 M0 s t G L (upgrade gas ω μ c).gas (upgrade gas ω μ c).ctx := by
   unfold upgrade; iso_put_tac hc
 
 theorem supervisor_iso (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx)
-    (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (supervisor gas ω μ c).gas (supervisor gas ω μ c).ctx := by
+    (hc : IsoCtx D0 M0 s t G L gas c) :
+    IsoCtx D0 M0 s t G L (supervisor gas ω μ c).gas (supervisor gas ω μ c).ctx := by
   unfold supervisor
   apply charged_iso hc
   intro hc'
@@ -261,8 +313,8 @@ theorem supervisor_iso (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx)
        unfold AccHost.mayModify; simp [← hsup])
 
 theorem solicit_iso (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx)
-    (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (solicit env gas ω μ c).gas (solicit env gas ω μ c).ctx := by
+    (hc : IsoCtx D0 M0 s t G L gas c) :
+    IsoCtx D0 M0 s t G L (solicit env gas ω μ c).gas (solicit env gas ω μ c).ctx := by
   unfold solicit
   apply charged_iso hc
   intro hc'
@@ -277,8 +329,8 @@ theorem solicit_iso (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c : Ac
            (first | (rw [← heq]; simp) | simp at heq)), hc'.2⟩)
 
 theorem forget_iso (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx)
-    (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (forget env gas ω μ c).gas (forget env gas ω μ c).ctx := by
+    (hc : IsoCtx D0 M0 s t G L gas c) :
+    IsoCtx D0 M0 s t G L (forget env gas ω μ c).gas (forget env gas ω μ c).ctx := by
   unfold forget
   apply charged_iso hc
   intro hc'
@@ -296,18 +348,18 @@ theorem forget_iso (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c : Acc
 /-- **Updating accounts the run may modify**, keeping each one's creation slot and parent, and
     adding it to $x_\mathbf{w}$; the next free id and $s$'s identity stay, no account is added, and the
     funds plus the outgoing transfers do not change. -/
-theorem IsoX.update {x x' : Implications} {g : Nat} (hx : IsoX D0 M0 s t x g)
+theorem IsoX.update {x x' : Implications} {g : Nat} (hx : IsoX D0 M0 s t G L x g)
     (hid : x'.id = x.id) (hnf : x'.nextFree = x.nextFree)
     (hk : ∀ k, x'.state.accounts.get? k = x.state.accounts.get? k ∨
       (mayModify x k = true ∧ x'.modified.contains k = true ∧ ∃ a a',
         x.state.accounts.get? k = some a ∧ x'.state.accounts.get? k = some a' ∧
         a'.created = a.created ∧ a'.parent = a.parent))
     (hmod : ∀ k, x.modified.contains k = true → x'.modified.contains k = true)
-    (hsize : x'.state.accounts.size ≤ x.state.accounts.size)
     (hfunds : totalBalance x'.state.accounts + xferSum x'.xfers =
       totalBalance x.state.accounts + xferSum x.xfers) :
-    IsoX D0 M0 s t x' g := by
-  refine ⟨hid.trans hx.id, fun k hka => ?_, ?_, hnf ▸ hx.nextRange, ?_, ?_, fun k hk0 hkm => ?_, ?_, ?keep⟩
+    IsoX D0 M0 s t G L x' g := by
+  refine ⟨hid.trans hx.id, fun k hka => ?_, ?_, hnf ▸ hx.nextRange, ?_, ?_, fun k hk0 hkm => ?_, ?_, ?keep,
+    hx.budget, fun k b hb => ?_⟩
   case keep => exact fun k hk => hmod k (hx.keep k hk)
   · rcases hk k with h | ⟨hm, -, a, a', ha, ha', hcr, hp⟩
     · rw [h]
@@ -327,7 +379,10 @@ theorem IsoX.update {x x' : Implications} {g : Nat} (hx : IsoX D0 M0 s t x g)
     rcases hk x.nextFree with h | ⟨-, -, a, a', ha, -⟩
     · rw [h, ← contains_eq]; exact hx.nextFresh
     · have := hx.nextFresh; rw [contains_of_get? ha] at this; cases this
-  · have := hx.room; omega
+  · refine hx.room_of fun k hc => ?_
+    rcases hk k with h | ⟨-, -, a, a', ha, -⟩
+    · rw [contains_eq, ← h, ← contains_eq]; exact hc
+    · exact contains_of_get? ha
   · rcases hk k with h | ⟨-, hm', -⟩
     · rw [h]
       apply hx.modified k hk0
@@ -336,11 +391,17 @@ theorem IsoX.update {x x' : Implications} {g : Nat} (hx : IsoX D0 M0 s t x g)
       · rw [hmod k hc] at hkm; cases hkm
     · rw [hm'] at hkm; cases hkm
   · rw [hfunds]; exact hx.funds
+  · rcases hk k with h | ⟨-, -, a, a', ha, ha', hcr, hp⟩
+    · rw [h] at hb; exact hx.origin k b hb
+    · rw [ha'] at hb; cases hb
+      rcases hx.origin _ _ ha with ⟨a0, h0, h1, h2⟩ | ⟨h1, h2⟩
+      · exact .inl ⟨a0, h0, hcr.trans h1, hp.trans h2⟩
+      · exact .inr ⟨hcr.trans h1, hp.trans h2⟩
 
 theorem IsoX.put_of_update {x : Implications} {g d : Nat} {a a' : ServiceAccount}
-    (hx : IsoX D0 M0 s t x g) (hm : mayModify x d = true) (ha : x.state.accounts.get? d = some a)
+    (hx : IsoX D0 M0 s t G L x g) (hm : mayModify x d = true) (ha : x.state.accounts.get? d = some a)
     (hcr : a'.created = a.created) (hp : a'.parent = a.parent) (hf : a'.funds = a.funds) :
-    IsoX D0 M0 s t (putAcct x d a') g := hx.put hm ha hcr hp hf
+    IsoX D0 M0 s t G L (putAcct x d a') g := hx.put hm ha hcr hp hf
 
 /-! ### `transfer` -/
 
@@ -427,8 +488,8 @@ theorem transferCode_contains {x : Implications} {src dst mode amount l o : Nat}
     exact hh
 
 theorem transfer_iso (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c : AccCtx)
-    (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (transfer env gas ω μ c).gas (transfer env gas ω μ c).ctx := by
+    (hc : IsoCtx D0 M0 s t G L gas c) :
+    IsoCtx D0 M0 s t G L (transfer env gas ω μ c).gas (transfer env gas ω μ c).ctx := by
   unfold transfer
   apply charged_iso hc
   intro hc'
@@ -453,7 +514,7 @@ theorem transfer_iso (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c : A
       · rw [hdo _ hds]; exact hcd
     have hx := hc'.1
     dsimp only
-    refine hx.update rfl rfl ?_ ?_ ?_ ?_
+    refine hx.update rfl rfl ?_ ?_ ?_
     · -- the accounts that change are src and, for o = 0, dst
       intro k
       by_cases hks : k = tgt (reg ω 7) c.1.id
@@ -490,21 +551,6 @@ theorem transfer_iso (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c : A
           · rw [transferCredit_ne_zero _ _ _ _ _ ho]
     · intro k hk
       split <;> simp [hk]
-    · show d'.size ≤ _
-      rw [← hcr]
-      have h1 : d1.size = c.1.state.accounts.size := by
-        unfold transferDebit at hd1
-        split at hd1
-        · rename_i sa hsa
-          split at hd1 <;> (split at hd1 <;> cases hd1) <;>
-            exact size_insert_of_contains _ (contains_of_get? hsa)
-        · cases hd1; rfl
-      unfold transferCredit
-      split
-      · omega
-      · split
-        · rw [size_insert_of_contains _ (contains_of_get? ‹_›)]; omega
-        · omega
     · -- funds: the debit leaves with the deferred transfer, or lands at dst
       show totalBalance d' + xferSum (c.1.xfers ++ tt0) = _
       have hdeb := totalBalance_off (tgt (reg ω 7) c.1.id) hdo
@@ -544,8 +590,8 @@ theorem self_eq {x : Implications} {a : ServiceAccount} (h : x.state.accounts.ge
     Option.getD_some]
 
 theorem eject_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (μ : Memory)
-    (c : AccCtx) (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (eject env gas ω μ c).gas (eject env gas ω μ c).ctx := by
+    (c : AccCtx) (hc : IsoCtx D0 M0 s t G L gas c) :
+    IsoCtx D0 M0 s t G L (eject env gas ω μ c).gas (eject env gas ω μ c).ctx := by
   unfold eject
   apply charged_iso hc
   intro hc'
@@ -574,7 +620,8 @@ theorem eject_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (
         rcases hx.outside dId ha with h | ⟨-, a2, h2, h3, -⟩
         · exact ha (.inr (hx.eff h (hid ▸ hds) (hid ▸ hsup.symm)))
         · rw [hda] at h2; cases h2; exact hcr (h3.trans henv.symm)
-      refine ⟨hid, fun k hk => ?_, ?_, hx.nextRange, ?_, ?_, fun k hk0 hkm => ?_, ?_, ?keep⟩
+      refine ⟨hid, fun k hk => ?_, ?_, hx.nextRange, ?_, ?_, fun k hk0 hkm => ?_, ?_, ?keep, hx.budget,
+        fun k b hb => ?_⟩
       case keep => exact fun k hk => by simp only [set_contains_insert, hx.keep k hk, Bool.or_true]
       · have hkd : k ≠ dId := fun h => hk (h ▸ hauth)
         have hks : k ≠ c.1.id := fun h => hk (.inl (h.trans hid))
@@ -590,14 +637,13 @@ theorem eject_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (
         by_cases hnd : c.1.nextFree = dId
         · rw [hnd, get?_erase_same]; rfl
         · rw [get?_erase_ne _ hnd, ← contains_eq]; exact hx.nextFresh
-      · have h2 : ((c.1.state.accounts.erase dId).insert c.1.id
-            { a1 with balance := a1.balance + da.balance + da.supervisorBalance }).size ≤
-            c.1.state.accounts.size := by
-          rw [size_insert_of_contains _ (by rw [contains_eq, get?_erase_ne _ (Ne.symm hds), h1]; rfl)]
-          exact Std.ExtTreeMap.size_erase_le
-        have := hx.room
-        dsimp only
-        omega
+      · refine hx.room_of fun k hc => ?_
+        by_cases hkid : k = c.1.id
+        · rw [hkid]; exact contains_of_get? h1
+        rw [contains_insert_ne _ _ hkid] at hc
+        by_cases hkd : k = dId
+        · rw [hkd, contains_eq, get?_erase_same] at hc; cases hc
+        · rwa [contains_eq, get?_erase_ne _ hkd, ← contains_eq] at hc
       · simp only [set_contains_insert, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hkm
         obtain ⟨hks, hkd, hkm⟩ := hkm
         rw [get?_insert_ne _ _ (Ne.symm hks), get?_erase_ne _ (Ne.symm hkd)]
@@ -610,6 +656,15 @@ theorem eject_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (
         have h5 := hx.funds
         simp only [ServiceAccount.funds] at *
         omega
+      · by_cases hkid : k = c.1.id
+        · rw [hkid, get?_insert_same] at hb; cases hb
+          rcases hx.origin _ _ h1 with ⟨a2, h2, h3, h4⟩ | ⟨h3, h4⟩
+          · exact .inl ⟨a2, by rw [hkid]; exact h2, h3, h4⟩
+          · exact .inr ⟨h3, h4⟩
+        · rw [get?_insert_ne _ _ hkid] at hb
+          by_cases hkd : k = dId
+          · rw [hkd, get?_erase_same] at hb; cases hb
+          · rw [get?_erase_ne _ hkd] at hb; exact hx.origin k b hb
 
 
 /-! ### `new` -/
@@ -617,7 +672,7 @@ theorem eject_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (
 /-- The accounts after `new`: a new account `a` (created in slot $t$ with parent $s$) at the fresh
     id $i'$, its funds taken from service `sf`'s account, which the run may modify, and a fresh
     next id. -/
-theorem IsoX.newAcct {x : Implications} {g : Nat} (hx : IsoX D0 M0 s t x (g + Constants.CgasN))
+theorem IsoX.newAcct {x : Implications} {g : Nat} (hx : IsoX D0 M0 s t G L x (g + Constants.CgasN))
     {sf i' iStar : Nat} {sa sa' a : ServiceAccount}
     (hsa : x.state.accounts.get? sf = some sa) (hm : mayModify x sf = true)
     (hcr : sa'.created = sa.created) (hp : sa'.parent = sa.parent)
@@ -626,7 +681,7 @@ theorem IsoX.newAcct {x : Implications} {g : Nat} (hx : IsoX D0 M0 s t x (g + Co
     (hi' : x.state.accounts.contains i' = false)
     (hnf : (x.state.accounts.insert i' a).contains iStar = false)
     (hnr : Constants.Cminpublicindex ≤ iStar ∧ iStar < Constants.Cminpublicindex + publicIds) :
-    IsoX D0 M0 s t
+    IsoX D0 M0 s t G L
       (putAcct { x with state := { x.state with accounts := x.state.accounts.insert i' a },
                         nextFree := iStar } sf sa') g := by
   have hsi : sf ≠ i' := fun h => by rw [← h, contains_of_get? hsa] at hi'; cases hi'
@@ -635,7 +690,8 @@ theorem IsoX.newAcct {x : Implications} {g : Nat} (hx : IsoX D0 M0 s t x (g + Co
     · rfl
     · rw [contains_eq, h] at hi'; cases hi'
   have hmd := hx.mod_cases hm
-  refine ⟨hx.id, fun k hk => ?_, ?_, hnr, ?_, ?_, fun k hk0 hkm => ?_, ?_, ?keep⟩
+  refine ⟨hx.id, fun k hk => ?_, ?_, hnr, ?_, ?_, fun k hk0 hkm => ?_, ?_, ?keep, hx.budget,
+    fun k b hb => ?_⟩
   case keep => exact fun k hk => by simp only [putAcct, set_contains_insert, hx.keep k hk, Bool.or_true]
   · simp only [putAcct]
     by_cases hks : k = sf
@@ -670,15 +726,15 @@ theorem IsoX.newAcct {x : Implications} {g : Nat} (hx : IsoX D0 M0 s t x (g + Co
       rw [h, contains_insert_ne _ _ hsi, contains_of_get? hsa] at hnf; cases hnf
     simp only [putAcct]
     rw [contains_insert_ne _ _ hn]; exact hnf
-  · have h1 : (x.state.accounts.insert i' a).size = x.state.accounts.size + 1 := by
-      rw [Std.ExtTreeMap.size_insert]; simp [hi']
-    have h2 : ((x.state.accounts.insert i' a).insert sf sa').size = x.state.accounts.size + 1 := by
-      rw [size_insert_of_contains _ (by rw [contains_insert_ne _ _ hsi]; exact contains_of_get? hsa), h1]
-    simp only [putAcct, h2]
-    have := hx.room
-    have : (g + Constants.CgasN) / Constants.CgasN = g / Constants.CgasN + 1 :=
-      Nat.add_div_right _ (by decide)
-    omega
+  · obtain ⟨l, hl, hg⟩ := hx.room
+    refine ⟨i' :: l, fun k hk h0 => ?_, by simp only [List.length_cons, Nat.succ_mul]; omega⟩
+    simp only [putAcct] at hk
+    by_cases hki : k = i'
+    · simp [hki]
+    · refine List.mem_cons_of_mem _ (hl k ?_ h0)
+      by_cases hks : k = sf
+      · rw [hks]; exact contains_of_get? hsa
+      · rwa [contains_insert_ne _ _ hks, contains_insert_ne _ _ hki] at hk
   · simp only [putAcct, set_contains_insert, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hkm
     obtain ⟨hks, hkm⟩ := hkm
     simp only [putAcct]
@@ -697,6 +753,17 @@ theorem IsoX.newAcct {x : Implications} {g : Nat} (hx : IsoX D0 M0 s t x (g + Co
     have h6 := hx.funds
     simp only [putAcct]
     omega
+  · simp only [putAcct] at hb
+    by_cases hks : k = sf
+    · rw [hks, get?_insert_same] at hb; cases hb
+      rcases hx.origin _ _ hsa with ⟨a0, h0, h1, h2⟩ | ⟨h1, h2⟩
+      · exact .inl ⟨a0, by rw [hks]; exact h0, hcr.trans h1, hp.trans h2⟩
+      · exact .inr ⟨hcr.trans h1, hp.trans h2⟩
+    · rw [get?_insert_ne _ _ hks] at hb
+      by_cases hki : k = i'
+      · rw [hki, get?_insert_same] at hb; cases hb
+        exact .inr ⟨hacr, hap⟩
+      · rw [get?_insert_ne _ _ hki] at hb; exact hx.origin k b hb
 
 theorem cand_add (i a b : Nat) : cand (cand i a) b = cand i (a + b) := by
   simp only [cand, publicIds, Constants.Cminpublicindex]
@@ -766,24 +833,32 @@ theorem new_no_overwrite (env : AccEnv) (gas : Nat) (ω : Regs) (μ : Memory) (c
 
 set_option maxRecDepth 8000 in
 theorem new_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (μ : Memory)
-    (c : AccCtx) (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (new env gas ω μ c).gas (new env gas ω μ c).ctx := by
+    (c : AccCtx) (hc : IsoCtx D0 M0 s t G L gas c) :
+    L ≤ (new env gas ω μ c).gas → IsoCtx D0 M0 s t G L (new env gas ω μ c).gas (new env gas ω μ c).ctx := by
   unfold new charged
   split
-  · exact hc.mono (Nat.zero_le _)
+  · exact fun _ => hc.mono (Nat.zero_le _)
   rename_i hgas
   have hc' := hc.mono (Nat.sub_le gas Constants.CgasN)
-  have hx' : IsoX D0 M0 s t c.1 ((gas - Constants.CgasN) + Constants.CgasN) := by
+  have hx' : IsoX D0 M0 s t G L c.1 ((gas - Constants.CgasN) + Constants.CgasN) := by
     rw [Nat.sub_add_cancel (by omega)]; exact hc.1
   have hroom := hc.1.room
   have hid := hc.1.id
   have hnf := hc.1.nextFresh
   have hnr := hc.1.nextRange
-  have hroom' : c.1.state.accounts.size + 44 < publicIds := by
-    have := Nat.zero_le (gas / Constants.CgasN); omega
+  have hroom' : L ≤ gas - Constants.CgasN → c.1.state.accounts.size + 44 < publicIds := by
+    intro hL
+    obtain ⟨l, hl, hg⟩ := hroom
+    have hb := hc.1.budget
+    have hsz := size_le_cover hl
+    have : l.length + 1 ≤ (G - L) / Constants.CgasN :=
+      (Nat.le_div_iff_mul_le (by decide)).2 (by rw [Nat.succ_mul]; omega)
+    omega
   dsimp only
-  (repeat' split) <;> (try simp only [r7, AccHost.panic, updX]) <;> (try exact hc')
+  (repeat' split) <;> (try simp only [r7, AccHost.panic, updX]) <;> (try exact fun _ => hc')
   all_goals (
+    intro hL
+    have hroom' := hroom' hL
     rename_i hsa _ hal hcash hfull hreg _
     refine ⟨?_, hc'.2⟩
     dsimp only
@@ -808,11 +883,11 @@ theorem new_iso (env : AccEnv) (henv : env.slot = t) (gas : Nat) (ω : Regs) (μ
 
 /-! ### The other host calls -/
 
-theorem IsoX.congr {x x' : Implications} {g : Nat} (hx : IsoX D0 M0 s t x g) (hid : x'.id = x.id)
+theorem IsoX.congr {x x' : Implications} {g : Nat} (hx : IsoX D0 M0 s t G L x g) (hid : x'.id = x.id)
     (hacc : x'.state.accounts = x.state.accounts) (hnf : x'.nextFree = x.nextFree)
-    (hmod : x'.modified = x.modified) (hxf : x'.xfers = x.xfers) : IsoX D0 M0 s t x' g := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := hx
-  refine ⟨hid ▸ h1, ?_, ?_, hnf ▸ h4, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [hacc, hnf, hmod, hxf] <;>
+    (hmod : x'.modified = x.modified) (hxf : x'.xfers = x.xfers) : IsoX D0 M0 s t G L x' g := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hx
+  refine ⟨hid ▸ h1, ?_, ?_, hnf ▸ h4, ?_, ?_, ?_, ?_, ?_, h10, ?_⟩ <;> simp only [hacc, hnf, hmod, hxf] <;>
     assumption
 
 theorem writeValue_gas {X : Type} (out : HostOut X) (v : Except Unit (Option (List UInt8)))
@@ -822,9 +897,9 @@ theorem writeValue_gas {X : Type} (out : HostOut X) (v : Except Unit (Option (Li
 
 /-- A host call that, after charging, leaves the context alone. -/
 theorem charged_keep {cost gas : Nat} {ω : Regs} {μ : Memory} {c : AccCtx}
-    {body : HostOut AccCtx → HostOut AccCtx} (hc : IsoCtx D0 M0 s t gas c)
+    {body : HostOut AccCtx → HostOut AccCtx} (hc : IsoCtx D0 M0 s t G L gas c)
     (hb : ∀ out, (body out).ctx = out.ctx ∧ (body out).gas = out.gas) :
-    IsoCtx D0 M0 s t (charged cost gas ω μ c body).gas (charged cost gas ω μ c body).ctx := by
+    IsoCtx D0 M0 s t G L (charged cost gas ω μ c body).gas (charged cost gas ω μ c body).ctx := by
   apply charged_iso hc
   intro hc'
   rw [(hb _).1, (hb _).2]; exact hc'
@@ -843,10 +918,13 @@ macro "iso_keep_tac" hc:term : tactic =>
       | exact ⟨hc'.1.congr rfl rfl rfl rfl rfl, hc'.2⟩))
 
 theorem dispatch_iso (env : AccEnv) (henv : env.slot = t) (n gas : Nat) (ω : Regs) (μ : Memory)
-    (c : AccCtx) (hc : IsoCtx D0 M0 s t gas c) :
-    IsoCtx D0 M0 s t (dispatch env n gas ω μ c).gas (dispatch env n gas ω μ c).ctx := by
+    (c : AccCtx) (hc : IsoCtx D0 M0 s t G L gas c) (hL : L ≤ (dispatch env n gas ω μ c).gas) :
+    IsoCtx D0 M0 s t G L (dispatch env n gas ω μ c).gas (dispatch env n gas ω μ c).ctx := by
+  revert hL
   unfold dispatch
   split
+  all_goals (try exact new_iso env henv gas ω μ c hc)
+  all_goals intro _
   · unfold hostGas; exact charged_keep hc fun _ => ⟨rfl, rfl⟩
   · unfold hostGrowHeap; exact charged_keep hc fun _ => ⟨rfl, rfl⟩
   · unfold hostFetch; exact charged_keep hc fun _ => ⟨writeValue_ctx .., writeValue_gas ..⟩
@@ -861,7 +939,6 @@ theorem dispatch_iso (env : AccEnv) (henv : env.slot = t) (n gas : Nat) (ω : Re
     apply charged_iso hc
     intro hc'
     exact ⟨hc'.1, hc'.1⟩
-  · exact new_iso env henv gas ω μ c hc
   · exact upgrade_iso gas ω μ c hc
   · exact transfer_iso env gas ω μ c hc
   · exact eject_iso env henv gas ω μ c hc
@@ -877,65 +954,106 @@ theorem dispatch_iso (env : AccEnv) (henv : env.slot = t) (n gas : Nat) (ω : Re
 
 /-! ## The whole run -/
 
-/-- The initial implications $I(\mathbf{e}, \mathbf{m}, s)$ satisfy the invariant, with gas $G$ that
-    leaves room. -/
-theorem init_iso (st : PartialState) (s t G : Nat) (entropy : List UInt8) (m : Std.ExtTreeSet Nat)
+/-- The initial implications $I(\mathbf{e}, \mathbf{m}, s)$ satisfy the invariant at gas $G$, with a
+    budget that leaves room. -/
+theorem init_iso (st : PartialState) (s t G L : Nat) (entropy : List UInt8) (m : Std.ExtTreeSet Nat)
     (hs : ∃ a, st.accounts.get? s = some a)
-    (hroom : st.accounts.size + G / Constants.CgasN + 44 < publicIds) :
-    IsoX st.accounts m s t (initImplications st s t entropy m) G := by
+    (hroom : st.accounts.size + (G - L) / Constants.CgasN + 44 < publicIds) :
+    IsoX st.accounts m s t G L (initImplications st s t entropy m) G := by
   obtain ⟨a, ha⟩ := hs
   have hP : publicIds = 4294901504 := rfl
-  have := Nat.zero_le (G / Constants.CgasN)
+  have := Nat.zero_le ((G - L) / Constants.CgasN)
   have hfr := checkId_fresh st.accounts (Num.decodeLE ((Blake2b.hash256
       ⟨(Codec.nat s ++ entropy ++ Codec.nat t).toArray⟩).toList.take 4) %
       (2 ^ 32 - Constants.Cminpublicindex - 2 ^ 8) + Constants.Cminpublicindex)
     (by omega) (by simp only [Constants.Cminpublicindex]; omega) (by omega)
   obtain ⟨j, -, hres, hnc⟩ := hfr
-  refine ⟨rfl, fun k _ => .inl rfl, ⟨a, a, ha, ha, rfl⟩, ?_, ?_, hroom, fun k _ _ => rfl, ?_, ?_⟩
+  refine ⟨rfl, fun k _ => .inl rfl, ⟨a, a, ha, ha, rfl⟩, ?_, ?_, ?_, fun k _ _ => rfl, ?_, ?_, hroom,
+    fun k b hb => .inl ⟨b, hb, rfl, rfl⟩⟩
   · simp only [initImplications]; rw [hres]; exact cand_range _ _
   · simp only [initImplications]; rw [hres]; exact hnc
+  · refine ⟨[], fun k hk h0 => ?_, by simp⟩
+    simp only [initImplications] at hk; rw [hk] at h0; cases h0
   · simp [initImplications, xferSum]
   · intro k hk; exact hk
 
 /-- What a run of $\Psi_A$ ends with: the state, modified set and transfers of implications that
-    satisfy the invariant. -/
+    satisfy the invariant, and a list `l` of every id it added to $\mathbf{d}_0$, each paid for with
+    $\mathsf{M}_N$ of the gas it used. -/
 def RunOK (D0 : Accounts) (M0 : Std.ExtTreeSet Nat) (s t : Nat) (o : AccOut) : Prop :=
-  ∃ x g, IsoX D0 M0 s t x g ∧ o.state = x.state ∧ o.modified = x.modified ∧ o.xfers = x.xfers
+  ∃ x g G L, IsoX D0 M0 s t G L x g ∧ o.state = x.state ∧ o.modified = x.modified ∧
+    o.xfers = x.xfers ∧ ∃ l : List Nat,
+      (∀ k, o.state.accounts.contains k = true → D0.contains k = false → k ∈ l) ∧
+      l.length * Constants.CgasN ≤ o.gasUsed
 
-theorem psiARun_iso (params : Params) (entropy : List UInt8) (st : PartialState) (t s g : Nat)
-    (inputs : List AccumulateInput) (m : Std.ExtTreeSet Nat)
+theorem IsoX.runOK {x : Implications} {g G' L' u : Nat} {o : AccOut}
+    (hx : IsoX D0 M0 s t G' L' x g) (hg : G' - u ≤ g) (hu : o.gasUsed = u) (hst : o.state = x.state)
+    (hm : o.modified = x.modified) (hxf : o.xfers = x.xfers) : RunOK D0 M0 s t o := by
+  refine ⟨x, g, G', L', hx, hst, hm, hxf, ?_⟩
+  obtain ⟨l, hl, hlg⟩ := hx.room
+  exact ⟨l, fun k hk h0 => hl k (hst ▸ hk) h0, by omega⟩
+
+/-- The run invariant for any budget: with $L$ no more than the gas left at the end, the run keeps
+    the invariant. -/
+theorem psiARun_iso_core (params : Params) (entropy : List UInt8) (st : PartialState) (t s g : Nat)
+    (inputs : List AccumulateInput) (m : Std.ExtTreeSet Nat) (L : Nat)
     (hs : ∃ a, st.accounts.get? s = some a)
-    (hroom : st.accounts.size + min g (2 ^ 64 - 1) / Constants.CgasN + 44 < publicIds) :
-    RunOK st.accounts m s t (psiARun params entropy st t s g inputs m) := by
-  have hinit := init_iso st s t _ entropy m hs hroom
+    (hroom : st.accounts.size + (min g (2 ^ 64 - 1) - L) / Constants.CgasN + 44 < publicIds) :
+    L ≤ min g (2 ^ 64 - 1) - (psiARun params entropy st t s g inputs m).gasUsed →
+      RunOK st.accounts m s t (psiARun params entropy st t s g inputs m) := by
+  have hinit := init_iso st s t _ L entropy m hs hroom
   unfold psiARun
   dsimp only
   split
-  · exact ⟨_, _, hinit, rfl, rfl, rfl⟩
+  · exact fun _ => hinit.runOK (u := 0) (by omega) rfl rfl rfl rfl
   · rename_i code _
     split
-    · exact ⟨_, _, hinit, rfl, rfl, rfl⟩
+    · exact fun _ => hinit.runOK (u := 0) (by omega) rfl rfl rfl rfl
     · have hgas : (UInt64.ofNat (min g (2 ^ 64 - 1))).toNat = min g (2 ^ 64 - 1) := by
         exact UInt64.toNat_ofNat_of_lt' (by unfold UInt64.size; omega)
       have hinv := psiM_ctx_gas_inv code 5 (UInt64.ofNat (min g (2 ^ 64 - 1)))
         ⟨(Codec.nat t ++ Codec.nat s ++ Codec.nat inputs.length).toArray⟩
         (initImplications st s t entropy m, initImplications st s t entropy m)
-        (IsoCtx st.accounts m s t) (accHostFn { params, slot := t, entropy, inputs, code })
-        (fun _ _ _ h hh => hh.mono h)
-        (fun h _ g ω μ x hx => by
-          simp only [accHostFn]
-          have := dispatch_iso { params, slot := t, entropy, inputs, code } rfl h g.toNat ω μ x hx
-          refine this.mono ?_
-          exact UInt64.toNat_ofNat_le)
-        (by rw [hgas]; exact ⟨hinit, hinit⟩)
+        (fun gg c => L ≤ gg → IsoCtx st.accounts m s t (min g (2 ^ 64 - 1)) L gg c)
+        (accHostFn { params, slot := t, entropy, inputs, code })
+        (fun _ _ _ h hh hL => (hh (Nat.le_trans hL h)).mono h)
+        (fun h _ g ω μ x hx hL => by
+          simp only [accHostFn] at hL ⊢
+          generalize hE : ({ params, slot := t, entropy, inputs, code } : AccEnv) = env at hL ⊢
+          have hle := JAM.AccHost.dispatch_gas env h g.toNat ω μ x
+          have hle' := UInt64.toNat_ofNat_le (n := (AccHost.dispatch env h g.toNat ω μ x).gas)
+          have := dispatch_iso env (by rw [← hE]) h g.toNat ω μ x (hx (by omega)) (by omega)
+          exact this.mono hle')
+        (by rw [hgas]; exact fun _ => ⟨hinit, hinit⟩)
       generalize psiM code 5 _ _ _ _ = r at hinv ⊢
       obtain ⟨u, o, x, y⟩ := r
+      rw [hgas] at hinv
       dsimp only at hinv ⊢
       split
-      · exact ⟨_, _, hinv.2, rfl, rfl, rfl⟩
-      · exact ⟨_, _, hinv.2, rfl, rfl, rfl⟩
+      · exact fun hL => (hinv hL).2.runOK (u := u) (by omega) rfl rfl rfl rfl
+      · exact fun hL => (hinv hL).2.runOK (u := u) (by omega) rfl rfl rfl rfl
       · split
-        · exact ⟨_, _, hinv.1, rfl, rfl, rfl⟩
-        · exact ⟨_, _, hinv.1, rfl, rfl, rfl⟩
+        · exact fun hL => (hinv hL).1.runOK (u := u) (by omega) rfl rfl rfl rfl
+        · exact fun hL => (hinv hL).1.runOK (u := u) (by omega) rfl rfl rfl rfl
+
+theorem psiARun_iso (params : Params) (entropy : List UInt8) (st : PartialState) (t s g : Nat)
+    (inputs : List AccumulateInput) (m : Std.ExtTreeSet Nat)
+    (hs : ∃ a, st.accounts.get? s = some a)
+    (hroom : st.accounts.size + min g (2 ^ 64 - 1) / Constants.CgasN + 44 < publicIds) :
+    RunOK st.accounts m s t (psiARun params entropy st t s g inputs m) :=
+  psiARun_iso_core params entropy st t s g inputs m 0 hs (by simpa using hroom) (Nat.zero_le _)
+
+/-- The run invariant when the accounts leave room for the gas the run actually used. -/
+theorem psiARun_iso_used (params : Params) (entropy : List UInt8) (st : PartialState) (t s g : Nat)
+    (inputs : List AccumulateInput) (m : Std.ExtTreeSet Nat)
+    (hs : ∃ a, st.accounts.get? s = some a)
+    (hroom : st.accounts.size + (psiARun params entropy st t s g inputs m).gasUsed / Constants.CgasN +
+      44 < publicIds) :
+    RunOK st.accounts m s t (psiARun params entropy st t s g inputs m) := by
+  apply psiARun_iso_core params entropy st t s g inputs m _ hs _ (Nat.le_refl _)
+  have : min g (2 ^ 64 - 1) - (min g (2 ^ 64 - 1) - (psiARun params entropy st t s g inputs m).gasUsed) ≤
+      (psiARun params entropy st t s g inputs m).gasUsed := by omega
+  have := Nat.div_le_div_right (c := Constants.CgasN) this
+  omega
 
 end JAM.Security

@@ -135,3 +135,66 @@ account.
 * The block level ($\Delta_+$ and $\Upsilon$) is next.
 * The theorems are about the model. That the model is faithful to the paper is checked by the
   vectors, not proved.
+
+## State root (`JAM/Theorems/Security/StateRoot.lean`, `StateRootTrie.lean`)
+
+Whether the state root $M_\sigma(\sigma) = M(T(\sigma))$ (GP v0.8.1 Appendix D) commits to the
+state. No crypto hypothesis: the theorems are deterministic reductions to breaking Blake2b-256, and
+the trie uses the concrete Blake2b-256 (`JAM/Blake2b.lean`), not a parameter.
+
+**The root binds against breaks of $\mathcal{H}_{255}$, not of full Blake2b-256.**
+$\mathcal{H}_{255}$ is Blake2b-256 with its first bit cleared. A *break* (`Break.Valid`) is either
+a **collision** (two different octet strings with equal $\mathcal{H}_{255}$) or a **preimage of
+zero** (a string whose $\mathcal{H}_{255}$ is zero). Generic classical work: about $2^{127.5}$ for
+a collision and $2^{255}$ for a preimage of zero.
+
+| Theorem | GP v0.8.1 | What it proves |
+|---|---|---|
+| `stateRoot_binding` | §D.1–D.2 | Two different canonical states with the same root: `extractState σ₁ σ₂` returns a break. |
+| `extractState_valid`, `extractRoot_valid` | §D.2 | Soundness, no hypothesis: whatever the extractor returns, from two states or dictionaries with the same root, is a break. |
+| `root_binding` | §D.2 | The trie alone: two different dictionaries whose keys are all 31 octets, with the same root $M$, yield a break by `extractRoot`. |
+| `serialize_injective` | §D.1 | $T$ is injective on canonical states. |
+| `serialize_keys` | §D.1 | Every key of a canonical state's $T(\sigma)$ is 31 octets (the decoder rejects any other length). |
+
+### Why only $\mathcal{H}_{255}$, and why a preimage of zero
+
+* **The first bit of a left child is dropped.** $B(l, r) = [0] \frown \text{bits}(l)_{1\dots}
+  \frown \text{bits}(r)$ (GP §D.2) keeps 255 bits of the left child's hash. Two left children
+  whose hashes differ only in their first bit give the same branch node, and so the same root,
+  with no collision of full Blake2b-256 anywhere.
+* **An empty subtree is $0^{32}$**, not the hash of anything. Example: $d_1 = \{a, b, c\}$ with
+  $a$'s first key bit 0 and $b$'s and $c$'s 1, and $d_2 = \{b, c\}$. Their roots are equal
+  exactly when $\mathcal{H}_{255}(L(a)) = 0$: the root then gives a preimage of zero, not a
+  collision.
+
+The extractor (`extract`) walks the two tries in parallel. It returns the first pair of nodes that
+differ although their hashes agree (up to the first bit for a left child), or two different values
+of regular leaves under one key with equal hashes, or a node facing an empty subtree.
+
+### The hypothesis: canonical states
+
+`State.Canonical p σ` says that the model's inverse of $T$, `StateDecode.decodeState p` (the one
+the conformance target uses), recovers $\sigma$ from $T(\sigma)$. It is one hypothesis per state,
+not a relation between the two, and is checked by running the decoder. It is what makes $T$
+injective. It fails on states the paper's encodings cannot hold: naturals beyond their fixed widths
+(e.g. $\tau \ge 2^{32}$), hashes that are not 32 octets, sequences not of the lengths $\mathsf{C}$,
+$\mathsf{E}$, $\mathsf{Q}$ fix, a storage or request key that is not 27 octets, a preimage stored
+under a hash other than its own, and two of the state's own keys coinciding (for example two
+preimage keys of one service that agree in their 27 octets). It is sufficient, not the weakest
+possible condition. The theorems hold for every `p : Params`.
+
+### What they do not prove
+
+* **Reachability is not claimed.** Nothing here proves that genesis or `importBlock` produce
+  canonical states.
+* **The paper's $\sigma$ commits only to 27 octets of each storage key's hash.** The state key
+  $C(s, \mathbf{x})$ keeps the first 27 octets of $\mathcal{H}(\mathbf{x})$ (GP §D.1). Two
+  paper states whose storage keys $\mathbf{k} \ne \mathbf{k}'$ (or requests) agree there, i.e. a
+  216-bit truncated collision of $\mathcal{H}(\mathcal{E}_4(2^{32}-1) \frown \mathbf{k})$ (about
+  $2^{108}$ generic work), have the same $T(\sigma)$ and the same root. The model already holds
+  storage and requests by those 27 octets (upstream-candidates v0.8.1-A40), so the theorems bind
+  $\sigma$ as the model holds it. This is a limit of what the paper's $\sigma$ commits to, not of
+  the proof.
+* Nothing against a quantum adversary.
+* The theorems are about the model's $T$ and $M$. That they are faithful to the paper is checked by
+  the vectors (every trace's state root), not proved.

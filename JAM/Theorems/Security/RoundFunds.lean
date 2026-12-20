@@ -282,13 +282,13 @@ theorem roundM_pi (params : Params) (entropy : List UInt8) (slot : Nat) (e : Par
     $k$ (an account of $\mathbf{e}$) as it was. -/
 theorem roundAcc_other {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
     {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
-    (hroom : IdRoom e.accounts.size (roundGas t r f)) {k : Nat} (hk : e.accounts.contains k = true)
+    (hroom : RoundRoom params entropy slot e t r f) {k : Nat} (hk : e.accounts.contains k = true)
     {s : Nat} (hs : s ∈ roundServices t r f) (hπ : s ≠ roundPi params entropy slot e t r f k) :
     (roundAcc params entropy slot e t r f s).state.accounts.get? k = e.accounts.get? k := by
   rcases roundAcc_view' params entropy slot e t r f hs with ⟨h1, -⟩ | ⟨hacc, g, inputs, hg, -, hpsi⟩
   · rw [h1]
-  · have hroom' := hroom.mono (Nat.le_trans (Nat.min_le_left g (2 ^ 64 - 1)) hg)
-    have hsound := psiA_modified_sound params entropy e slot s g inputs hroom' k hk
+  · have hroom' := hroom.run hs hg (hacc.trans hpsi)
+    have hsound := psiA_modified_sound_room params entropy e slot s g inputs hroom' k hk
     rw [hacc, hpsi]
     by_cases hsup : Supervises e.accounts s k
     · rcases hsup with hks | hes
@@ -317,7 +317,7 @@ theorem roundAcc_other {params : Params} {entropy : List UInt8} {slot : Nat} {e 
           cases h' : (roundOut params entropy slot e t r f (effectiveSupervisor e.accounts k)).modified.contains k
           · rfl
           · exact absurd ⟨hmk', (by rw [hes]; exact Ne.symm hks), h'⟩ hc
-    · rcases psiA_isolation params entropy e slot s g inputs hroom' k hsup with h1 | ⟨h0, -⟩
+    · rcases psiA_isolation_room params entropy e slot s g inputs hroom' k hsup with h1 | ⟨h0, -⟩
       · exact h1
       · rw [contains_eq, h0] at hk; cases hk
 
@@ -424,7 +424,7 @@ theorem sum_xfers_by_dest (d : Accounts) (S : List Nat) (hS : S.Nodup) (t : List
     has an account. A discarded outcome has no incoming transfers, by `hpart`. -/
 theorem roundAcc_conserves {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
     {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
-    (hroom : IdRoom e.accounts.size (roundGas t r f))
+    (hroom : RoundRoom params entropy slot e t r f)
     (hpart : ∀ x ∈ t, effectiveSupervisor e.accounts x.dest = x.dest ∨
       effectiveSupervisor e.accounts x.dest ∉ roundServices t r f)
     {s : Nat} (hs : s ∈ roundServices t r f) :
@@ -448,8 +448,7 @@ theorem roundAcc_conserves {params : Params} {entropy : List UInt8} {slot : Nat}
     rw [this]
     simp [xferSum]
   · rw [hacc, hpsi]
-    have := psiA_conserves params entropy e slot s g inputs
-      (hroom.mono (Nat.le_trans (Nat.min_le_left g (2 ^ 64 - 1)) hg))
+    have := psiA_conserves_room params entropy e slot s g inputs (hroom.run hs hg (hacc.trans hpsi))
     simp only at this
     rw [this, hin]
 
@@ -458,23 +457,13 @@ theorem roundServices_nodup (t : List DeferredTransfer) (r : List WorkReport)
   unfold roundServices
   exact (nodup_eraseDups _).perm (List.mergeSort_perm _ _).symm
 
-/-- **Conservation in a parallel round** (GP v0.8.1 eq. `accpar`). After one round $\Delta_*$ that
-    succeeds, the total funds of the accounts plus the amounts of the deferred transfers the round
-    makes equal the total funds before plus the amounts of the incoming transfers addressed to
-    accounts of $\mathbf{e}$.
-
-    Named loss: transfers to an id with no account are dropped (eq. `accinvocation`, first case).
-
-    Hypotheses: `IdRoom` for the round's gas (excludes GP gap v0.8.1-A77), and `hpart`: no transfer
-    of the round is addressed to a service whose effective supervisor (another service) also runs
-    in it. `hpart` is what $\Delta_+$'s partition $T$ (eq. `accseq`) ensures; without it a
-    discarded run ($N$) would drop that service's incoming transfers. -/
-theorem accPar_conserves {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
-    {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
+/-- `accPar_conserves` with room for the round's gas or for the gas it used (`RoundRoom`). -/
+theorem accPar_conserves_room {params : Params} {entropy : List UInt8} {slot : Nat}
+    {e : PartialState} {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
     {st : PartialState} {t' : List DeferredTransfer} {b : List (Nat × List UInt8)}
     {u : List (Nat × Nat)}
     (h : accPar params entropy slot e t r f = .ok (st, t', b, u))
-    (hroom : IdRoom e.accounts.size (roundGas t r f))
+    (hroom : RoundRoom params entropy slot e t r f)
     (hpart : ∀ x ∈ t, effectiveSupervisor e.accounts x.dest = x.dest ∨
       effectiveSupervisor e.accounts x.dest ∉ roundServices t r f) :
     totalBalance st.accounts + xferSum t' =
@@ -568,5 +557,28 @@ theorem accPar_conserves {params : Params} {entropy : List UInt8} {slot : Nat} {
   rw [h1, h6, h5, h9, ← h3]
   generalize S.length * totalBalance e.accounts = Z at h2 h8
   omega
+
+/-- **Conservation in a parallel round** (GP v0.8.1 eq. `accpar`). After one round $\Delta_*$ that
+    succeeds, the total funds of the accounts plus the amounts of the deferred transfers the round
+    makes equal the total funds before plus the amounts of the incoming transfers addressed to
+    accounts of $\mathbf{e}$.
+
+    Named loss: transfers to an id with no account are dropped (eq. `accinvocation`, first case).
+
+    Hypotheses: `IdRoom` for the round's gas (excludes GP gap v0.8.1-A77), and `hpart`: no transfer
+    of the round is addressed to a service whose effective supervisor (another service) also runs
+    in it. `hpart` is what $\Delta_+$'s partition $T$ (eq. `accseq`) ensures; without it a
+    discarded run ($N$) would drop that service's incoming transfers. -/
+theorem accPar_conserves {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
+    {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
+    {st : PartialState} {t' : List DeferredTransfer} {b : List (Nat × List UInt8)}
+    {u : List (Nat × Nat)}
+    (h : accPar params entropy slot e t r f = .ok (st, t', b, u))
+    (hroom : IdRoom e.accounts.size (roundGas t r f))
+    (hpart : ∀ x ∈ t, effectiveSupervisor e.accounts x.dest = x.dest ∨
+      effectiveSupervisor e.accounts x.dest ∉ roundServices t r f) :
+    totalBalance st.accounts + xferSum t' =
+      totalBalance e.accounts + xferSum (t.filter (e.accounts.contains ·.dest)) :=
+  accPar_conserves_room h (.inl hroom) hpart
 
 end JAM.Security

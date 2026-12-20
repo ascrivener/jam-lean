@@ -74,13 +74,14 @@ every item of its extrinsic.
 * The theorems are about `importBlockWith`, the model. That the model is faithful to the paper is
   checked by the vectors, not proved.
 
-## Isolation and accounting (`JAM/Theorems/Security/Isolation.lean`, `Accounting.lean`)
+## Isolation and accounting (`JAM/Theorems/Security/Isolation.lean`, `Accounting.lean`, `Upsilon.lean`)
 
 What one service's accumulation can do to the rest of the state, and where balance goes. These
 need no crypto assumption at all: they hold for the accumulation functions alone, so for every
 crypto parameter. They cover one accumulation of one service, $\Psi_A$ (GP v0.8.1 eq. B.9,
 `accinvocation`, with the host calls of Appendix B.7), and one parallel round $\Delta_*$ (eq.
-`accpar`, in `Round.lean` and `RoundFunds.lean`); the block follows.
+`accpar`, in `Round.lean` and `RoundFunds.lean`), the sequence of rounds $\Delta_+$ (eq. `accseq`,
+`Block.lean`) and a whole block $\Upsilon$ (`Upsilon.lean`).
 
 **The one hypothesis, `IdRoom`.** $|\mathbf{e}_\mathbf{d}| + \lfloor g / \mathsf{M}_N \rfloor + 44 <
 2^{32} - 2^8 - \mathsf{S}$: the accounts and the gas leave room in the public id range for every
@@ -120,8 +121,8 @@ account.
   it was (`roundAcc_other`, from `psiA_modified_sound` and the discard rule).
 * **`hpart`**: no transfer of the round is addressed to a service whose effective supervisor
   (another service) also runs in it. Without it, a discarded run would drop that service's incoming
-  transfers. It is what $\Delta_+$'s partition $T$ (eq. `accseq`) is for; the block-level theorem
-  will discharge it.
+  transfers. It is what $\Delta_+$'s partition $T$ (eq. `accseq`) is for; `accSeq_hpart` shows
+  the partition gives it, so the block-level theorems do not assume it.
 * **IdRoom for a round** is stated for `roundGas`: the free gas $\mathbf{f}$, the transfers' gas
   and the work digests' gas limits, which bounds the gas of every service's $\Delta_1$
   (eq. `accone`).
@@ -130,9 +131,45 @@ account.
   amounts are lost: `psiA_conserves`'s `if e.accounts.contains s then inSum inputs else 0`. This
   is the paper's definition, not a reading.
 
+### The block (`Block.lean`, `Upsilon.lean`)
+
+The round facts chain over $\Delta_+$'s rounds and lift to $\Upsilon$ (`JAM.importBlockWith`, for
+any crypto parameter). A service is **accumulated** in the block (`Accumulated σ' s`) if its
+accumulation record $(N, T, G)$ in the posterior statistics $\pi'_S$ (eq. 12.29, §13.2) is
+nonzero: it had a work digest accumulated, received a deferred transfer, or used gas. These are
+exactly the services that act in some round (`BlockActive`).
+
+| Theorem | GP v0.8.1 | What it proves |
+|---|---|---|
+| `block_isolation` | §4, 12.18–12.29 (`accseq`, `accpar`), §12.4 | **BlockRoom** and **hsc**. If $\Upsilon$ accepts a block and neither service $k$ nor its effective supervisor in $\delta$ was accumulated, $k$'s account is unchanged or is its prior account with at most preimages provided in this slot (`Provided`); if $k$ had no account, it still has none or holds an account created in this slot by an accumulated service. |
+| `block_no_mint` | §4, 12.18–12.29, §12.4 | **BlockRoom.** If $\Upsilon$ accepts a block, the total funds (balance plus supervisor balance, over all accounts) afterwards are at most those before. |
+| `accSeq_isolation`, `accSeq_no_mint` | 12.18 (`accseq`) | The same for $\Delta_+$ alone, under IdRoom for the gas its rounds used; `accSeq_no_mint` adds the incoming transfers. |
+| `accSeq_origin`, `accSeq_size` | 12.18 (`accseq`) | Every account after $\Delta_+$ is one from before, with its creation slot and parent, or new: created in this slot by a service that acts in some round. The accounts grow by at most one per $\mathsf{M}_N$ of gas used. |
+
+**Named hypothesis `BlockRoom σ σ'`.** IdRoom for the prior accounts and the gas the block's
+accumulation actually used: the sum of $G$ over $\pi'_S$ (`accGasUsed`), read from the block's own
+statistics. It is decidable from the prior and posterior state. Each `new` costs at least
+$\mathsf{M}_N$ gas, so the used gas bounds the accounts the block creates; this is what lets one
+bound cover all rounds, where the gas offered to each round would not.
+
+**Named hypothesis `hsc`** (`block_isolation` only). $k$'s recorded `supervisorCreated` is not the
+block's slot $\mathbf{H}_T$. It is decidable from the prior state. It holds in every state that
+$\Upsilon$ reaches from a genesis state whose creation slots are at most its $\tau$ (argued, not
+proved): the field is only ever set to the creation slot of an existing account (by `new` and by
+the host call that sets a supervisor), which is at most the slot of the block that sets it, and
+each block's slot exceeds its parent's. It is needed because an account created in this block
+has creation slot $\mathbf{H}_T$: without `hsc`, such an account could take an id whose old
+supervisor link would then name it, changing $k$'s effective supervisor mid-block.
+
+**Why no-mint is an inequality.** Funds can be lost by the paper's definitions, never created: a
+deferred transfer whose receiver has no account when it is accumulated (ejected earlier in the
+block) is lost (eq. B.9, first case), and so are deferred transfers still pending when $\Delta_+$
+stops ($n = 0$ in eq. `accseq`). The exact amount lost depends on the rounds' intermediate states,
+so the theorem states the bound.
+
 ### What they do not prove
 
-* The block level ($\Delta_+$ and $\Upsilon$) is next.
+* `hsc`'s reachability argument above is not a theorem.
 * The theorems are about the model. That the model is faithful to the paper is checked by the
   vectors, not proved.
 

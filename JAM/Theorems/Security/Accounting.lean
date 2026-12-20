@@ -16,6 +16,29 @@ namespace JAM.Security
 
 open PVM
 
+/-- `psiA_conserves` with room for the gas limit or for the gas used (`RunRoom`). -/
+theorem psiA_conserves_room (params : Params) (entropy : List UInt8) (e : PartialState) (t s g : Nat)
+    (inputs : List AccumulateInput)
+    (hroom : RunRoom e.accounts.size g (psiA params entropy e t s g inputs).gasUsed) :
+    let o := psiA params entropy e t s g inputs
+    totalBalance o.state.accounts + xferSum o.xfers =
+      totalBalance e.accounts + (if e.accounts.contains s then inSum inputs else 0) := by
+  intro o
+  cases hs : e.accounts.get? s with
+  | none =>
+    have hc : e.accounts.contains s = false := by rw [contains_eq, hs]; rfl
+    simp only [o, hc]; unfold psiA; rw [hs]; rfl
+  | some a =>
+    obtain ⟨a', m, heq, -, -, -, -, hf, -⟩ := psiA_some (params := params) (entropy := entropy)
+      (t := t) (g := g) (inputs := inputs) hs
+    obtain ⟨x, g', G', L', hx, hst, -, hxf, -⟩ := psiA_runOK hs heq hroom
+    rw [heq] at hst hxf
+    have h1 := hx.funds
+    have h2 := totalBalance_insert e.accounts s a'
+    rw [fundsAt_some hs] at h2
+    simp only [o, heq, hst, hxf, contains_of_get? hs, ↓reduceIte]
+    omega
+
 /-- **Conservation in one accumulation** (GP v0.8.1 eq. `accinvocation`, Appendix B.7: $\Omega_T$,
     $\Omega_N$, $\Omega_J$). In one accumulation of service $s$ ($\Psi_A$) from partial state
     $\mathbf{e}$, the total funds of the accounts afterwards plus the amounts of the deferred
@@ -31,23 +54,7 @@ theorem psiA_conserves (params : Params) (entropy : List UInt8) (e : PartialStat
     (inputs : List AccumulateInput) (hroom : IdRoom e.accounts.size (min g (2 ^ 64 - 1))) :
     let o := psiA params entropy e t s g inputs
     totalBalance o.state.accounts + xferSum o.xfers =
-      totalBalance e.accounts + (if e.accounts.contains s then inSum inputs else 0) := by
-  intro o
-  cases hs : e.accounts.get? s with
-  | none =>
-    have hc : e.accounts.contains s = false := by rw [contains_eq, hs]; rfl
-    simp only [o, hc]; unfold psiA; rw [hs]; rfl
-  | some a =>
-    obtain ⟨a', m, heq, -, -, -, -, hf, -⟩ := psiA_some (params := params) (entropy := entropy)
-      (t := t) (g := g) (inputs := inputs) hs
-    obtain ⟨x, g', hx, hst, -, hxf⟩ := psiARun_iso params entropy
-      { e with accounts := e.accounts.insert s a' } t s g inputs m ⟨a', get?_insert_same _ _ _⟩
-      (by dsimp only; rw [size_insert_of_contains _ (contains_of_get? hs)]; exact hroom)
-    have h1 := hx.funds
-    have h2 := totalBalance_insert e.accounts s a'
-    rw [fundsAt_some hs] at h2
-    simp only [o, heq, hst, hxf, contains_of_get? hs, ↓reduceIte]
-    dsimp only at h1
-    omega
+      totalBalance e.accounts + (if e.accounts.contains s then inSum inputs else 0) :=
+  psiA_conserves_room params entropy e t s g inputs (.inl hroom)
 
 end JAM.Security

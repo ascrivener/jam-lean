@@ -496,25 +496,39 @@ theorem roundAcc_view (params : Params) (entropy : List UInt8) (slot : Nat) (e :
     · rw [h']; exact .inl ⟨rfl, rfl⟩
   · exact .inl ⟨by rw [h1], h2⟩
 
+/-- Room in the public id range for a round: `IdRoom` for the round's gas, or for the gas its
+    services used. -/
+def RoundRoom (params : Params) (entropy : List UInt8) (slot : Nat) (e : PartialState)
+    (t : List DeferredTransfer) (r : List WorkReport) (f : Std.ExtTreeMap Nat Nat) : Prop :=
+  IdRoom e.accounts.size (roundGas t r f) ∨
+    IdRoom e.accounts.size (((roundServices t r f).map fun s =>
+      (roundAcc params entropy slot e t r f s).gasUsed).sum)
+
+theorem RoundRoom.run {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
+    {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
+    (h : RoundRoom params entropy slot e t r f) {s : Nat} (hs : s ∈ roundServices t r f)
+    {g : Nat} {inputs : List AccumulateInput} (hg : g ≤ roundGas t r f)
+    (hpsi : roundAcc params entropy slot e t r f s = psiA params entropy e slot s g inputs) :
+    RunRoom e.accounts.size g (psiA params entropy e slot s g inputs).gasUsed := by
+  rcases h with h | h
+  · exact .inl (h.mono (Nat.le_trans (Nat.min_le_left _ _) hg))
+  · refine .inr (h.mono ?_)
+    rw [← hpsi]
+    exact le_sum_of_mem' (List.mem_map.2 ⟨s, hs, rfl⟩)
+
 theorem Supervises_of_none {d : Accounts} {s k : Nat} (hk : d.get? k = none)
     (h : Supervises d s k) : k = s := by
   rcases h with h | h
   · exact h
   · unfold effectiveSupervisor at h; rw [hk] at h; exact h
 
-/-- **Isolation of a parallel round** (GP v0.8.1 eq. `accpar`). After one round $\Delta_*$ that
-    succeeds, an account $k$ is unchanged, or some service $s$ of the round ($\mathbf{s}$) is $k$ or
-    its effective supervisor, or the only change is preimages provided to $k$'s requests (§12.2,
-    $I$), or $k$ is new: an account created in this slot by a service of the round (possibly with
-    preimages provided since).
-
-    Hypothesis: `IdRoom` for the round's gas (excludes GP gap v0.8.1-A77). -/
-theorem accPar_isolation {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
-    {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
+/-- `accPar_isolation` with room for the round's gas or for the gas it used (`RoundRoom`). -/
+theorem accPar_isolation_room {params : Params} {entropy : List UInt8} {slot : Nat}
+    {e : PartialState} {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
     {st : PartialState} {t' : List DeferredTransfer} {b : List (Nat × List UInt8)}
     {u : List (Nat × Nat)}
     (h : accPar params entropy slot e t r f = .ok (st, t', b, u))
-    (hroom : IdRoom e.accounts.size (roundGas t r f)) (k : Nat) :
+    (hroom : RoundRoom params entropy slot e t r f) (k : Nat) :
     st.accounts.get? k = e.accounts.get? k ∨
     (∃ s ∈ roundServices t r f, Supervises e.accounts s k) ∨
     (∃ a a', e.accounts.get? k = some a ∧ st.accounts.get? k = some a' ∧ Provided slot a a') ∨
@@ -594,8 +608,8 @@ theorem accPar_isolation {params : Params} {entropy : List UInt8} {slot : Nat} {
             unfold psiA at hka
             rw [hke] at hka
             rw [hke] at hka; cases hka
-          · rcases psiA_isolation params entropy e slot s g inputs
-              (hroom.mono (Nat.le_trans (Nat.min_le_left _ _) hg)) k hsup with h1 | ⟨-, a0, h1, h2, h3⟩
+          · rcases psiA_isolation_room params entropy e slot s g inputs
+              (hroom.run hs hg hpsi) k hsup with h1 | ⟨-, a0, h1, h2, h3⟩
             · rw [hka, hke] at h1; cases h1
             · rw [hka] at h1; cases h1; exact ⟨h2, h3⟩
         refine .inr (.inr (.inr ⟨hke, s, hs, ?_⟩))
@@ -603,5 +617,25 @@ theorem accPar_isolation {params : Params} {entropy : List UInt8} {slot : Nat} {
         · exact ⟨a, hP, hfresh⟩
         · cases h1
           exact ⟨a', h2, by rw [h3.created.1, hfresh.1], by rw [h3.created.2, hfresh.2]⟩
+
+/-- **Isolation of a parallel round** (GP v0.8.1 eq. `accpar`). After one round $\Delta_*$ that
+    succeeds, an account $k$ is unchanged, or some service $s$ of the round ($\mathbf{s}$) is $k$ or
+    its effective supervisor, or the only change is preimages provided to $k$'s requests (§12.2,
+    $I$), or $k$ is new: an account created in this slot by a service of the round (possibly with
+    preimages provided since).
+
+    Hypothesis: `IdRoom` for the round's gas (excludes GP gap v0.8.1-A77). -/
+theorem accPar_isolation {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
+    {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
+    {st : PartialState} {t' : List DeferredTransfer} {b : List (Nat × List UInt8)}
+    {u : List (Nat × Nat)}
+    (h : accPar params entropy slot e t r f = .ok (st, t', b, u))
+    (hroom : IdRoom e.accounts.size (roundGas t r f)) (k : Nat) :
+    st.accounts.get? k = e.accounts.get? k ∨
+    (∃ s ∈ roundServices t r f, Supervises e.accounts s k) ∨
+    (∃ a a', e.accounts.get? k = some a ∧ st.accounts.get? k = some a' ∧ Provided slot a a') ∨
+    (e.accounts.get? k = none ∧ ∃ s ∈ roundServices t r f, ∃ a,
+      st.accounts.get? k = some a ∧ a.created = slot ∧ a.parent = s) :=
+  accPar_isolation_room h (.inl hroom) k
 
 end JAM.Security

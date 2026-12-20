@@ -400,16 +400,29 @@ theorem psiA_some {params : Params} {entropy : List UInt8} {e : PartialState} {t
       simp
     · simp at hm
 
-/-- **Isolation of one accumulation** (GP v0.8.1 §12, eq. `accinvocation`, Appendix B.7). In one
-    accumulation of service $s$ ($\Psi_A$) from partial state $\mathbf{e}$ in timeslot $t$, an
-    account $k$ that is not $s$ and whose effective supervisor in $\mathbf{e}$ is not $s$ is unchanged
-    (kept, or still absent), except that an id with no account in $\mathbf{e}$ may now hold a new
-    account created by $s$ in slot $t$. Transfers $s$ makes to $k$ are deferred: they reach $k$ in
-    $k$'s own accumulation.
+/-- Room in the public id range for one run of $\Psi_A$ with gas limit $g$ that used $u$: `IdRoom`
+    for its gas limit, or for the gas it used. -/
+def RunRoom (n g u : Nat) : Prop := IdRoom n (min g (2 ^ 64 - 1)) ∨ IdRoom n u
 
-    Hypothesis: `IdRoom` (excludes GP gap v0.8.1-A77; see its docstring). -/
-theorem psiA_isolation (params : Params) (entropy : List UInt8) (e : PartialState) (t s g : Nat)
-    (inputs : List AccumulateInput) (hroom : IdRoom e.accounts.size (min g (2 ^ 64 - 1)))
+theorem psiA_runOK {params : Params} {entropy : List UInt8} {e : PartialState} {t s g : Nat}
+    {inputs : List AccumulateInput} {a a' : ServiceAccount} {m : Std.ExtTreeSet Nat}
+    (ha : e.accounts.get? s = some a)
+    (heq : psiA params entropy e t s g inputs =
+      psiARun params entropy { e with accounts := e.accounts.insert s a' } t s g inputs m)
+    (hroom : RunRoom e.accounts.size g (psiA params entropy e t s g inputs).gasUsed) :
+    RunOK (e.accounts.insert s a') m s t (psiA params entropy e t s g inputs) := by
+  have hsz : (e.accounts.insert s a').size = e.accounts.size := size_insert_of_contains _ (contains_of_get? ha)
+  rw [heq] at hroom ⊢
+  rcases hroom with h | h
+  · exact psiARun_iso params entropy { e with accounts := e.accounts.insert s a' } t s g inputs m
+      ⟨a', get?_insert_same _ _ _⟩ (by dsimp only; rw [hsz]; exact h)
+  · exact psiARun_iso_used params entropy { e with accounts := e.accounts.insert s a' } t s g inputs m
+      ⟨a', get?_insert_same _ _ _⟩ (by dsimp only; rw [hsz]; exact h)
+
+/-- `psiA_isolation` with room for the gas limit or for the gas used (`RunRoom`). -/
+theorem psiA_isolation_room (params : Params) (entropy : List UInt8) (e : PartialState) (t s g : Nat)
+    (inputs : List AccumulateInput)
+    (hroom : RunRoom e.accounts.size g (psiA params entropy e t s g inputs).gasUsed)
     (k : Nat) (hk : ¬ Supervises e.accounts s k) :
     let o := (psiA params entropy e t s g inputs).state
     o.accounts.get? k = e.accounts.get? k ∨
@@ -425,14 +438,58 @@ theorem psiA_isolation (params : Params) (entropy : List UInt8) (e : PartialStat
     have hks : k ≠ s := fun h => hk (.inl h)
     have hsup : ¬ Supervises (e.accounts.insert s a') s k := by
       unfold Supervises at *; rw [effectiveSupervisor_congr hs hc hsu hsc]; exact hk
-    obtain ⟨x, g', hx, hst, -, -⟩ := psiARun_iso params entropy { e with accounts := e.accounts.insert s a' }
-      t s g inputs m ⟨a', get?_insert_same _ _ _⟩
-      (by dsimp only; rw [size_insert_of_contains _ (contains_of_get? hs)]; exact hroom)
+    obtain ⟨x, g', G', L', hx, hst, -, -, -⟩ := psiA_runOK hs heq hroom
     have hget : (e.accounts.insert s a').get? k = e.accounts.get? k := get?_insert_ne _ _ hks
-    simp only [o, heq, hst]
+    simp only [o, hst]
     rcases hx.outside k hsup with h | ⟨h0, h1⟩
     · left; rw [h]; exact hget
     · right; rw [← hget]; exact ⟨h0, h1⟩
+
+/-- **Isolation of one accumulation** (GP v0.8.1 §12, eq. `accinvocation`, Appendix B.7). In one
+    accumulation of service $s$ ($\Psi_A$) from partial state $\mathbf{e}$ in timeslot $t$, an
+    account $k$ that is not $s$ and whose effective supervisor in $\mathbf{e}$ is not $s$ is unchanged
+    (kept, or still absent), except that an id with no account in $\mathbf{e}$ may now hold a new
+    account created by $s$ in slot $t$. Transfers $s$ makes to $k$ are deferred: they reach $k$ in
+    $k$'s own accumulation.
+
+    Hypothesis: `IdRoom` (excludes GP gap v0.8.1-A77; see its docstring). -/
+theorem psiA_isolation (params : Params) (entropy : List UInt8) (e : PartialState) (t s g : Nat)
+    (inputs : List AccumulateInput) (hroom : IdRoom e.accounts.size (min g (2 ^ 64 - 1)))
+    (k : Nat) (hk : ¬ Supervises e.accounts s k) :
+    let o := (psiA params entropy e t s g inputs).state
+    o.accounts.get? k = e.accounts.get? k ∨
+      (e.accounts.get? k = none ∧ ∃ a, o.accounts.get? k = some a ∧ a.created = t ∧ a.parent = s) :=
+  psiA_isolation_room params entropy e t s g inputs (.inl hroom) k hk
+
+/-- `psiA_modified_sound` with room for the gas limit or for the gas used (`RunRoom`). -/
+theorem psiA_modified_sound_room (params : Params) (entropy : List UInt8) (e : PartialState)
+    (t s g : Nat) (inputs : List AccumulateInput)
+    (hroom : RunRoom e.accounts.size g (psiA params entropy e t s g inputs).gasUsed)
+    (k : Nat) (hk : e.accounts.contains k = true)
+    (hm : (psiA params entropy e t s g inputs).modified.contains k = false) :
+    (psiA params entropy e t s g inputs).state.accounts.get? k = e.accounts.get? k := by
+  cases hs : e.accounts.get? s with
+  | none =>
+    unfold psiA; rw [hs]
+  | some a =>
+    obtain ⟨a', m, heq, hc, hsu, hsc, -, -, hma⟩ := psiA_some (params := params) (entropy := entropy)
+      (t := t) (g := g) (inputs := inputs) hs
+    obtain ⟨x, g', G', L', hx, hst, hmod, -, -⟩ := psiA_runOK hs heq hroom
+    rw [heq] at hm hst hmod ⊢
+    rw [hst]
+    rw [hmod] at hm
+    have hk' : (e.accounts.insert s a').contains k = true := by
+      rw [Std.ExtTreeMap.contains_insert]; simp [hk]
+    have := hx.modified k hk' hm
+    rw [this]
+    by_cases hks : k = s
+    · subst hks
+      have hms : m.contains k = false := by
+        cases h : m.contains k
+        · rfl
+        · rw [hx.keep k h] at hm; cases hm
+      rw [hma hms, get?_insert_same, hs]
+    · exact get?_insert_ne _ _ hks
 
 /-- **The modified set is sound** (GP v0.8.1 eq. `accinvocation`, $x_\mathbf{w}$). Every account of
     $\mathbf{e}$ that one accumulation of $s$ changed or removed is in the modified set it returns.
@@ -443,31 +500,7 @@ theorem psiA_modified_sound (params : Params) (entropy : List UInt8) (e : Partia
     (inputs : List AccumulateInput) (hroom : IdRoom e.accounts.size (min g (2 ^ 64 - 1)))
     (k : Nat) (hk : e.accounts.contains k = true)
     (hm : (psiA params entropy e t s g inputs).modified.contains k = false) :
-    (psiA params entropy e t s g inputs).state.accounts.get? k = e.accounts.get? k := by
-  cases hs : e.accounts.get? s with
-  | none =>
-    unfold psiA; rw [hs]
-  | some a =>
-    obtain ⟨a', m, heq, hc, hsu, hsc, -, -, hma⟩ := psiA_some (params := params) (entropy := entropy)
-      (t := t) (g := g) (inputs := inputs) hs
-    obtain ⟨x, g', hx, hst, hmod, -⟩ := psiARun_iso params entropy { e with accounts := e.accounts.insert s a' }
-      t s g inputs m ⟨a', get?_insert_same _ _ _⟩
-      (by dsimp only; rw [size_insert_of_contains _ (contains_of_get? hs)]; exact hroom)
-    rw [heq] at hm ⊢
-    rw [hst]
-    rw [hmod] at hm
-    have hk' : (e.accounts.insert s a').contains k = true := by
-      rw [Std.ExtTreeMap.contains_insert]; simp [hk]
-    have := hx.modified k hk' hm
-    dsimp only at this
-    rw [this]
-    by_cases hks : k = s
-    · subst hks
-      have hms : m.contains k = false := by
-        cases h : m.contains k
-        · rfl
-        · rw [hx.keep k h] at hm; cases hm
-      rw [hma hms, get?_insert_same, hs]
-    · exact get?_insert_ne _ _ hks
+    (psiA params entropy e t s g inputs).state.accounts.get? k = e.accounts.get? k :=
+  psiA_modified_sound_room params entropy e t s g inputs (.inl hroom) k hk hm
 
 end JAM.Security

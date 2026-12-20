@@ -59,6 +59,7 @@ import JAM.Theorems.Security.ZeroUsed
 import JAM.Theorems.Security.RoundUsed
 import JAM.Theorems.Security.Block
 import JAM.Theorems.Security.Upsilon
+import JAM.Theorems.Security.BadWork
 
 /-!
 # Gray Paper v0.8.1, Appendix B and the protocol terms it needs

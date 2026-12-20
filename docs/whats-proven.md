@@ -193,6 +193,19 @@ section):
   ensures), total funds after plus outgoing transfers equal total funds before plus incoming
   transfers to accounts (`accPar_conserves`). A run with gas 0 and no inputs changes nothing
   (`psiA_zero`).
+  For a whole block $\Upsilon$ (`Block.lean` for $\Delta_+$, `Upsilon.lean`; GP v0.8.1 §4, eq.
+  `accseq` to 12.29, §12.4), for any crypto parameter. **Named hypothesis `BlockRoom σ σ'`**: IdRoom
+  for the prior accounts and the gas the block's accumulation used, the sum of $G$ in the posterior
+  statistics $\pi'_S$; decidable from $\sigma$ and $\sigma'$. Under it: an account whose service and
+  effective supervisor were not accumulated (zero record in $\pi'_S$) is kept, with at most
+  preimages provided, and an id with no account still has none or holds one created in this slot
+  by an accumulated service (`block_isolation`, with the further **named hypothesis `hsc`**: the
+  account's recorded `supervisorCreated` is not $\mathbf{H}_T$, decidable from $\sigma$ and true in
+  every state reached from a genesis with creation slots at most its $\tau$, argued in
+  `docs/security.md`, not proved); total funds after are at most total funds before
+  (`block_no_mint`; transfers to an account ejected earlier in the block, and transfers pending when
+  $\Delta_+$ stops, are lost by the paper's definitions). $\Delta_+$'s partition gives `hpart`
+  (`accSeq_hpart`).
 
 **Provenance.** The model was written from the Gray Paper and the test vectors only. No other PVM
 or JAM implementation was consulted.

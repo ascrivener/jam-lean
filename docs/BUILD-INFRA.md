@@ -41,10 +41,11 @@ still open.
     extra v0.8.1, PVM and refine vectors; see
     `docs/fuzz-target.md`). It also checks that no `PVM`, `JAM` or `JamCrypto` module imports the
     target. It restores the model's own cache (`lake-model-…`, saved by main without Services), else
-    the newest full build.
+    the newest full build. On main, once green, it drops Services from `.lake`, saves the cache and
+    publishes `.lake` to `lake-cache` (scope `model`) for cloud sessions.
   - **the proofs** (`attempt-1..3`, `build.yml`): the largest proofs, the full `lake build`,
     `scripts/CheckAxioms.lean`, witnesscheck, bootstrapcheck and the generated-file checks, then the
-    cache save and (main) the `lake-cache` publish.
+    cache save and (main) the `lake-cache` publish (scope `full`).
 - **`image.yml`** (separate from `ci.yml`) builds the fuzzer image from `target/Dockerfile`, checks it
   the way jam-fuzzing runs Docker targets (including the official GP v0.8.1 fuzzer sessions), and on
   `main` pushes `ghcr.io/ascrivener/jam-lean` and the transitional alias
@@ -53,7 +54,9 @@ still open.
   jam-lean-target pin any more, so no pin-bump PRs.
 - The proofs run **only on a manual run** (`workflow_dispatch`, decided 2026-11-25): pushes and PRs
   skip them, and `proofs` then passes on `model` alone. A manual run on `main` also saves the cache and
-  publishes `lake-cache`, so `scripts/fetch-lake.sh` unpacks the build of the last manual run and
+  publishes its full build to `lake-cache`. Every green main run publishes the model's build there
+  too (since 2026-12-20; the proofs no longer build against the current model, so manual runs on
+  main fail and stopped publishing), so `scripts/fetch-lake.sh` unpacks main's latest green build and
   `lake build` rebuilds the delta since then.
 - `scripts/services-affected.py` (not called by CI now; restore it in the `changes` job to gate PRs
   on the proofs again) decides whether a PR can affect Services. A path counts when it is
@@ -73,19 +76,33 @@ Cloud sessions can't reach the Actions cache or artifacts: the proxy refuses `/a
 and artifact downloads need a token. They can reach GitHub release assets of this public repository
 without a token. So:
 
-- **`scripts/publish-lake.sh`** runs at the end of every green proofs run on main (manual runs only) (the job has
-  `permissions: contents: write`). It:
-  - packs `.lake` as tar + zstd, about 2.8 GB;
-  - splits the archive into parts under GitHub's 2 GiB asset limit;
-  - uploads the parts to the rolling prerelease `lake-cache`;
-  - then points `meta.txt` at them. `meta.txt` holds `sha`, `time`, `toolchain` and `parts`, and
-    only moves forward in commit time, since main's runs can overlap.
+- **`scripts/publish-lake.sh model|full`** has two callers, both on main only and both with
+  `permissions: contents: write`:
+  - `model`: the `model` job, at the end of every green main run (pushes and manual runs). Its
+    `.lake` holds PVM, JAM, JamCrypto, the tests and the fuzzer target, without Services.
+  - `full`: the proof attempts (`build.yml`), at the end of a green proofs run (manual runs only):
+    the whole build, about 2.8 GB packed.
 
-  The release keeps the previous build's parts, so a download in progress stays consistent, and
-  deletes older ones. At most about 6 GB is stored. Release storage is free for a public repository.
+  It:
+  - packs `.lake` as tar + zstd;
+  - splits the archive into parts `lake-<sha>-<scope>.tar.zst.NN` under GitHub's 2 GiB asset limit;
+  - uploads the parts to the rolling prerelease `lake-cache`;
+  - then points `meta.txt` at them. `meta.txt` holds `sha`, `time`, `toolchain`, `scope` and
+    `parts`.
+
+  Which build wins: `meta.txt` only moves forward in commit time, since main's runs can overlap, and
+  a commit already published is not published again unless a `full` build replaces a `model` one.
+  So a model build never replaces a full build of the same or a newer commit; a model build of a
+  newer commit does replace an older full one, because most sessions want the current model, and the
+  next green manual run on main publishes full again. The release keeps the parts `meta.txt` named
+  before, so a download in progress stays consistent, and deletes the rest. At most two builds are
+  stored. Release storage is free for a public repository.
 - **`scripts/fetch-lake.sh [--force]`** installs the pinned toolchain under `~/.lean` (from the Lean
   GitHub release; no elan needed) and unpacks the published `.lake`. It uses Python's `zstandard`
   if the `zstd` binary is missing. Then `lake build` rebuilds only what differs from that commit.
+  - It refuses a build of another toolchain, and says which scope it got. After a `model` build,
+    `lake build Services` builds Services cold (hours); a `meta.txt` without `scope` (before
+    2026-12-20) is a full build.
   - The session proxy can reset a long download, so each part is downloaded to a file with
     `curl -C -` (resume), checked against the release's asset size, unpacked, then deleted.
   - Measured on a fresh clone at fef9243 (15 Nov 2026): 2 min 17 s for 2.76 GB, including one

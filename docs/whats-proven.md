@@ -193,6 +193,20 @@ section):
   ensures), total funds after plus outgoing transfers equal total funds before plus incoming
   transfers to accounts (`accPar_conserves`). A run with gas 0 and no inputs changes nothing
   (`psiA_zero`).
+- Security, state-root binding (`JAM/Theorems/Security/StateRoot.lean`, `StateRootTrie.lean`; GP
+  v0.8.1 Appendix D; `docs/security.md`, "State root"), with no crypto hypothesis. Two different
+  states with the same state root yield, by an explicit extractor (`extractState`), a break of
+  **H₂₅₅** (Blake2b-256 with its first bit cleared): two different strings with equal H₂₅₅, or a
+  string with H₂₅₅ = 0 (`stateRoot_binding`). Not full Blake2b-256: the branch node B(l, r) drops
+  the first bit of l, and an empty subtree is 0³², so neither weakening can be avoided for the
+  paper's trie. **Named hypothesis `State.Canonical p σ`** for each state: the model's inverse of T
+  (`StateDecode.decodeState`) recovers σ from T(σ). It is per state and checkable by running the
+  decoder; that reached states are canonical is **not** claimed. Under it, T is injective
+  (`serialize_injective`) and every state key is 31 octets (`serialize_keys`). The trie alone binds
+  any two dictionaries with 31-octet keys (`root_binding`), and anything extracted is a break
+  whatever the inputs (`extractRoot_valid`, `extractState_valid`). What is bound is σ as the model
+  holds it: the paper's state keys keep 27 octets of H(**x**), so paper states whose storage or
+  request keys agree there (a 216-bit truncated collision, ~2¹⁰⁸ generic work) share a root.
 
 **Provenance.** The model was written from the Gray Paper and the test vectors only. No other PVM
 or JAM implementation was consulted.

@@ -479,4 +479,132 @@ theorem accSeq_gas {params : Params} {entropy : List UInt8} {slot fuel : Nat} {g
       xferCost tD ≤ (u.map (·.2)).sum + xferCost t :=
   accSeq_gas_aux params entropy slot fuel g t r e f n e' b u tD h hg
 
+/-! ## The block -/
+
+/-- The number of deferred transfers the block's accumulation delivered: the sum of $T$ over
+    $\pi'_S$ (GP v0.8.1 eq. 12.29). -/
+def accXfers (σ' : State) : Nat := (σ'.serviceStats.keys.map fun s => (accStat σ' s).2.1).sum
+
+theorem accumulate_ok_gas {params : Params} {pre : AccState} {slot : Nat} {reports : List WorkReport}
+    {acc : AccResult} (h : accumulate params pre slot reports = .ok acc) :
+    ∃ (rStar : List WorkReport) (fuel : Nat) (n : Nat) (e' : PartialState)
+      (b : List (Nat × List UInt8)) (u : List (Nat × Nat)) (t : List DeferredTransfer),
+      accSeq params pre.entropy slot fuel (accGasBudget params pre.pstate.alwaysAcc : Nat) [] rStar
+        pre.pstate pre.pstate.alwaysAcc = .ok (n, e', b, u, t) ∧
+      acc.stats = accStats rStar n t u := by
+  unfold accumulate at h
+  dsimp only at h
+  obtain ⟨⟨n, e', b, u, t⟩, hs, h⟩ := bind_ok h
+  cases h
+  exact ⟨_, _, n, e', b, u, t, hs, rfl⟩
+
+theorem importBlockWith_accSeq_gas {params : Params} {c : Crypto} {chain : Chain} {σ σ' : State}
+    {B : Block} {tr : ImportTrace} (h : importBlockWith params c chain σ B = .ok (σ', tr)) :
+    ∃ (entropy : List UInt8) (rStar : List WorkReport) (fuel : Nat) (n : Nat)
+      (e' : PartialState) (b : List (Nat × List UInt8)) (u : List (Nat × Nat))
+      (t : List DeferredTransfer),
+      accSeq params entropy B.header.slot fuel (accGasBudget params σ.alwaysAcc : Nat) [] rStar
+        σ.partialState σ.alwaysAcc = .ok (n, e', b, u, t) ∧
+      ∀ s, accStat σ' s =
+        (((rStar.take n).flatMap fun w => w.digests.filter (·.service == s)).length,
+          (t.filter (·.dest == s)).length, ((u.filter (·.1 == s)).map (·.2)).sum) := by
+  obtain ⟨pre, avail, acc, inc, xp, hpre, ha, -, hss⟩ := importBlockWith_acc h
+  obtain ⟨rStar, fuel, n, e', b, u, t, hs, hst⟩ := accumulate_ok_gas ha
+  refine ⟨pre.entropy, rStar, fuel, n, e', b, u, t, ?_, ?_⟩
+  · rw [hpre] at hs; exact hs
+  · intro s; unfold accStat; rw [hss, serviceStats_acc, hst, accStats_lookup]
+
+theorem mem_keys_of_accumulated {σ' : State} {s : Nat} (hA : Accumulated σ' s) :
+    s ∈ σ'.serviceStats.keys := by
+  rw [Std.ExtTreeMap.mem_keys]
+  unfold Accumulated accStat at hA
+  cases hg : σ'.serviceStats.get? s with
+  | none => rw [hg] at hA; exact absurd rfl hA
+  | some v =>
+    rw [Std.ExtTreeMap.get?_eq_getElem?] at hg
+    exact Std.ExtTreeMap.mem_iff_isSome_getElem?.2 (by rw [hg]; rfl)
+
+theorem accGasUsed_eq {σ' : State} {r : List WorkReport} {n : Nat}
+    {t : List DeferredTransfer} {u : List (Nat × Nat)}
+    (hst : ∀ s, accStat σ' s =
+        (((r.take n).flatMap fun w => w.digests.filter (·.service == s)).length,
+          (t.filter (·.dest == s)).length, ((u.filter (·.1 == s)).map (·.2)).sum)) :
+    accGasUsed σ' = (u.map (·.2)).sum := by
+  unfold accGasUsed
+  rw [← sum_filter_keys u σ'.serviceStats.keys Std.ExtTreeMap.nodup_keys]
+  · simp only [hst]
+  · intro p hp hp2
+    exact mem_keys_of_accumulated (accumulated_of_active hst
+      (.inr (.inr ⟨p, hp, rfl, Nat.pos_of_ne_zero hp2⟩)))
+
+theorem filter_length_eq (t : List DeferredTransfer) (s : Nat) :
+    (t.filter (·.dest == s)).length =
+      (((t.map fun x => (x.dest, 1)).filter (·.1 == s)).map (·.2)).sum := by
+  induction t with
+  | nil => rfl
+  | cons x t ih => by_cases h : x.dest = s <;> simp [h, ih] <;> omega
+
+theorem length_eq_map_sum (t : List DeferredTransfer) :
+    t.length = ((t.map fun x => (x.dest, 1)).map (·.2)).sum := by
+  induction t with
+  | nil => rfl
+  | cons x t ih => simp only [List.length_cons, List.map_cons, List.sum_cons, ih]; omega
+
+theorem xferCost_eq (ts : List DeferredTransfer) :
+    xferCost ts = Constants.CgasT * ts.length + (ts.map (·.gas)).sum := by
+  unfold xferCost
+  induction ts with
+  | nil => simp
+  | cons x l ih => simp only [List.map_cons, List.sum_cons, List.length_cons, ih, Nat.mul_succ]; omega
+
+theorem accXfers_eq {σ' : State} {r : List WorkReport} {n : Nat}
+    {t : List DeferredTransfer} {u : List (Nat × Nat)}
+    (hst : ∀ s, accStat σ' s =
+        (((r.take n).flatMap fun w => w.digests.filter (·.service == s)).length,
+          (t.filter (·.dest == s)).length, ((u.filter (·.1 == s)).map (·.2)).sum)) :
+    accXfers σ' = t.length := by
+  unfold accXfers
+  rw [length_eq_map_sum, ← sum_filter_keys _ σ'.serviceStats.keys Std.ExtTreeMap.nodup_keys]
+  · simp only [hst, filter_length_eq]
+  · intro p hp _
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hp
+    exact mem_keys_of_accumulated (accumulated_of_active hst (.inr (.inl ⟨x, hx, rfl⟩)))
+
+/-- **Bounded block gas** (GP v0.8.1 §12, eqs. `accseq`, `accpar`, `accone`, `accinvocation`, and
+    the budget $g = \max(\mathsf{G}_T, \mathsf{G}_A \cdot \mathsf{C} + \sum \chi_\mathbf{z})$ of
+    eq. `finalstateaccumulation`). If $\Upsilon$ accepts block `B` on $\sigma$ (for any crypto),
+    there are deferred transfers `ts`, those the block's accumulation delivered (one per unit of
+    $T$ in $\pi'_S$), such that the gas the block's accumulation used (the sum of $G$ over
+    $\pi'_S$) is at most the budget plus the gas the transfers carried, and the transfers cost their
+    senders ($\mathsf{C}_T$ plus their gas each) at most that used gas. No other hypothesis. -/
+theorem block_gas {params : Params} {c : Crypto} {chain : Chain} {σ σ' : State} {B : Block}
+    {tr : ImportTrace} (h : importBlockWith params c chain σ B = .ok (σ', tr)) :
+    ∃ ts : List DeferredTransfer, accXfers σ' = ts.length ∧
+      accGasUsed σ' ≤ accGasBudget params σ.alwaysAcc + (ts.map (·.gas)).sum ∧
+      xferCost ts ≤ accGasUsed σ' := by
+  obtain ⟨entropy, rStar, fuel, n, e', b, u, t, hs, hst⟩ := importBlockWith_accSeq_gas h
+  have hg : ((([] : List DeferredTransfer).map (·.gas)).sum + σ.alwaysAcc.values.sum : Nat) ≤
+      accGasBudget params σ.alwaysAcc := by
+    unfold accGasBudget; simp only [List.map_nil, List.sum_nil, Nat.zero_add]; omega
+  obtain ⟨h1, h2⟩ := accSeq_gas hs (by exact_mod_cast hg)
+  refine ⟨t, accXfers_eq hst, ?_, ?_⟩
+  · rw [accGasUsed_eq hst]
+    simp only [List.map_nil, List.sum_nil] at h1
+    omega
+  · rw [accGasUsed_eq hst]
+    simpa [xferCost] using h2
+
+/-- **The gas a block burns is within the budget**: the used gas less the gas passed on in
+    deferred transfers is at most $g$, and each delivered transfer cost at least
+    $\mathsf{C}_T$. -/
+theorem block_gas_burned {params : Params} {c : Crypto} {chain : Chain} {σ σ' : State} {B : Block}
+    {tr : ImportTrace} (h : importBlockWith params c chain σ B = .ok (σ', tr)) :
+    ∃ ts : List DeferredTransfer, accXfers σ' = ts.length ∧
+      accGasUsed σ' - (ts.map (·.gas)).sum ≤ accGasBudget params σ.alwaysAcc ∧
+      Constants.CgasT * accXfers σ' + (ts.map (·.gas)).sum ≤ accGasUsed σ' := by
+  obtain ⟨ts, hx, h1, h2⟩ := block_gas h
+  refine ⟨ts, hx, by omega, ?_⟩
+  have := xferCost_eq ts
+  rw [hx]; omega
+
 end JAM.Security

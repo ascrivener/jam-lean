@@ -357,4 +357,126 @@ theorem accPar_gas {params : Params} {entropy : List UInt8} {slot : Nat} {e : Pa
         omega
     exact this _
 
+/-! ## The rounds -/
+
+theorem partitionXfers_wsum (w : DeferredTransfer → Nat) (s : List Nat) (d : Accounts) :
+    ∀ (t : List DeferredTransfer) (i : List Nat),
+      ((partitionXfers s d t i).1.map w).sum + ((partitionXfers s d t i).2.map w).sum = (t.map w).sum := by
+  intro t
+  induction t with
+  | nil => intro i; rfl
+  | cons x ts ih =>
+    intro i
+    simp only [partitionXfers]
+    split
+    · rename_i h
+      simp only [h, Bool.true_or, ↓reduceIte]
+      have := ih i
+      simp only [List.map_cons, List.sum_cons] at this ⊢
+      omega
+    · rename_i h
+      simp only [Bool.eq_false_iff.2 h]
+      generalize (if (false || !d.contains x.dest) = true then i else x.dest :: i) = i'
+      have := ih i'
+      simp only [List.map_cons, List.sum_cons] at this ⊢
+      omega
+
+theorem getLast_filter_getD (P : Nat → Bool) (l : List Nat) (h0 : P 0 = true) :
+    P ((l.filter P).getLast?.getD 0) = true := by
+  cases hl : (l.filter P).getLast? with
+  | none => exact h0
+  | some x =>
+    have := List.mem_of_getLast? hl
+    exact (List.mem_filter.1 this).2
+
+theorem castsum {α : Type} (w : α → Nat) (l : List α) :
+    ((l.map fun x => ((w x : Nat) : Int)).sum) = (((l.map w).sum : Nat) : Int) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp only [List.map_cons, List.sum_cons, ih]; push_cast; rfl
+
+theorem prefix_cast (l : List WorkReport) :
+    (l.flatMap fun w => w.digests.map fun x => (x.gasLimit : Int)).sum =
+      (((l.flatMap fun w => w.digests.map (·.gasLimit)).sum : Nat) : Int) := by
+  induction l with
+  | nil => rfl
+  | cons w l ih =>
+    simp only [List.flatMap_cons, List.sum_append, ih, castsum]
+    push_cast; rfl
+
+theorem values_empty_sum : (∅ : Std.ExtTreeMap Nat Nat).values.sum = 0 := by
+  rw [values_eq_toList_snd, (Std.ExtTreeMap.toList_eq_nil_iff).2 rfl]; rfl
+
+theorem accSeq_gas_aux (params : Params) (entropy : List UInt8) (slot : Nat) :
+    ∀ (fuel : Nat) (g : Int) (t : List DeferredTransfer) (r : List WorkReport) (e : PartialState)
+      (f : Std.ExtTreeMap Nat Nat) (n : Nat) (e' : PartialState) (b : List (Nat × List UInt8))
+      (u : List (Nat × Nat)) (tD : List DeferredTransfer),
+      accSeq params entropy slot fuel g t r e f = .ok (n, e', b, u, tD) →
+      (((t.map (·.gas)).sum + f.values.sum : Nat) : Int) ≤ g →
+      ((u.map (·.2)).sum + (t.map (·.gas)).sum : Int) ≤ g + (tD.map (·.gas)).sum ∧
+        xferCost tD ≤ (u.map (·.2)).sum + xferCost t := by
+  intro fuel
+  induction fuel with
+  | zero => intro g t r e f n e' b u tD h; simp [accSeq] at h
+  | succ fuel ih =>
+    intro g t r e f n e' b u tD h hg
+    unfold accSeq at h
+    dsimp only at h
+    have hi := getLast_filter_getD (fun k => decide
+        ((List.flatMap (fun w => List.map (fun x => (x.gasLimit : Int)) w.digests) (List.take k r)).sum +
+          ↑((List.map (fun x => x.gas) t).sum + f.values.sum) ≤ g))
+      (List.range (r.length + 1)) (by simpa using hg)
+    generalize (List.filter (fun k => decide
+        ((List.flatMap (fun w => List.map (fun x => (x.gasLimit : Int)) w.digests) (List.take k r)).sum +
+          ↑((List.map (fun x => x.gas) t).sum + f.values.sum) ≤ g))
+      (List.range (r.length + 1))).getLast?.getD 0 = i at h hi
+    simp only [decide_eq_true_eq, prefix_cast] at hi
+    have hpg := partitionXfers_wsum (·.gas)
+      ((List.take i r).flatMap (fun w => w.digests.map (·.service)) ++ f.keys) e.accounts t []
+    have hpc := partitionXfers_wsum (fun x => Constants.CgasT + x.gas)
+      ((List.take i r).flatMap (fun w => w.digests.map (·.service)) ++ f.keys) e.accounts t []
+    generalize partitionXfers _ e.accounts t [] = p at h hpg hpc
+    obtain ⟨tBang, tQ⟩ := p
+    dsimp only at h hpg hpc
+    split at h
+    · cases h
+      simp only [List.map_nil, List.sum_nil]
+      refine ⟨by push_cast at hg ⊢; omega, Nat.zero_le _⟩
+    · obtain ⟨⟨eStar, tStar, bStar, uStar⟩, h1, h⟩ := bind_ok' h
+      obtain ⟨⟨j, e2, b', u', tD'⟩, h2, h⟩ := bind_ok' h
+      cases h
+      dsimp only at h2 ⊢
+      obtain ⟨hu, hx⟩ := accPar_gas h1
+      unfold roundGas at hu
+      rw [← values_eq_toList_snd] at hu
+      have hg' : (((List.map (fun x => x.gas) (tQ ++ tStar)).sum +
+          (∅ : Std.ExtTreeMap Nat Nat).values.sum : Nat) : Int) ≤
+          g + ((tStar.map (·.gas)).sum : Nat) - ((uStar.map (·.2)).sum : Nat) := by
+        rw [values_empty_sum, List.map_append, List.sum_append]
+        push_cast at hi ⊢
+        omega
+      obtain ⟨ih1, ih2⟩ := ih _ _ _ _ _ _ _ _ _ _ h2 hg'
+      simp only [List.map_append, List.sum_append, xferCost_append] at ih1 ih2 ⊢
+      unfold xferCost at ih2 hx ⊢
+      push_cast at ih1 hi hg ⊢
+      constructor
+      · omega
+      · omega
+
+/-- **The rounds use at most the budget plus the gas the transfers carried on** (GP v0.8.1 eq.
+    `accseq`). If $\Delta_+(g, \mathbf{t}, \mathbf{r}, \mathbf{e}, \mathbf{f})$ succeeds with gas
+    use $\mathbf{u}$ and delivered transfers $\mathbf{t}_D$ (the $\mathbf{t}^!$ of every round),
+    and the starting transfers and free gas fit in $g$, then
+    $\sum \mathbf{u} + \sum_{\mathbf{t}} t_g \le g + \sum_{\mathbf{t}_D} t_g$, and the delivered
+    transfers cost their senders at most $\sum \mathbf{u}$ plus the cost of $\mathbf{t}$. -/
+theorem accSeq_gas {params : Params} {entropy : List UInt8} {slot fuel : Nat} {g : Int}
+    {t : List DeferredTransfer} {r : List WorkReport} {e : PartialState} {f : Std.ExtTreeMap Nat Nat}
+    {n : Nat} {e' : PartialState} {b : List (Nat × List UInt8)} {u : List (Nat × Nat)}
+    {tD : List DeferredTransfer}
+    (h : accSeq params entropy slot fuel g t r e f = .ok (n, e', b, u, tD))
+    (hg : (((t.map (·.gas)).sum + f.values.sum : Nat) : Int) ≤ g) :
+    ((u.map (·.2)).sum + (t.map (·.gas)).sum : Int) ≤ g + (tD.map (·.gas)).sum ∧
+      xferCost tD ≤ (u.map (·.2)).sum + xferCost t :=
+  accSeq_gas_aux params entropy slot fuel g t r e f n e' b u tD h hg
+
 end JAM.Security

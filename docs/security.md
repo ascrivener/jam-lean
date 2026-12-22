@@ -527,10 +527,7 @@ and the later tranches under ELVES's adaptive crash corruptions (the last subsec
   approved", vacuous for an empty $S^i_{r,k}$, and its Lemma 3 (p. 14) counts that case in
   $\Pr[\text{attack}] \le E[q^Y] = e^{-\tau(1-q)}$ with $Y \sim \text{Pois}(\tau)$. The event bounded
   here is exactly that no honest validator selects the report.
-* **Safrole** (ticket anonymity, which reduces to Ring-VRF anonymity and needs oracle games) is not
-  covered. VCVio, for oracle games, was approved on 2026-12-22 and is a dependency of `proofs/`
-  (library `SafroleProofs`, empty so far). The ticket-anonymity statements are awaiting Adam's
-  decision.
+* **Safrole** ticket anonymity is the last section, "Tier 2: Safrole ticket anonymity".
 
 ### Later tranches under adaptive crashes (`LaterTranches.lean`)
 
@@ -640,4 +637,85 @@ not a bug, in `docs/upstream-candidates.md` (v0.8.1-A86).
 * **The current tranche's announcements.** As with H1, `hV1` assumes them in the view; a view taken
   before they arrive sees $A_n(w) = \emptyset$ (reading 1 of `JAM/Auditing.lean`).
 * **The bound is not negligible**, and is per bad report: no union bound over reports or blocks.
-* **Safrole**, as above.
+* **Safrole**: the next section.
+
+## Tier 2: Safrole ticket anonymity (`proofs/SafroleProofs/`)
+
+GP v0.8.1 §6 claims that "the identity of the key-holder of any future timeslot will have a very
+high degree of anonymity" (`safrole.tex` l. 8), each ticket being "an anonymous claim to a
+timeslot" (l. 12). The library `SafroleProofs` (namespace `JAM.Safrole.Proofs`, statements
+approved by Adam on 2026-12-22) states this as a game, in VCVio's oracle computations, and reduces
+it to a property of the Ring VRF. Axioms: propext, Classical.choice and Quot.sound only
+(`proofs/CheckAxioms.lean`).
+
+| Theorem | GP v0.8.1 | What it proves |
+|---|---|---|
+| `ticketAnonymity` | §6.7, App. G | Under the hypothesis that the Ring VRF has pair anonymity at most ε against the named `reduction A`, a ticket-anonymity adversary `A` wins with advantage at most ε. |
+| `ticketAnonAdvantage_eq`, `ticketAnon_le_pairAnon` | §6.7 | The reduction is tight: the Safrole experiment *is* the pair-anonymity experiment of `reduction A` (`ticketAnonExp_eq`). |
+| `contextSeparation` | §6.4, §6.7 | The contexts of tickets and ticket seals ($\mathsf{X}_T \frown \eta \mathbin{+\!\!+} e$), fallback seals ($\mathsf{X}_F \frown \eta$) and entropy signatures ($\mathsf{X}_E \frown y$) never coincide, and the ticket context determines $(\eta, e)$ for $e < 256$ (every real $e$ is, `safrole_attempt_fits`). |
+
+**The game** (`ticketAnonExp`). The adversary sees the honest validators' Bandersnatch keys and may
+ask any of them for tickets-extrinsic entries (eq. `ticketsextrinsic`), ticket seals (eq.
+`ticketconditiontrue`), fallback seals (eq. `ticketconditionfalse`) and entropy signatures (eq.
+`vrfsigcheck`) on entropy, entry indices and headers of its choice. It picks the ring $\gamma'_P$
+(which may hold keys of its own), the entropy, an entry index $e$ and two honest validators
+$i_0 \ne i_1$ in the ring, receives **both** validators' `TicketProof`s for $(\eta, e)$ in an order
+set by a secret bit, and guesses the bit. It may not obtain $i_0$'s or $i_1$'s ticket or ticket
+seal for that $(\eta, e)$: the seal is signed under the author's own key on the same context, so a
+ticket's owner is public once it seals its slot, by design. In plain words: until its slot is
+sealed, nobody can tell which of two honest validators in the ring owns a ticket.
+
+### The assumption: Ring VRF pair anonymity, stronger than the cited paper proves
+
+`pairAnonExp` is the primitive's game: the same, with Ring VRF proofs on any context, and a
+signing oracle for the same keys. It is an **explicit hypothesis about the named reduction**, not
+an axiom and not a statement over all adversaries. The prover side of the VRF is abstract
+(`VrfSuite`); JamCrypto implements only verification.
+
+It is **stronger than what the paper GP v0.8.1 App. G cites proves**: Burdges et al., "Ring
+Verifiable Random Functions and Zero-Knowledge Continuations", ePrint 2023/002 (version of 19 Oct
+2023; §§1–6 read for this, the appendices not).
+
+* *What the paper proves.* Security is a UC functionality $\mathcal{F}_{rvrf}$ (§3, pp. 7–11).
+  Anonymity is reduced to a single-challenge game, Definition 7 (p. 12): "D sends the query
+  (challenge, ring, (sk₀, pk₀), (sk₁, pk₁), in, ad). … the challenger samples randomly b ∈ {0,1}
+  and runs Gen_sign(ring, sk_b, pk_b, ad, in) → σ_b. It gives σ_b as a challenge to D." Lemma 1
+  (p. 14) proves it for the paper's Gen_sign, and Theorems 1 and 4 (pp. 14, 22) show its two
+  constructions realise $\mathcal{F}_{rvrf}$ in the random-oracle model, assuming DDH and
+  zero-knowledge, knowledge-sound NIZKs.
+* *The pair form is our inference.* In $\mathcal{F}_{rvrf}$ every honest (in, pkᵢ) gets an
+  independent random anonymous key and evaluation (p. 8). Swapping the two challenge signatures
+  then takes two Definition 7 hybrids, so pair advantage ≤ 2·ε_Def7 plus the UC distinguishing
+  gap, for the paper's constructions. The paper does not state this.
+* *Not backed by the paper* (upstream candidates v0.8.1-A87, v0.8.1-A88, both observations about the
+  cited security argument, not bugs):
+  - **Key reuse.** The same key makes Thin VRF signatures (seals, entropy) and Ring VRF tickets.
+    $\mathcal{F}_{rvrf}$ has only ring signatures; its "Anonymity" paragraph (p. 12) covers only
+    the reveal by signing the same input for another ring ("this design choice is intentional").
+    The hypothesis includes the signing oracle.
+  - **Deterministic blinding.** The VRF-AD spec Draft 35, which GP cites, derives the Pedersen
+    blinding factor from the secret key and transcript (App. B.2); the paper's Gen_sign samples it
+    fresh (Algorithm 1, line 3) and Lemma 1 uses the commitment's perfect hiding.
+  - **The ring proof.** Draft 35 uses the w3f KZG ring proof (§5; [VG24]), not the paper's NIZK
+    or SpecialG; the paper does not show it zero-knowledge or knowledge sound.
+* *Context.* Draft 37 of the spec (2026-11-30, after the GP v0.8.1 tag, so not followed) adds a
+  §6 "Security Considerations": ring anonymity needs fresh random zero-knowledge rows, and
+  deterministic blinding links two proofs of one statement by one key. Neither changes the model,
+  which has no prover.
+
+### What it does not prove
+
+* **The owner once it seals.** The seal and $\mathbf{H}_A$ identify the author (eq.
+  `ticketconditiontrue`); the game forbids that query. By design.
+* **Fallback mode.** $F$ (eq. `fallbackkeysequence`) assigns public keys to slots: no anonymity, by
+  design.
+* **Network and timing side channels**, such as who first gossips or submits a ticket. GP v0.8.1
+  specifies no ticket distribution (its `text/*.tex` at the v0.8.1 tag, searched for "anonym",
+  "pseudonym" and "proxy": only `safrole.tex` ll. 8, 12, 14, the anonymity claims, and
+  `notation.tex` ll. 167, 169, the Ring VRF's definition; none says how tickets travel). Implementation side channels likewise.
+* **Adaptive corruption** of $i_0$ or $i_1$, and **more than one challenge pair** (a hybrid would
+  give k·ε for k pairs). The statement is pairwise: it says nothing about the anonymity set
+  shrinking as owners are revealed by sealing.
+* **The primitive's security itself**, from DDH, the ring proof's zero-knowledge and a random-oracle
+  hash to curve: the hypothesis above.
+* **Completeness**: that honest tickets pass `bsRingVerify`.

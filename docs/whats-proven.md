@@ -1471,6 +1471,16 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
 
 ### On `main`, not yet folded into the sections above
 
+- **Safrole ticket anonymity (GP v0.8.1 §6.7, Appendix G; security tier 2)** (`proofs/SafroleProofs/`,
+  Mathlib and VCVio, namespace `JAM.Safrole.Proofs`; `docs/security.md`, "Tier 2: Safrole ticket
+  anonymity"). Axioms propext, Classical.choice and Quot.sound only. `ticketAnonymity`: until its
+  slot is sealed, nobody can tell which of two honest validators in the ring owns a ticket, given
+  the tickets, seals and entropy signatures of the honest validators. Hypothesis, named in the
+  docstring: the Ring VRF's **pair anonymity**, with a signing oracle on the same keys, against the
+  named reduction; this is stronger than the cited ePrint 2023/002 proves (key reuse, Draft 35's
+  deterministic blinding and its KZG ring proof are not covered by the paper). The reduction is
+  tight (`ticketAnonAdvantage_eq`).
+
 - **Audit soundness, tranche 0 (GP v0.8.1 §17.3; security tier 2)** (`proofs/AuditProofs/`, Mathlib,
   namespace `JAM.Auditing.Proofs`; `docs/security.md`, "Tier 2"). Axioms propext, Classical.choice
   and Quot.sound only. `audit_escape_tranche0`: a bad report is counted as audited with probability

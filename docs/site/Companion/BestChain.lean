@@ -4,6 +4,7 @@ import Companion.Paper
 import Companion.Docstring
 import JAM.BestChain
 import JAM.Theorems.BestChain
+import JAM.Theorems.Consensus
 
 open Verso.Genre Manual
 open Companion
@@ -201,6 +202,35 @@ is not: an unaudited $`E` whose child is audited still has a head.
 {mathdoc JAM.BestChain.votingHeads_chain_ne_nil_iff}
 
 Grandpa's own rule is total, and the paper does not say what a voter does when GP's rule waits.
+
+# Finality and audits
+%%%
+tag := "bestchain-finality"
+%%%
+
+{ref "auditing"}[§17.3] adds a rule to Grandpa's votes: "For any block we must judge it to be audited
+(i.e. $`\mathbf{U} = \top`) before we vote for the block to be finalized in Grandpa." The model asks what
+a finalized block then says about audits, without modelling Grandpa itself. A *commit* for $`B` is a
+set of precommits for blocks at or after $`B`, from distinct voters of a voter set, at least a threshold
+of them. The voter set is a parameter: the paper does not say it is the validator set. Signatures are
+abstracted: who cast a precommit is taken as given. The *voting discipline* is a hypothesis on honest
+voters: an honest voter precommits to a block only when every unfinalized block of its chain is
+audited in the voter's own view at that time. That is §17.3's rule applied to every block a precommit
+counts for, and it agrees with the `chain` reading of {eq}`19.2` (note v0.8.1-A21).
+
+{mathdoc JAM.Consensus.finality_honest_audit}
+
+{mathdoc JAM.Consensus.finality_honest_audit_supermajority}
+
+A voter that precommits only to blocks this chapter's rule accepts under the `chain` reading meets
+the discipline in its own view:
+
+{mathdoc JAM.Consensus.chainAudited_of_acceptable}
+
+On its own this says nothing about whether the block's work is valid: a view can count a report as
+audited with no judgment at all ({ref "auditing"}[§17]). The probability that an honest view counts
+a bad report as audited is bounded separately (`docs/security.md`, tier 2). Composing the two is not
+done yet.
 
 # Readings chosen
 %%%

@@ -175,6 +175,20 @@ section):
   not a condition on $E$ alone (an unaudited $E$ with an audited child has a head). Supporting:
   `ancestry_subset`, `ancestry_total`, `ancestry_mem_store`, `acceptable_iff`. Not proved: stability
   as the view grows (adding blocks can add equivocations, (19.3), so acceptability is not monotone).
+- Consensus, finality implies an honest audit (`JAM/Consensus/Finality.lean`,
+  `JAM/Theorems/Consensus.lean`, GP v0.8.1 §17.3, §19; off-chain; GRANDPA not modelled;
+  `docs/security.md`): a commit for $B$ (precommits for blocks $\ge B$ from distinct voters of a voter
+  set, at least `threshold`) has at least $f+1$ precommits from distinct honest voters, each cast with
+  every unfinalized block of $\mathrm{chain}(B)$ audited in that voter's view (`finality_honest_audit`).
+  **Hypotheses**, all explicit: the block order is transitive; at most $f$ voters of the voter set (a
+  parameter, not assumed to be $\kappa$) are not honest; $2f+1 \le$ threshold, or in
+  `finality_honest_audit_supermajority` the strict $3f < n$ with threshold $> (n+f)/2$; and the
+  **voting discipline** (`Disciplined`: an honest voter precommits to $t$ only with every unfinalized
+  block of $\mathrm{chain}(t)$ audited in its view; §17.3 with the chain reading of (19.2), A21),
+  assumed, not derived. Signatures are abstracted (vote attribution as given; forgery is the reduction).
+  A voter that precommits only to blocks §19 accepts under the `chain` reading meets the discipline in
+  its store's view (`chainAudited_of_acceptable`, `storeLe_trans`). Not proved: the composition with
+  tier 2 (`audit_escape_tranche0`), and GRANDPA safety.
 - Security, authorization (`JAM/Theorems/Security/Authorization.lean`, GP v0.8.1 §6.4, §10,
   §11.2, §11.4; `docs/security.md`), for an accepted block under **any** crypto `c` and with no
   crypto hypothesis: every guarantee has 2–3 credentials from distinct validators assigned to its

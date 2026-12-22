@@ -1068,5 +1068,19 @@
   "A86": {
     "v": "no",
     "why": "a probability bound over idealised VRF draws (security tier 2), not a behaviour of the model: no input separates two readings, and auditing (§17.3) is off-chain with no davxy format"
+  },
+  "A87": {
+    "v": "no",
+    "sum": "Reserved for the Safrole ticket-anonymity PR (#413), not yet on main.",
+    "why": "reserved: the number is taken by an open PR (#413), whose own classification replaces this entry"
+  },
+  "A88": {
+    "v": "no",
+    "sum": "Reserved for the Safrole ticket-anonymity PR (#413), not yet on main.",
+    "why": "reserved: the number is taken by an open PR (#413), whose own classification replaces this entry"
+  },
+  "A89": {
+    "v": "no",
+    "why": "vector withheld: it would be a working denial-of-service trace against deployed implementations; the mechanism is described in GP issue #613"
   }
 }

@@ -4,7 +4,7 @@ import JAM.Theorems.BestChain
 /-!
 # Finality implies an honest audit (GP v0.8.1 §17.3, §19; deterministic part)
 
-Consensus-scoping candidate 1 (`docs/consensus-scoping.md`): a GRANDPA commit for $B$ carries at
+A GRANDPA commit for $B$ carries at
 least $f + 1$ precommits from honest voters each of which, at its vote, held every unfinalized block of
 $\mathrm{chain}(B)$ audited (`finality_honest_audit`). No GRANDPA safety and no network model are used.
 
@@ -46,7 +46,7 @@ end Counting
 /-! ## The theorem -/
 
 /-- **Finality implies an honest audit** (GP v0.8.1 §17.3 with §19; deterministic part of
-    consensus-scoping candidate 1). Let `c` be a commit for $B$ (`IsCommit`: precommits for blocks
+    its deterministic part). Let `c` be a commit for $B$ (`IsCommit`: precommits for blocks
     $\ge B$ from distinct voters of `voters`, at least `threshold` of them). Then at least $f + 1$ of its
     precommits are from distinct honest voters each of which, at its vote, held every unfinalized block
     of $\mathrm{chain}(B)$ audited ($\mathbf{U} = \top$) in its own view.
@@ -54,7 +54,7 @@ end Counting
     Hypotheses, all explicit:
     * `htrans`: the block order `le` is transitive (true of the store order, `storeLe_trans`);
     * `hbad`: at most $f$ voters of the voter set are not honest (the voter set is a parameter: GP does
-      not say it is $\kappa$, G3 of `docs/consensus-scoping.md`; `voters` may repeat a voter, which only
+      not specify GRANDPA's voter set, so it need not be $\kappa$; `voters` may repeat a voter, which only
       weakens `hbad`);
     * `hth`: $2f + 1 \le \mathit{threshold}$ (implied by $3f < n$ and GRANDPA's supermajority,
       `finality_honest_audit_supermajority`);
@@ -90,9 +90,9 @@ theorem finality_honest_audit {V H : Type} {le : H → H → Prop}
 
 /-- `finality_honest_audit` with the voter count explicit: $n$ distinct voters, at most $f$ of them not
     honest, the **strict** bound $3f < n$ (GRANDPA's $f < n/3$; jam-lean's disputes theorems use the
-    non-strict `3 * bad.length ≤ |k|`, G8 of `docs/consensus-scoping.md`), and a threshold above
-    $(n + f)/2$ (GRANDPA's supermajority). The result does not depend on which supermajority count
-    GRANDPA uses for JAM's $n$ (G1): any threshold with $2 \cdot \mathit{threshold} > n + f$ gives it. All
+    non-strict `3 * bad.length ≤ |k|`), and a threshold above $(n + f)/2$ (GRANDPA's supermajority).
+    GRANDPA's published analysis (arXiv 2007.01560 §3.1) fixes $3f + 1$ voters; JAM's $\mathsf{V}$ is not
+    of that form, so the threshold is a parameter here: any threshold with $2 \cdot \mathit{threshold} > n + f$ gives it. All
     hypotheses of `finality_honest_audit` other than `hth` are kept. `_hn` records that $n$ is the size of
     the voter set; the proof needs only $3f < n$ and $n + f < 2 \cdot \mathit{threshold}$. -/
 theorem finality_honest_audit_supermajority {V H : Type} {le : H → H → Prop}

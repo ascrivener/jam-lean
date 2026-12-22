@@ -20,8 +20,8 @@ estimates and safety are not modelled, and nothing here is part of the state tra
   `docs/security.md`); it is not proved here.
 * **A commit for $B$** (`IsCommit`): precommits for blocks $\ge B$ from distinct voters of a voter set,
   at least `threshold` of them (GRANDPA: a supermajority of precommits for blocks $\ge B$). The voter set
-  is a parameter: GP does not say that it is the validator set $\kappa$ (G3 of
-  `docs/consensus-scoping.md`).
+  is a parameter: GP v0.8.1 does not specify GRANDPA's voter set (searched all of `text/*.tex`, among
+  them `best_chain.tex` and `auditing.tex`, for `grandpa`, `vote`, `voter` and `finali`).
 * **An audit view** (`AuditView`): what one voter holds at the moment it votes: which blocks are
   finalized in its view ($\mathbf{A}(\mathbf{H}^\natural)$) and its $\mathbf{U}$ per block (§17.3,
   e.g. `JAM.Auditing.blockAudited`).
@@ -29,8 +29,8 @@ estimates and safety are not modelled, and nothing here is part of the state tra
   block of $\mathrm{chain}(t)$ is audited in its view at that time. This is §17.3's rule applied to each
   block a precommit counts for (a GRANDPA vote for $t$ counts for every block of $\mathrm{chain}(t)$), and
   agrees with the `chain` reading of (19.2) (note v0.8.1-A21). It is a hypothesis on honest voters, not
-  derived: GP gives no GRANDPA-compatible procedure that guarantees it (G4 of
-  `docs/consensus-scoping.md`). A voter that precommits only to heads the §19 rule accepts under the
+  derived. GRANDPA's precommit step asks a voter to precommit to the block its prevotes select, and GP
+  v0.8.1 does not say what a voter does when that block is unaudited in its view. A voter that precommits only to heads the §19 rule accepts under the
   `chain` reading meets it in its own store's view (`JAM.Consensus.chainAudited_of_acceptable`).
 -/
 

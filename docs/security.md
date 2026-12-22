@@ -652,12 +652,14 @@ it to a property of the Ring VRF. Axioms: propext, Classical.choice and Quot.sou
 |---|---|---|
 | `ticketAnonymity` | §6.7, App. G | Under the hypothesis that the Ring VRF has pair anonymity at most ε against the named `reduction A`, a ticket-anonymity adversary `A` wins with advantage at most ε. |
 | `ticketAnonAdvantage_eq`, `ticketAnon_le_pairAnon` | §6.7 | The reduction is tight: the Safrole experiment *is* the pair-anonymity experiment of `reduction A` (`ticketAnonExp_eq`). |
-| `contextSeparation` | §6.4, §6.7 | The contexts of tickets and ticket seals ($\mathsf{X}_T \frown \eta \mathbin{+\!\!+} e$), fallback seals ($\mathsf{X}_F \frown \eta$) and entropy signatures ($\mathsf{X}_E \frown y$) never coincide, and the ticket context determines $(\eta, e)$ for $e < 256$ (every real $e$ is, `safrole_attempt_fits`). |
+| `contextSeparation` | §6.4, §6.7, §17.3 | The contexts of tickets and ticket seals ($\mathsf{X}_T \frown \eta \mathbin{+\!\!+} e$), fallback seals ($\mathsf{X}_F \frown \eta$), entropy signatures ($\mathsf{X}_E \frown y$) and audit signatures ($\mathsf{X}_U \frown x$) are pairwise distinct, and the ticket context determines $(\eta, e)$ for $e < 256$ (every real $e$ is, `safrole_attempt_fits`). `initialContext_audit` and `laterContext_audit` show that the contexts of $s_0$ and $s_n(w)$ are audit contexts. |
 
 **The game** (`ticketAnonExp`). The adversary sees the honest validators' Bandersnatch keys and may
 ask any of them for tickets-extrinsic entries (eq. `ticketsextrinsic`), ticket seals (eq.
-`ticketconditiontrue`), fallback seals (eq. `ticketconditionfalse`) and entropy signatures (eq.
-`vrfsigcheck`) on entropy, entry indices and headers of its choice. It picks the ring $\gamma'_P$
+`ticketconditiontrue`), fallback seals (eq. `ticketconditionfalse`), entropy signatures (eq.
+`vrfsigcheck`) and audit signatures (§17.3: $s_0$, eq. `initialaudit`, and $s_n(w)$, eq.
+`latertranches`, made under the same Bandersnatch key on contexts $\mathsf{X}_U \frown x$) on
+entropy, entry indices, headers and audit contexts of its choice. It picks the ring $\gamma'_P$
 (which may hold keys of its own), the entropy, an entry index $e$ and two honest validators
 $i_0 \ne i_1$ in the ring, receives **both** validators' `TicketProof`s for $(\eta, e)$ in an order
 set by a secret bit, and guesses the bit. It may not obtain $i_0$'s or $i_1$'s ticket or ticket
@@ -689,10 +691,13 @@ Verifiable Random Functions and Zero-Knowledge Continuations", ePrint 2023/002 (
   gap, for the paper's constructions. The paper does not state this.
 * *Not backed by the paper* (upstream candidates v0.8.1-A87, v0.8.1-A88, both observations about the
   cited security argument, not bugs):
-  - **Key reuse.** The same key makes Thin VRF signatures (seals, entropy) and Ring VRF tickets.
+  - **Key reuse.** The same key makes Thin VRF signatures (seals, entropy, and the audit
+    signatures $s_0$ and $s_n(w)$ of §17.3) and Ring VRF tickets.
     $\mathcal{F}_{rvrf}$ has only ring signatures; its "Anonymity" paragraph (p. 12) covers only
     the reveal by signing the same input for another ring ("this design choice is intentional").
-    The hypothesis includes the signing oracle.
+    The hypothesis includes the signing oracle, which also answers the audit signatures: their
+    contexts $\mathsf{X}_U \frown x$ first differ from the ticket context at octet 4
+    (`contextSeparation`), so they are never the challenge's context.
   - **Deterministic blinding.** The VRF-AD spec Draft 35, which GP cites, derives the Pedersen
     blinding factor from the secret key and transcript (App. B.2); the paper's Gen_sign samples it
     fresh (Algorithm 1, line 3) and Lemma 1 uses the commitment's perfect hiding.

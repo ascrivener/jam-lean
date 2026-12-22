@@ -4,6 +4,7 @@ import VCVio.OracleComp.SimSemantics.Append.Core
 import VCVio.EvalDist.Defs.Measure.Core
 import ToMathlib.MeasureTheory.Measure.Bool
 import JAM.Safrole
+import JAM.Auditing
 
 /-!
 # Safrole ticket anonymity: the games (GP v0.8.1 §6.4–§6.7, Appendix G)
@@ -13,7 +14,8 @@ Two games over an abstract Bandersnatch VRF suite (`VrfSuite`):
 * `pairAnonExp`, Ring VRF **pair anonymity**: the hypothesis about the primitive (see the
   docstring of `PairAnonAdversary` for how it relates to ePrint 2023/002);
 * `ticketAnonExp`, **Safrole ticket anonymity**: who owns a ticket, given the tickets extrinsic,
-  seals and entropy signatures of the honest validators.
+  seals, entropy signatures and audit signatures ($s_0$, $s_n(w)$, GP §17.3) of the honest
+  validators.
 
 `reduction` turns a ticket-anonymity adversary into a pair-anonymity one. The theorems are in
 `SafroleProofs.Reduction`; what they cover is in `docs/security.md`, tier 2.
@@ -146,14 +148,21 @@ inductive SafroleQuery (n : ℕ) where
   | fallbackSeal (j : Fin n) (η : List UInt8) (h : List UInt8)
   /-- An entropy-source signature (eq. `vrfsigcheck`) on the seal's output `y`. -/
   | entropy (j : Fin n) (y : List UInt8)
+  /-- An audit signature (GP §17.3) under the same Bandersnatch key: $s_0$ (eq. `initialaudit`,
+      $x = \mathcal{Y}(\mathbf{H}_V)$) or $s_n(w)$ (eq. `latertranches`,
+      $x = \mathcal{Y}(\mathbf{H}_V) \frown \mathcal{H}(w) \mathbin{+\!\!+} n$), with context
+      $\mathsf{X}_U \frown x$ and empty message. Any `x` is allowed, so the oracle covers every audit
+      context (`initialContext_audit`, `laterContext_audit`). -/
+  | audit (j : Fin n) (x : List UInt8)
 
 /-- The query as the VRF operation it is, with the model's contexts (`JAM.ticketContext`,
-`JAM.Xfallback`, `JAM.Xentropy`). -/
+`JAM.Xfallback`, `JAM.Xentropy`, `JAM.Auditing.Xaudit`). -/
 def SafroleQuery.toVrf {n : ℕ} : SafroleQuery n → VrfQuery n
   | .ticket j ring η e => .ringProve j ring (ticketContext η e.val) []
   | .ticketSeal j η e h => .sign j (ticketContext η e.val) h
   | .fallbackSeal j η h => .sign j (Xfallback ++ η) h
   | .entropy j y => .sign j (Xentropy ++ y) []
+  | .audit j x => .sign j (Auditing.Xaudit ++ x) []
 
 /-- Whether a query is validator `j`'s ticket, or ticket seal, for $(\eta, e)$. -/
 def SafroleQuery.touches {n : ℕ} (j : Fin n) (η : List UInt8) (e : Fin 256) : SafroleQuery n → Bool
@@ -162,8 +171,8 @@ def SafroleQuery.touches {n : ℕ} (j : Fin n) (η : List UInt8) (e : Fin 256) :
   | _ => false
 
 /-- **The ticket-anonymity adversary.** It sees the honest validators' Bandersnatch keys and may
-ask any honest validator for tickets, seals and entropy signatures on entropy and headers of its
-choice. It names a ring $\gamma'_P$ (with keys of its own if it likes), an entropy $\eta'_2$, an
+ask any honest validator for tickets, seals, entropy signatures and audit signatures ($s_0$,
+$s_n(w)$, GP §17.3) on entropy, headers and audit contexts of its choice. It names a ring $\gamma'_P$ (with keys of its own if it likes), an entropy $\eta'_2$, an
 entry index $e$ and two honest validators $i_0 \ne i_1$ in the ring, and receives both
 validators' tickets-extrinsic entries for $(\eta'_2, e)$, `i_b`'s first. It must never obtain
 `i₀`'s or `i₁`'s ticket or ticket seal for that $(\eta, e)$ through its oracles: the seal is

@@ -509,8 +509,9 @@ and the later tranches under ELVES's adaptive crash corruptions (the last subsec
   $\Pr[\text{attack}] \le E[q^Y] = e^{-\tau(1-q)}$ with $Y \sim \text{Pois}(\tau)$. The event bounded
   here is exactly that no honest validator selects the report.
 * **Safrole** (ticket anonymity, which reduces to Ring-VRF anonymity and needs oracle games) is not
-  covered. Oracle-game claims will need VCVio, which comes back to Adam for approval first
-  (2026-12-22).
+  covered. VCVio, for oracle games, was approved on 2026-12-22 and is a dependency of `proofs/`
+  (library `SafroleProofs`, empty so far). The ticket-anonymity statements are awaiting Adam's
+  decision.
 
 ### Later tranches under adaptive crashes (`LaterTranches.lean`)
 

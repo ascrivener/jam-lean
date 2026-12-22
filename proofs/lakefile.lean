@@ -12,6 +12,11 @@ package «jam-proofs» where
 
 require «jam-lean» from ".."
 
+/-- VCVio (Verified-zkEVM/VCV-io, Apache-2.0): oracle computations and cryptographic games
+(Adam, 2026-12-22). Listed before Mathlib: Lake resolves requirements in reverse order, so the
+Mathlib pin below stays authoritative (VCVio v4.36.0 pins the same commit). -/
+require VCVio from git "https://github.com/Verified-zkEVM/VCV-io" @ "v4.36.0"
+
 require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"
 
 /-- Erasure coding (GP v0.8.1 Appendix H): recovery inverts encoding. -/
@@ -22,3 +27,8 @@ lean_lib ErasureProofs
     `docs/security.md`, tier 2). -/
 @[default_target]
 lean_lib AuditProofs
+
+/-- Safrole ticket anonymity (GP v0.8.1 §6.7, Appendix G; `docs/security.md`, tier 2). Empty
+until the statements are settled; for now it only builds the VCVio modules they will use. -/
+@[default_target]
+lean_lib SafroleProofs

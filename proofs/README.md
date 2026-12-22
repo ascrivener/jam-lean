@@ -59,3 +59,31 @@ The assumptions and what is not covered are in `docs/security.md`, "Tier 2".
 | `ShuffleMiss` | `missCount_le`: an exact count, in naturals, of the sequences in $[0,M)^n$ for which $\mathcal{F}$ leaves a given element out of its first $k$ items. |
 | `Soundness` | `prob_no_honest_tranche0_le`, `audit_escape_tranche0` (under Mathlib's uniform measure `Measure.uniformOfFinset` on all validators' draws; idealised: uniform shuffle numbers), `audit_escape_tranche0_full` (< 2⁻²⁹ for 1023 validators, 341 cores), `eps0_two`. |
 | `LaterTranches` | Later tranches under ELVES's adaptive crash corruptions: `laterSelected_eq_num`, `chain_subset_ann` and `escape_of_audited` (deterministic), `sum_F_succ_le` and `sum_F_zero_le` (the branching bound), `audit_escape_adaptive`, `pLater_ge`, `hx_of_linear`, `audit_escape_adaptive_full` (< 2⁻¹³ for 1023 validators, 341 cores, α + β ≤ 341). |
+
+## `SafroleProofs`: Safrole ticket anonymity (GP v0.8.1 §6.7, Appendix G; security tier 2)
+
+Namespace `JAM.Safrole.Proofs`. Empty for now: `SafroleProofs.lean` only imports the VCVio
+modules that the ticket-anonymity games will be written in, so that CI builds them. The statements
+are awaiting Adam's decision (2026-12-22).
+
+## Dependencies
+
+Besides the root package (by path), `lakefile.lean` requires:
+
+| Package | Pin | Licence | Brought in by |
+| --- | --- | --- | --- |
+| Mathlib | tag `v4.36.0` (fc4f59e) | Apache-2.0 | direct (Adam, 2026-11-26) |
+| VCVio (Verified-zkEVM/VCV-io) | tag `v4.36.0` (8781bec) | Apache-2.0 | direct (Adam, 2026-12-22) |
+| PolyFun (Verified-zkEVM/PolyFun) | 528b3b1 | Apache-2.0 | VCVio |
+| QuantumFoundations (lean-crypto-foundations) | 5ecbeec | Apache-2.0 or MIT | VCVio |
+| cslib (leanprover/cslib) | tag `v4.36.0` (22b3963) | Apache-2.0 | VCVio |
+| batteries, aesop, Qq, plausible, ProofWidgets4, import-graph, LeanSearchClient | as in `lake-manifest.json` | Apache-2.0 | Mathlib |
+| Cli (leanprover/lean4-cli) | tag `v4.36.0` | MIT | Mathlib, VCVio |
+
+VCVio pins the same Mathlib commit as this package, and `require VCVio` comes before `require
+mathlib` so that the Mathlib pin here is the one Lake keeps. VCVio is not in Mathlib's cache, so
+`lake build` compiles the VCVio modules that `SafroleProofs` imports (and their PolyFun and cslib
+imports) from source. VCVio's `extern_lib` C backends sit in git submodules that Lake does not
+fetch for a dependency; they become empty stubs and only an executable would link them, and this
+package has none. Its source contains no `axiom`, `sorry`, `native_decide`, `implemented_by` or
+`bv_decide`; its three `partial def`s are in tactic code, not in proofs.

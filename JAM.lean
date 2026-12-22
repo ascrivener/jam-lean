@@ -105,6 +105,6 @@ Built on `PVM` (Appendix A).
 * `JAM.Theorems.Safrole` — Safrole invariants: $\gamma'_A$ sorted, unique and bounded by $\mathsf{E}$; $Z$ a permutation; $|\gamma'_S| = \mathsf{E}$; $\eta'$ and key well-formedness
 * `JAM.Theorems.Auditing` — auditing invariants: $\mathcal{F}$ a permutation, tranche 0 draws at most ten distinct cores, no no-shows no escalation, $\mathbf{U}$ monotone in $J_\top$ and the §10 verdict link
 * `JAM.Theorems.CheckedIndex` — the spec definitions rewritten without unchecked indexing (`a[i]!`) equal their earlier forms (Sha512, state keys, `Decoder.byte`; Blake2b, Keccak and the erasure code in `JAM.Theorems.CheckedIndex.Blake2b`, `.Keccak` and `.Erasure`)
-* `JAM.BestChain` — the best chain (§19): acceptable blocks (19.1)–(19.3) with the §17.3 disregard rule, the ticketed metric $m$ (19.4), the best heads and the §5 timeslot rule
-* `JAM.Theorems.BestChain` — best-chain facts: best heads are acceptable, extend the finalized block and maximise $m$; independence from store order
+* `JAM.BestChain` — the best chain (§19): acceptable blocks (19.1)–(19.3) with the §17.3 disregard rule, the ticketed metric $m$ (19.4), the best heads, the voting rule from a GRANDPA base block (`votingHeads`) and the §5 timeslot rule
+* `JAM.Theorems.BestChain` — best-chain facts: best heads are acceptable, extend the finalized block and maximise $m$; independence from store order; the voting rule's totality and its exact waits
 -/

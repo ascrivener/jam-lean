@@ -166,6 +166,42 @@ For the single head {api}`JAM.BestChain.bestHead?` picks, {api}`JAM.BestChain.be
 {api}`JAM.BestChain.bestHead?_extends_finalized` and {api}`JAM.BestChain.bestHead?_maximal` state that it is
 acceptable, satisfies {eq}`19.1`, and maximises $`m`.
 
+# The best chain as a Grandpa voting rule
+%%%
+tag := "bestchain-voting"
+%%%
+
+Grandpa asks each voter for a *voting rule*: a function that takes a base block $`E` and returns the
+head of a chain containing it. In each round an honest voter prevotes for "the head of the best chain
+containing" its estimate $`E` of the previous round, which can be later than its own finalized block
+$`\mathbf{H}^\natural`. §19 defines the best block only from $`\mathbf{H}^\natural`. The model generalises it
+(note v0.8.1-A91) and keeps $`\mathbf{H}^\natural` as the boundary of finality: the heads for base $`E`
+are the acceptable blocks, exactly as above, whose chain also contains $`E`, and among those the ones
+with the largest $`m`. When there is none the voter has nothing to vote for: the rule *waits*.
+
+{leanSource JAM.BestChain.votingHeads}
+
+At $`E = \mathbf{H}^\natural` it is the best chain of §19:
+
+{mathdoc JAM.BestChain.votingHeads_finalized}
+
+The rule returns a head when $`E` is known, extends $`\mathbf{H}^\natural`, is audited (per the reading of
+{eq}`19.2`; under `chain`, every unfinalized ancestor of $`E` too), has no unfinalized
+ancestor at an equivocated timeslot and no disregarded ancestor; it waits exactly when no acceptable
+block has $`E` in its chain:
+
+{mathdoc JAM.BestChain.votingHeads_ne_nil}
+
+{mathdoc JAM.BestChain.votingHeads_eq_nil_iff}
+
+For a base that is not yet finalized, under the `chain` reading of {eq}`19.2`, the wait is a
+condition on $`E` alone: a head exists iff $`E`'s own block is acceptable. Under the `head` reading it
+is not: an unaudited $`E` whose child is audited still has a head.
+
+{mathdoc JAM.BestChain.votingHeads_chain_ne_nil_iff}
+
+Grandpa's own rule is total, and the paper does not say what a voter does when GP's rule waits.
+
 # Readings chosen
 %%%
 tag := "bestchain-readings"
@@ -193,6 +229,14 @@ model's [notes on the paper](https://github.com/ascrivener/jam-lean/blob/main/do
   lets nodes keep only the headers of the last 24 hours. The model counts the ancestors in the store.
   Every acceptable block extends $`\mathbf{H}^\natural`, so the ancestors from $`\mathbf{H}^\natural` back add the same amount to every
   candidate, as long as the store holds $`\mathbf{H}^\natural`'s ancestors consistently.
+* *A base block other than $`\mathbf{H}^\natural` (note v0.8.1-A91).* Grandpa needs the best chain containing
+  an arbitrary base block, which §19 does not define. The model keeps $`\mathbf{H}^\natural` as the boundary
+  of finality and adds the base as a condition ({ref "bestchain-voting"}[above]). Putting the base in
+  place of $`\mathbf{H}^\natural` instead would exempt the base's unfinalized chain from {eq}`19.3` and
+  from the `chain` reading of {eq}`19.2`. A third reading takes §19's "the chain on which the
+  participant should make Grandpa votes" literally: vote for $`\mathbf{B}^\flat` (computed from
+  $`\mathbf{H}^\natural`) if its chain contains the base, and wait otherwise. It waits wherever the best
+  block is on another fork than the base, where the model still returns the best heads through the base.
 * *Following parents.* The model follows a parent link only when the parent is in the store and
   has a smaller timeslot. A valid block always satisfies the timeslot condition {eq}`5.8`, and it makes
   the recursion well founded.

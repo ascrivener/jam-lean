@@ -99,6 +99,39 @@ def equivFinal := base ++ [blk 8 0 2 true]
 #guard bestHeads .head base 99 = []
 #guard bestHead? .head base 99 = none
 
+/-! ## The voting rule from a base block (note v0.8.1-A91)
+
+`votingHeads r bs fin E`: the best acceptable heads (relative to the finalized block `fin`) whose
+chain contains `E`. -/
+
+-- At E = 𝐇^♮ it is the best chain; from base 1 or 2 the rule stays on 1's fork although 5 has the
+-- larger m.
+#guard votingHeads .head base 0 0 = bestHeads .head base 0
+#guard votingHeads .head base 0 1 = [1, 2, 3]
+#guard votingHeads .head base 0 2 = [2, 3]
+#guard votingHead? .chain base 0 4 = some 5
+-- A finalized base gives the best chain (`votingHeads_of_finalized`).
+#guard votingHeads .head base 1 0 = bestHeads .head base 1
+-- Wait: an unknown base, and a base on a fork that conflicts with 𝐇^♮.
+#guard votingHeads .head base 0 99 = []
+#guard votingHeads .head base 1 4 = []
+-- Wait under the chain reading: the base 4 is unaudited (`votingHeads_chain_ne_nil_iff`). Under the
+-- head reading only the head's own 𝐔 counts, so the audited child 5 is still a head: there the
+-- wait is not a condition on E alone.
+#guard votingHeads .chain unaudited4 0 4 = []
+#guard votingHeads .head unaudited4 0 4 = [5]
+-- Wait: the base's unfinalized chain has an equivocation (2 and 7 at slot 2), or a disregarded block.
+#guard votingHeads .head equiv 0 3 = []
+#guard votingHeads .head disputed4 0 5 = []
+-- The readings A91 sets aside. E in place of 𝐇^♮: E's own unfinalized chain is exempt, so these
+-- return heads where the model waits.
+#guard bestHeads .head equiv 3 = [3]
+#guard bestHeads .chain unaudited4 4 = [5]
+-- 𝐁^♭ from 𝐇^♮, used only if its chain contains E: 𝐁^♭ = 5 is not on 1's fork, so it waits for
+-- E = 1 and E = 2, where the model returns [1, 2, 3] and [2, 3] (above).
+#guard (bestHead? .head base 0).all (fun h => (hashesOf base h).contains 1) = false
+#guard (bestHead? .head base 0).all (fun h => (hashesOf base h).contains 2) = false
+
 /-! ## Order independence -/
 
 #guard bestHeads .head base.reverse 0 = [5]

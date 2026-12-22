@@ -39,6 +39,9 @@ tests).
   (`ticketedOf`).
 * $\mathbf{B}^\flat$: an acceptable block maximising $m$ (`bestHeads`, all of them; the paper sets
   no tie-break, note v0.8.1-A24; `bestHead?` takes the first in store order).
+* GRANDPA's voting rule $A(v, s, E)$ (arXiv 2007.01560 §2.2, step 3): the best acceptable heads
+  whose chain contains a base block $E$ (`votingHeads`; note v0.8.1-A91: §19 defines only
+  $E = \mathbf{H}^\natural$).
 * §5, the timeslot rule
   $P(\mathbf{H})_T < \mathbf{H}_T \land \mathbf{H}_T \cdot \mathsf{P} \leq \mathcal{T}$ (`slotTimely`).
 
@@ -51,7 +54,9 @@ Every best head is acceptable, extends $\mathbf{B}^\natural$ and maximises $m$ a
 (`mem_bestHeads_iff`), the set of best heads does not depend on the order of the store when hashes
 are unique (`mem_bestHeads_perm`), the finalized block is acceptable when audited and undisputed
 so a best head then exists (`bestHeads_ne_nil`), and a child adds its own $\mathbf{T}$ to $m$
-(`metric_child`).
+(`metric_child`). The voting rule from a base $E$ is total when $E$'s block is acceptable
+(`votingHeads_ne_nil`) and waits exactly when no acceptable block contains $E$
+(`votingHeads_eq_nil_iff`, `votingHeads_chain_ne_nil_iff`).
 -/
 
 namespace JAM.BestChain
@@ -175,5 +180,22 @@ def bestHeads (r : AuditReading) (bs : List (BlockInfo H)) (fin : H) : List H :=
     tie-break, note v0.8.1-A24), `none` when no block is acceptable. -/
 def bestHead? (r : AuditReading) (bs : List (BlockInfo H)) (fin : H) : Option H :=
   (bestHeads r bs fin).head?
+
+/-- GP's best chain as a GRANDPA voting rule $A(v, s, E)$ (note v0.8.1-A91): the hashes of the
+    acceptable blocks of the store (acceptable relative to $\mathbf{H}^\natural$ = `fin`, exactly as in
+    `bestHeads`) whose ancestry contains the base block $E$, maximising $m$ (19.4) among those, in
+    store order. GRANDPA's step 3 has an honest voter "prevote for the head of the best chain
+    containing $E_{r-1,v}$", and §19 defines the best chain only from $\mathbf{H}^\natural$; this keeps
+    $\mathbf{H}^\natural$ as the boundary of finality for (19.2) and (19.3) and adds $E$ as a base. At
+    $E = \mathbf{H}^\natural$ it is `bestHeads` (`votingHeads_finalized`). Empty means the voter has no
+    block to vote for ("wait"; `votingHeads_eq_nil_iff`). -/
+def votingHeads (r : AuditReading) (bs : List (BlockInfo H)) (fin E : H) : List H :=
+  let acc := bs.filter fun b => acceptable r bs fin b && decide (E ∈ (ancestry bs b).map (·.hash))
+  let M := maxMetric bs acc
+  (acc.filter fun b => metric bs b = M).map (·.hash)
+
+/-- One head of `votingHeads`: the first in store order (note v0.8.1-A24), `none` to wait. -/
+def votingHead? (r : AuditReading) (bs : List (BlockInfo H)) (fin E : H) : Option H :=
+  (votingHeads r bs fin E).head?
 
 end JAM.BestChain

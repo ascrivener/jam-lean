@@ -480,10 +480,25 @@ and 88 gas, with no per-octet rate (Appendix I), while the other variable-length
 gas per KiB or more. Eq. 14.6 bounds the two only together with the work items, by
 $\mathsf{W}_I = 13{,}791{,}360$ octets; the 64 octets each in eq. 14.8 are an assumption of the
 derivation, not a limit. So one call can copy about 13.8 MB for about 200 gas, and $\mathsf{G}_R$
-(5 s at 4.7 GHz) allows about $10^8$ such calls: roughly 20–45 h of copying at 10–20 GB/s. In $\Psi_I$, $\mathsf{G}_I$ (50 ms) allows about $10^6$, roughly 15–30 min. The model
+(5 s at 4.7 GHz) allows about $1.1 \cdot 10^8$ such calls: at 0.7–1.2 ms per copy, roughly 20–40 h. In $\Psi_I$, $\mathsf{G}_I$ (50 ms) allows about $1.1 \cdot 10^6$, roughly 13–22 min (figures as checked on the issue). The model
 follows the paper as written (`CgasY`, `hostFetch`); reported upstream as
 [gavofyork/graypaper#615](https://github.com/gavofyork/graypaper/issues/615). No vector
 distinguishes a reading (`docs/vectors/readings-inventory.md`, A90).
+
+### Gaps not filed upstream
+
+Two further pricing gaps were considered and not filed:
+
+* **Refine memory.** Nothing bounds the total memory of a refine invocation: `machine` allows 63
+  inner machines and `pages` up to $2^{20}$ pages (4 GiB) in each, so the total can reach about
+  64× the outer machine's 4 GiB, against the virtual core of §20 ("up to 2GB in RAM"). Not filed:
+  the paper already marks paging and memory limits as to do (a comment in the v0.8.1 source,
+  `pvm.tex`:1167–1169).
+* **`write` values.** $\Omega_W$ charges 216 gas per KiB of value (Appendix I), below the cost of
+  hashing the values into the state root with Blake2b: about 15–33× single-threaded, about 1–2×
+  $\mathsf{G}_T$ across 16 cores at block scale, and bounded in volume by the deposit. Not filed:
+  weak once parallelism is counted, and the open re-pricing PR gavofyork/graypaper#591 raises the
+  rate to 865 gas per KiB.
 
 ## Tier 2: audit soundness (`proofs/AuditProofs/`)
 

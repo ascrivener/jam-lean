@@ -480,7 +480,7 @@ and 88 gas, with no per-octet rate (Appendix I), while the other variable-length
 gas per KiB or more. Eq. 14.6 bounds the two only together with the work items, by
 $\mathsf{W}_I = 13{,}791{,}360$ octets; the 64 octets each in eq. 14.8 are an assumption of the
 derivation, not a limit. So one call can copy about 13.8 MB for about 200 gas, and $\mathsf{G}_R$
-(5 s at 4.7 GHz) allows about $1.1 \cdot 10^8$ such calls: at 0.7–1.2 ms per copy, roughly 20–40 h. In $\Psi_I$, $\mathsf{G}_I$ (50 ms) allows about $1.1 \cdot 10^6$, roughly 13–22 min (figures as checked on the issue). The model
+(5 s at 4.7 GHz) allows about $1.2 \cdot 10^8$ such calls: at about 200 gas per call and 0.7–1.2 ms per copy, roughly 23–39 h. In $\Psi_I$, $\mathsf{G}_I$ (50 ms) allows about $1.2 \cdot 10^6$, roughly 14–24 min. The model
 follows the paper as written (`CgasY`, `hostFetch`); reported upstream as
 [gavofyork/graypaper#615](https://github.com/gavofyork/graypaper/issues/615). No vector
 distinguishes a reading (`docs/vectors/readings-inventory.md`, A90).

@@ -172,8 +172,9 @@ def SafroleQuery.touches {n : ℕ} (j : Fin n) (η : List UInt8) (e : Fin 256) :
 
 /-- **The ticket-anonymity adversary.** It sees the honest validators' Bandersnatch keys and may
 ask any honest validator for tickets, seals, entropy signatures and audit signatures ($s_0$,
-$s_n(w)$, GP §17.3) on entropy, headers and audit contexts of its choice. It names a ring $\gamma'_P$ (with keys of its own if it likes), an entropy $\eta'_2$, an
-entry index $e$ and two honest validators $i_0 \ne i_1$ in the ring, and receives both
+$s_n(w)$, GP §17.3) on entropy, headers and audit contexts of its choice. It names a ring
+$\gamma'_P$ (with keys of its own if it likes), an entropy $\eta'_2$, an entry index $e$ and two
+honest validators $i_0 \ne i_1$ in the ring, and receives both
 validators' tickets-extrinsic entries for $(\eta'_2, e)$, `i_b`'s first. It must never obtain
 `i₀`'s or `i₁`'s ticket or ticket seal for that $(\eta, e)$ through its oracles: the seal is
 signed under the author's own key (eq. `ticketconditiontrue`), so the owner of a ticket is public

@@ -511,7 +511,7 @@ estimates, safety) is not modelled, and no network model is used. The definition
 | Theorem | GP v0.8.1 | What it proves |
 |---|---|---|
 | `finality_honest_audit` | §17.3, §19 | Let `c` be a commit for $B$: precommits for blocks $\ge B$, from distinct voters of the voter set, at least `threshold` of them. Suppose at most $f$ voters are not honest, $2f+1 \le$ `threshold`, the block order is transitive, and honest voters follow the **voting discipline**. Then at least $f+1$ precommits of `c`, from distinct honest voters, were each cast with every unfinalized block of $\mathrm{chain}(B)$ audited ($\mathbf{U} = \top$) in that voter's view at its vote. |
-| `finality_honest_audit_supermajority` | §17.3, §19 | The same with $n$ explicit, under the **strict** $3f < n$ and a threshold above $(n+f)/2$. |
+| `finality_honest_audit_supermajority` | §17.3, §19 | The same with $n$ = the voter list's length, under $3f \le n$ (which includes GRANDPA's strict $3f < n$) and a threshold above $(n+f)/2$. |
 | `chainAudited_of_acceptable` | §19, (19.2) | A node that precommits only to blocks §19 accepts under the `chain` reading of (19.2) (note v0.8.1-A21) meets the discipline in its own store's view (`storeLe_trans`: that view's block order is transitive). |
 
 ### The hypotheses
@@ -523,8 +523,9 @@ estimates, safety) is not modelled, and no network model is used. The definition
   precommit $g(V_{r,v})$, and GP v0.8.1 does not say what a voter does when that block is unaudited.
 * **At most $f$ voters of the voter set are not honest**, with $2f+1 \le$ `threshold`. The voter set is
   a parameter: GP v0.8.1 does not specify GRANDPA's voter set (searched all of `text/*.tex` for
-  `grandpa`, `vote`, `voter` and `finali`). The `supermajority` form uses the strict $3f < n$ that
-  GRANDPA assumes, not the non-strict bound of `verdict_has_honest_judge`. GRANDPA's published
+  `grandpa`, `vote`, `voter` and `finali`). The `supermajority` form asks only $3f \le n$, so it
+  covers the strict $3f < n$ that GRANDPA assumes: with a threshold above $(n+f)/2$ strictness is not
+  needed. GRANDPA's published
   analysis (arXiv 2007.01560 §3.1) fixes $3f+1$ voters; JAM's $\mathsf{V}$ is not of that form, so the
   threshold is a parameter, and any threshold above $(n+f)/2$ gives the result.
 * **Signatures are abstracted.** A precommit's voter is its attribution, taken as given. Crypto enters
@@ -537,13 +538,22 @@ estimates, safety) is not modelled, and no network model is used. The definition
 
 * **Nothing probabilistic.** $\mathbf{U} = \top$ in a view does not mean the block's reports are valid:
   with A8 (`audited_of_empty_tranche`) it can hold with no judgment at all. The value lies in
-  composing with tier 2, which is not done yet. The composition would go like this. For each report $w$
-  that $\mathrm{chain}(B)$ makes available, pick one honest voter's view (one of the $f+1$) as a function
-  of the draws. `audit_escape_tranche0` allows a view that "may depend on the draws in any way", so a
-  view chosen after the fact is covered, provided every honest voter's view satisfies H1–H3 at its vote
-  (`audit_escape_tranche0_upto` when the voters' tranches differ). Union over the reports. The audit
-  argument needs only one honest view, not $f+1$, and needs no assumption that the voter set is the
-  validator set: H1–H3 are about the validators' messages in the view, whoever holds it.
+  composing with tier 2, which is not done yet. The composition would go like this, with some
+  plumbing. For a bad report $w$, pick one honest voter's view (one of the $f+1$) as a function of the
+  draws: the first that counts $w$ as audited, with a fallback for draws where none does that also
+  satisfies H1–H3 (one exists: announced and negative are the honest selectors, positive is empty;
+  with `audit_escape_tranche0_upto` define it per tranche). Simpler still: apply
+  `no_honest_tranche0_of_audited` to the chosen view and then `prob_no_honest_tranche0_le`. This
+  needs every honest voter's view to satisfy H1–H3 at its vote. Then take a union bound over all bad
+  reports the adversary makes available (a set fixed before their draws; $K$ reports cost
+  $K\varepsilon$), not over $\mathrm{chain}(B)$, which may be chosen after the draws. Two honesty
+  assumptions are in play: at most $f$ voters not honest here, and tier 2's $3(\mathsf{V} - |H|) \le
+  \mathsf{V}$ among validators. The audit argument needs only one honest view, not $f+1$, and needs no
+  assumption that the voter set is the validator set: H1–H3 are about the validators' messages in
+  the view, whoever holds it.
+* **Blocks a voter's view already counts as finalized** are not covered: the view's `finalized` is
+  unconstrained (a view that counts everything finalized meets the discipline for free), and
+  relating it to earlier commits (an induction over finality) is not proved.
 * **No safety or liveness of GRANDPA**, and nothing about conflicting finalized blocks.
 * **Views disagree.** The result is per view and at the time of each vote. §17.1: "there may not be
   consensus at the time that the block gets finalized". A finalized block that a view later judges

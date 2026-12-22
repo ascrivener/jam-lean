@@ -182,13 +182,15 @@ section):
   every unfinalized block of $\mathrm{chain}(B)$ audited in that voter's view (`finality_honest_audit`).
   **Hypotheses**, all explicit: the block order is transitive; at most $f$ voters of the voter set (a
   parameter, not assumed to be $\kappa$) are not honest; $2f+1 \le$ threshold, or in
-  `finality_honest_audit_supermajority` the strict $3f < n$ with threshold $> (n+f)/2$; and the
+  `finality_honest_audit_supermajority` $3f \le n$ (covering GRANDPA's strict $3f < n$) with threshold $> (n+f)/2$; and the
   **voting discipline** (`Disciplined`: an honest voter precommits to $t$ only with every unfinalized
   block of $\mathrm{chain}(t)$ audited in its view; §17.3 with the chain reading of (19.2), A21),
   assumed, not derived. Signatures are abstracted (vote attribution as given; forgery is the reduction).
   A voter that precommits only to blocks §19 accepts under the `chain` reading meets the discipline in
   its store's view (`chainAudited_of_acceptable`, `storeLe_trans`). Not proved: the composition with
-  tier 2 (`audit_escape_tranche0`), and GRANDPA safety.
+  tier 2 (`audit_escape_tranche0`), and GRANDPA safety. Blocks of $\mathrm{chain}(B)$ that a voter's
+  view already counts as finalized are not covered: the view's `finalized` is unconstrained, and
+  relating it to earlier commits (an induction over finality) is not proved.
 - Security, authorization (`JAM/Theorems/Security/Authorization.lean`, GP v0.8.1 §6.4, §10,
   §11.2, §11.4; `docs/security.md`), for an accepted block under **any** crypto `c` and with no
   crypto hypothesis: every guarantee has 2–3 credentials from distinct validators assigned to its

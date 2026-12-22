@@ -10,7 +10,8 @@ $\mathrm{chain}(B)$ audited (`finality_honest_audit`). No GRANDPA safety and no 
 
 * `finality_honest_audit`: the counting core, under `2 * f + 1 ≤ threshold`.
 * `finality_honest_audit_supermajority`: the same with the voter count $n$ explicit, under
-  $3f < n$ (strict) and GRANDPA's supermajority $2 \cdot \mathit{threshold} > n + f$.
+  $3f \le n$ (so GRANDPA's strict $3f < n$ in particular) and GRANDPA's supermajority
+  $2 \cdot \mathit{threshold} > n + f$.
 * `chainAudited_of_acceptable`, `storeLe_trans`: a node that precommits only to blocks §19 accepts
   under the `chain` reading of (19.2) (note v0.8.1-A21) meets the discipline in its own store's view,
   whose block order is transitive.
@@ -56,7 +57,7 @@ end Counting
     * `hbad`: at most $f$ voters of the voter set are not honest (the voter set is a parameter: GP does
       not specify GRANDPA's voter set, so it need not be $\kappa$; `voters` may repeat a voter, which only
       weakens `hbad`);
-    * `hth`: $2f + 1 \le \mathit{threshold}$ (implied by $3f < n$ and GRANDPA's supermajority,
+    * `hth`: $2f + 1 \le \mathit{threshold}$ (implied by $3f \le n$ and GRANDPA's supermajority,
       `finality_honest_audit_supermajority`);
     * `hdis`: the voting discipline of §17.3 with the chain reading of (19.2) (note v0.8.1-A21) holds
       for the commit's honest precommits (`Disciplined`), a behavioural hypothesis, not derived.
@@ -66,7 +67,12 @@ end Counting
     No GRANDPA safety, round structure or network model is assumed. The result is per view and at the
     time of each vote: views may disagree (§17.1: "there may not be consensus at the time that the block
     gets finalized"), and with A8 (`audited_of_empty_tranche`) $\mathbf{U} = \top$ can hold with no
-    judgment at all, so the strength of the result lies in its composition with tier 2. -/
+    judgment at all, so the strength of the result lies in its composition with tier 2.
+
+    Blocks of $\mathrm{chain}(B)$ that a voter's view already counts as finalized are not covered: the
+    view's `finalized` is unconstrained, and relating it to earlier commits (an induction over
+    finality) is not proved. $\mathrm{chain}(B)$ is $\{a \mid a \le B\}$; `le` need not be reflexive
+    (`storeLe` is, for known blocks). -/
 theorem finality_honest_audit {V H : Type} {le : H → H → Prop}
     (htrans : ∀ a b t, le a b → le b t → le a t)
     {voters : List V} {honest : V → Bool} {f threshold : Nat}
@@ -88,17 +94,18 @@ theorem finality_honest_audit {V H : Type} {le : H → H → Prop}
     obtain ⟨hpc, hh⟩ := List.mem_filter.mp hp
     refine ⟨hh, fun a ha hfin => hdis p hpc hh a (htrans a B p.target ha (hc.above p hpc)) hfin⟩
 
-/-- `finality_honest_audit` with the voter count explicit: $n$ distinct voters, at most $f$ of them not
-    honest, the **strict** bound $3f < n$ (GRANDPA's $f < n/3$; jam-lean's disputes theorems use the
-    non-strict `3 * bad.length ≤ |k|`), and a threshold above $(n + f)/2$ (GRANDPA's supermajority).
+/-- `finality_honest_audit` with the voter count explicit: $n$ = `voters.length`, at most $f$ voters not
+    honest, $3f \le n$, which covers GRANDPA's strict $f < n/3$ as a special case (the result does not
+    need strictness, since $2 \cdot \mathit{threshold} > n + f \ge 4f$ already gives
+    $\mathit{threshold} \ge 2f + 1$), and a threshold above $(n + f)/2$ (GRANDPA's supermajority).
     GRANDPA's published analysis (arXiv 2007.01560 §3.1) fixes $3f + 1$ voters; JAM's $\mathsf{V}$ is not
     of that form, so the threshold is a parameter here: any threshold with $2 \cdot \mathit{threshold} > n + f$ gives it. All
     hypotheses of `finality_honest_audit` other than `hth` are kept. `_hn` records that $n$ is the size of
-    the voter set; the proof needs only $3f < n$ and $n + f < 2 \cdot \mathit{threshold}$. -/
+    the voter set; the proof needs only $3f \le n$ and $n + f < 2 \cdot \mathit{threshold}$. -/
 theorem finality_honest_audit_supermajority {V H : Type} {le : H → H → Prop}
     (htrans : ∀ a b t, le a b → le b t → le a t)
     {voters : List V} {honest : V → Bool} {n f threshold : Nat}
-    (_hn : voters.length = n) (hf : 3 * f < n) (hthr : n + f < 2 * threshold)
+    (_hn : voters.length = n) (hf : 3 * f ≤ n) (hthr : n + f < 2 * threshold)
     (hbad : (voters.filter fun v => !honest v).length ≤ f)
     {B : H} {c : List (Precommit V H)} (hc : IsCommit le voters threshold B c)
     {viewAt : Precommit V H → AuditView H} (hdis : Disciplined le honest viewAt c) :

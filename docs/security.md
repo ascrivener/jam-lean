@@ -469,8 +469,21 @@ This is the "per-run overhead times the number of runs" that the argument above 
 Affected: every implementation of $\Delta_+$ as the paper defines it, this model included. The
 model follows the paper as written, with no switch or mode (CLAUDE.md, "the paper over conformance
 tooling"); the finding is reported upstream as
-[gavofyork/graypaper#614](https://github.com/gavofyork/graypaper/issues/614). Acknowledged in the Gray Paper Matrix channel on 2026-12-22 by a Parity engineer as a known issue: the transfer gas cost does not currently account for this. No vector is
+[gavofyork/graypaper#614](https://github.com/gavofyork/graypaper/issues/614). Acknowledged in the Gray Paper Matrix channel on 2026-12-22 by a Parity engineer as a known issue: the transfer gas cost does not currently account for this. Found independently and earlier by a Parity-commissioned audit of the Gray Paper, whose findings are not public; acknowledged on the issue (2026-12-22), where it is tracked. Parity reports that transfer and compilation costs are the main known gaps, and the gas model is being reworked. No vector is
 published for it (`docs/vectors/readings-inventory.md`, A89).
+
+### Fetches that cost little gas (GP issue #615, upstream note v0.8.1-A90)
+
+A second gap of the same kind is in refine and $\Psi_I$. `fetch` cases 8 and 9 return the
+authorizer configuration $\mathbf{p}_f$ and the authorization token $\mathbf{p}_j$ for a flat 84
+and 88 gas, with no per-octet rate (Appendix I), while the other variable-length cases charge 96
+gas per KiB or more. Eq. 14.6 bounds the two only together with the work items, by
+$\mathsf{W}_I = 13{,}791{,}360$ octets; the 64 octets each in eq. 14.8 are an assumption of the
+derivation, not a limit. So one call can copy about 13.8 MB for about 200 gas, and $\mathsf{G}_R$
+(5 s at 4.7 GHz) allows about $10^8$ such calls: roughly 20–45 h of copying at 10–20 GB/s. In $\Psi_I$, $\mathsf{G}_I$ (50 ms) allows about $10^6$, roughly 15–30 min. The model
+follows the paper as written (`CgasY`, `hostFetch`); reported upstream as
+[gavofyork/graypaper#615](https://github.com/gavofyork/graypaper/issues/615). No vector
+distinguishes a reading (`docs/vectors/readings-inventory.md`, A90).
 
 ## Tier 2: audit soundness (`proofs/AuditProofs/`)
 

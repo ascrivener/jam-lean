@@ -106,8 +106,9 @@ What GP does define about finality:
   (§10, `judgments.tex`:9) and "The specific strategy for chain selection is described fully in
   section 19". §19 itself does not mention verdicts or $\psi$; the link is only the §17.3 disregard
   rule.
-* **Offenders** do not feed into GRANDPA: nothing in GP removes a $\psi_O$ key from GRANDPA voting
-  (inference from the search above; it follows from GP not defining the voter set at all).
+* **Offenders** and GRANDPA: GP nulls offenders' keys to $\mathbf{K}_\varnothing$ in the incoming
+  validator set at an epoch change ($\Phi$, `safrole.tex`:115–147), but it doesn't say that GRANDPA's
+  voter set is $\kappa$, nor how an offender voting within the current epoch is treated (G3).
 
 ### 1.5 What GP delegates, and to what
 
@@ -314,12 +315,14 @@ published:
 
 ### 4.3 Gaps visible in the published proof (UNVERIFIED, mine)
 
-* **P1.** Lemma 4.2's key step is hedged in the printed text: "However, **possibly** using that round
-  $r-1$ is completable, it was impossible for $C_{r-1,v}$ to have a supermajority for any child of
-  $E_{r-1,v}$ …". The LaTeX source has the authors' own commented-out marker at that point:
-  "`?????? ... Need $E_{r-1,v} \geq g(V_{r-1,v})$ somehow?? ...`" (`grandpa.tex`:515–522). For
-  $n = 3f+1$ I believe the step can be completed from the definition of $E$ and of completability
-  (my argument, not checked). For other $n$ it fails: see G1.
+* **P1.** Lemma 4.2's key step is hedged in the printed text (`grandpa.tex`:523): "However,
+  **possibly** using that round $r-1$ is completable, it was impossible for $C_{r-1,v}$ to have a
+  supermajority for any child of $E_{r-1,v}$ on the same chain with $g(V_{v,r})$ …" (index typo
+  $V_{v,r}$ for $V_{r-1,v}$). The LaTeX source has the authors' own commented-out markers around it
+  (`grandpa.tex`:518–526): "`?????? ... Need $E_{r-1,v} \geq g(V_{r-1,v})$ somehow?? ...`". For
+  $n = 3f+1$ the step can be completed (independently checked): when $E < g(V)$, by $E$'s definition
+  and monotonicity; when $E = g(V)$, by counting, since $(n+f+1)/2 = 2f+1$ exactly. So it is a hedged
+  write-up, not a gap at $n = 3f+1$. Its only real failure is outside that scope: see G1.
 * **P2.** The definition of "impossible for any child of $B$" requires votes from "at least $2f+1$
   voters" and checks only children "appearing on the chain of any vote in $S$". That matches the
   supermajority threshold $(n+f+1)/2$ only when $n = 3f+1$. Lemma 4.4's proof says "$(n+f+1)/2 > 2f+1$",
@@ -354,10 +357,12 @@ published:
 **Formalise the safety core (candidate 3), scoped as in 4.4, and use a named hypothesis only until it
 lands.** Reasons:
 
-1. A hypothesis "GRANDPA as published is safe" doesn't literally cover JAM: the published protocol
-   is for $3f+1$ voters, and by G1 its Corollary 4.3 fails for both of JAM's validator counts. A
-   hypothesis would assume something the cited paper doesn't prove for these parameters.
-2. The proof has a step the printed text itself hedges (P1).
+1. The paper doesn't claim safety for JAM's $n$: its protocol is for $3f+1$ voters, and 1023 and 6
+   are not of that form. The natural generalisation of its proof fails there: Corollary 4.3 is false
+   at both counts (G1, independently confirmed). A hypothesis "GRANDPA as published is safe" would
+   assume something the cited paper doesn't prove for these parameters.
+2. The printed proof hedges a step (P1). It is completable for $n = 3f+1$, but this shows the write-up
+   needs a careful pass.
 3. The composition GP needs (vote-withholding discipline, the (header, root) payload, a partial
    voting rule) is a variant. A black-box hypothesis can't express "the variant is still safe" in a way
    that isn't vacuous (3.0 item 1).
@@ -371,29 +376,48 @@ voter count and thresholds as explicit parameters, and listed with G1 as an open
 
 ---
 
-## 5. Possible gaps or inconsistencies (all UNVERIFIED; nothing reported outward)
+## 5. Possible gaps or inconsistencies (nothing reported outward)
 
-Each needs an independent check before it counts (CLAUDE.md, "Quantitative findings are checked
-before they count"). None is in `docs/upstream-candidates.md`.
+An independent check (2026-12-22) confirmed G1 (as a scope gap), G4–G7, P2–P4 and the quotes. It
+folded G2 into P1 and G1, corrected G3's offender clause, and reclassified G8 as a caution. Nothing here
+is in `docs/upstream-candidates.md`. Adding anything there, or reporting it upstream, is Adam's
+decision.
 
-* **G1 (GRANDPA, thresholds for $n \ne 3f+1$; my counterexample).** Take $n = 6$ (the tiny chain), $f
-  = 1$ ($f < n/3$), so supermajority $= (n+f+1)/2 = 4$ and "impossible for any child" needs $2f+1 =
-  3$ voters. Honest $h_1..h_5$, Byzantine $b$. Round $r$: $h_1, h_2$ prevote and precommit parent $P$;
-  $h_3, h_4, h_5$ prevote and precommit child $B > P$; $b$ equivocates, showing $P$ to $h_1$ and $B$ to
-  $h_3$. $h_1$ sees prevotes $\{h_1{:}P, h_2{:}P, b{:}P, h_3{:}B\}$, so $g(V) = P$, and precommits
-  $\{h_1, h_2, b\}$ all for $P$, so $E_{r,h_1} = P$, and round $r$ is completable (3 voters, and no
-  child of $P$ appears in any vote). $h_3$ sees prevotes and precommits from $h_3, h_4, h_5, b$ all for
-  $B$ (4 = supermajority), so $B$ is finalised in round $r$. Then $E_{r,h_1} = P \not\ge B$, against
-  Corollary 4.3, with one Byzantine voter. The same pattern works for $n = 1023$, $f = 340$
-  (supermajority 682, $2f+1 = 681$; 341 honest + 340 Byzantine seen by $v$, 342 honest + 340
-  equivocations for $B$ = 682). In the $n = 6$ case I didn't find a safety violation (no conflicting
-  block can reach 4 votes there). So this is a **gap in the proof** for JAM's $n$, not a demonstrated
-  break of safety. A possible fix is to state completability with the supermajority count instead of
-  $2f+1$ (my guess, unchecked). GP cites the paper without fixing $f$ or the thresholds for its $V$.
-* **G2 (GRANDPA, Lemma 4.2).** The hedged step P1, even for $n = 3f+1$.
-* **G3 (GP §19, voter set).** GP doesn't define GRANDPA's voter set, its signing key, how the voter set
-  follows $\kappa$ across epochs on a forking chain, or whether $\psi_O$ offenders keep voting.
-  GRANDPA assumes "all participants agree on the voter sets" and doesn't treat set changes.
+* **G1 (scope gap: GRANDPA's result doesn't cover JAM's validator counts). Counterexample confirmed
+  by an independent check.** GRANDPA §3.1 (`grandpa.tex`:369) fixes "a set of $3f+1$ eligible
+  voters, $2f+1$ of which are assumed honest", so Lemma 4.2 and Corollary 4.3 are claimed only for
+  $n = 3f+1$. A hidden `\com` at `grandpa.tex`:304 acknowledges the issue: "(if $f \neq \lfloor
+  (n-1)/3 \rfloor$, then this is a misnomer …)". (i) JAM's $V$ (1023, and 6 on the tiny chain) are
+  both $\equiv 0 \pmod 3$, never $3f+1$, so the cited paper doesn't cover them. (ii) Instantiating
+  its general definitions at $n \ne 3f+1$ makes Corollary 4.3 false:
+  * $n = 6$, $f = 1$: supermajority $(n+f+1)/2 = 4$; "impossible for any child" needs $2f+1 = 3$
+    voters. Honest $h_1..h_5$, Byzantine $b$. Round $r$: $h_1, h_2$ prevote and precommit parent
+    $P$; $h_3, h_4, h_5$ prevote and precommit child $B > P$; $b$ equivocates, showing $P$ to $h_1$
+    and $B$ to $h_3$. $h_1$ sees prevotes $\{h_1{:}P, h_2{:}P, b{:}P, h_3{:}B\}$, so $g(V) = P$, and
+    precommits $\{h_1, h_2, b\}$ all for $P$, so $E_{r,h_1} = P$, and round $r$ is completable (3
+    voters, no child of $P$ in any vote). $h_3$ sees prevotes and precommits from $h_3, h_4, h_5, b$
+    all for $B$ (4), so $B$ is finalised in round $r$. Then $E_{r,h_1} = P \not\ge B$, with one
+    Byzantine voter.
+  * $n = 1023$, $f = 340$ (supermajority 682, $2f+1 = 681$): $v$ sees 341 honest and 340 Byzantine
+    prevotes and precommits for $P$, **and one honest prevote for $B$**. Without that prevote, only
+    681 < 682 prevotes are $\ge P$, $g = $ nil, and the round isn't completable. With it, $g(V) = P$
+    at 682, $C$ has $681 = 2f+1$ voters, and the round is completable with $E = P$. On the $B$ side,
+    342 honest plus 340 equivocators = 682 finalise $B$.
+  * $n = 4$ ($= 3f+1$) does not reproduce it, as expected.
+
+  I found no safety violation at $n = 6$ (no conflicting block can reach 4 votes there). So this
+  shows that the paper doesn't claim safety for JAM's $n$, and that the natural generalisation of its
+  proof fails. It is not a demonstrated break of safety. A possible fix is to state completability with
+  the supermajority count instead of $2f+1$ (my guess, unchecked). GP cites the paper without fixing
+  $f$ or the thresholds for its $V$.
+* **G2 (folded into P1 and G1).** The hedged Lemma 4.2 step is completable for $n = 3f+1$ (P1). Its
+  only real failure is G1's.
+* **G3 (GP §19, voter set).** GP doesn't define GRANDPA's voter set or its signing key. It doesn't say
+  that the voter set is $\kappa$, how it follows the validator set across epochs on a forking chain,
+  or how an offender voting within the current epoch is treated. (At an epoch change, GP does null
+  offenders' keys to $\mathbf{K}_\varnothing$ in the incoming validator set, through $\Phi$:
+  `safrole.tex`:115–147. So if the voter set were $\kappa$, offenders would drop out from the next
+  epoch.) GRANDPA assumes "all participants agree on the voter sets" and doesn't treat set changes.
   (Searched: all of `text/*.tex` for `grandpa`, `vote`, `voter`, `finali`; the GRANDPA source.)
 * **G4 (GP §17.3 vs GRANDPA step 4).** "We must judge it to be audited … before we vote for the block
   to be finalized" vs GRANDPA's mandatory precommit for $g(V_{r,v})$. GP doesn't say whether an honest
@@ -409,9 +433,10 @@ before they count"). None is in `docs/upstream-candidates.md`.
   nothing is acceptable and the best chain is empty. Extends A22 and A84.
 * **G7 (GP §19, vote payload).** The order between (header, state root) vote pairs that GRANDPA's $\ge$
   needs isn't defined (4.1).
-* **G8 (jam-lean, not the paper).** The honest-supermajority hypothesis is non-strict
-  (`3 * bad.length ≤ |k|`), while GRANDPA needs $3f < n$; at $n = 1023$ they differ at exactly 341.
-  Any consensus theorem must use the strict form.
+* **G8 (a caution for future consensus theorems, not a defect).** jam-lean's honest-supermajority
+  hypothesis is non-strict (`3 * bad.length ≤ |k|`), while GRANDPA needs $3f < n$; at $n = 1023$ they
+  differ at exactly 341. For the existing disputes theorems the non-strict form is a weaker hypothesis,
+  so a stronger theorem. A consensus theorem relying on GRANDPA must use the strict form.
 
 Sources: GP v0.8.1 source (gavofyork/graypaper tag v0.8.1); GRANDPA, arXiv 2007.01560v1 (LaTeX
 source); Web3 Foundation RFP "Formal Guarantees for GRANDPA"

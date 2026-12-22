@@ -557,7 +557,7 @@ ELVES was read for this section in its 2024-06-14 version (ePrint 2024/961, the 
 | `sum_F_succ_le`, `sum_F_zero_le` | eqs. `initialaudit`, `latertranches` | The branching bound. Given everything before tranche $n + 1$, a chain of $k$ honest announcers ($1 \le k \le \beta$) is followed by an empty tranche with generating function at most $(1 - p_k(1-x))^{\lvert H\rvert - \beta} \le x^k$. Tranche 0 contributes $(\varepsilon_0 + (1-\varepsilon_0)x)^{\lvert H\rvert - \beta}$. |
 | `audit_escape_adaptive` | §17.3 | **Idealised, adaptive crashes.** The probability that a view counts a bad report as audited is at most $(\varepsilon_0(C) + (1 - \varepsilon_0(C))\,x)^{\lvert H\rvert - \beta}$, for any $x \in [0,1]$ with $(1 - p_k(1 - x))^{\lvert H\rvert - \beta} \le x^k$ for $1 \le k \le \beta$, where $p_k$ (`pLater`) is the exact probability that one validator is drawn with $k$ no-shows. |
 | `pLater_ge`, `hx_of_linear` | eq. `latertranches` | $p_k \ge 2k/\lvert\kappa\rvert$ when $2k \le \lvert\kappa\rvert$ (the quantisation rounds up), so the condition on $x$ follows from $(1 - 2(1-x)/\lvert\kappa\rvert)^{\lvert H\rvert - \beta} \le x$ (Bernoulli's inequality). |
-| `audit_escape_adaptive_full` | §17.3 | The full chain (1023 validators, 341 cores, $\alpha + \beta \le 341$), with $x = 11/20$: at most $(0.9707 + 0.0293 \cdot 0.55)^{682} \approx 1.16 \cdot 10^{-4} < 2^{-13}$. |
+| `audit_escape_adaptive_full` | §17.3 | The full chain (1023 validators, 341 cores, $\alpha + \beta \le 341$), with $x = 11/20$: at most $(0.9707 + 0.0293 \cdot 0.55)^{682} \approx 1.17 \cdot 10^{-4} < 2^{-13}$ ($1.16 \cdot 10^{-4}$ with the exact $\varepsilon_0$). |
 
 With $\beta = 0$ the condition on $x$ is vacuous, $x = 0$ is allowed, and the bound is
 $\varepsilon_0(C)^{\lvert H\rvert}$, the tranche-0 bound. This does not drop H2: with no crashes,
@@ -634,7 +634,7 @@ runs out; once an honest announcer is left uncrashed, its negative judgment arri
 attack fails. Each crash spends a unit that could have been a static corruption, so more crashes
 leave more honest validators drawing. Its escape probability, computed exactly over
 $\alpha + \beta = 341$ by `scripts/escape_exact.py` (not part of the proofs; a Monte Carlo run of
-3·10⁷ trials agrees), peaks at about $1.7 \cdot 10^{-5}$ near $\beta = 36$ (between
+3·10⁷ trials, `--mc 30000000`, gives $1.70 \cdot 10^{-5} \pm 0.08 \cdot 10^{-5}$ at $\beta = 36$), peaks at about $1.7 \cdot 10^{-5}$ near $\beta = 36$ (between
 $1.65 \cdot 10^{-5}$ and $1.73 \cdot 10^{-5}$ for $30 \le \beta \le 40$), and falls for fewer static
 corruptions. The security-claims review (`docs/audits/2026-12-22-security-claims-review.md`,
 `scripts/audit_escape_sim.py`) found the same independently. The bound is about 7 times higher. It is
@@ -646,13 +646,27 @@ budget; `hmal` forbids it. No better attack within the model is known, but the m
 this one optimal.
 
 ELVES's own choice for a rational adversary is $\varepsilon = 1/20001 \approx 5.0 \cdot 10^{-5}$ (§9,
-p. 20: collateral $\nu = 0.05$ and $n \le 1000$ through Corollary 1 of §8). Lemma 3 at
-$s_\delta = 2$, $\gamma = 1/3$ guarantees it for $s_0 \ge 3.30 \ln 20001 \approx 32.7$. GP's tranche 0
-($s_0 \approx 30$) does not meet that sufficient condition, and neither Lemma 3 nor
-`audit_escape_adaptive_full` ($1.16 \cdot 10^{-4}$) shows that GP reaches $1/20001$. It does not
-show that GP falls short either: the attack above stays at about $1.7 \cdot 10^{-5}$, below
-$1/20001$. This is recorded as a quantified observation, not a bug, in
-`docs/upstream-candidates.md` (v0.8.1-A86).
+p. 20: collateral $\nu = 0.05$ and $n \le 1000$ through Corollary 1 of §8). Lemma 3 at $\gamma = 1/3$
+guarantees it when $s_0 \ge F \ln 20001$, and $F$ depends on $s_\delta$:
+
+* ELVES's own instantiation for this $\varepsilon$ takes $s_\delta = 2.0794$ (§9, Table 1, checked
+  against the PDF by the security-claims review). Then $\lambda = \ln 4$, $q = 1/2$, $F = 3.0$, and
+  Lemma 3 needs $s_0 \ge 29.7$. GP's $s_0 = 1023 \cdot (1 - \varepsilon_0) \approx 30.0$ meets it.
+* GP's own rate is lower: $p_1 = 129/65536$, so $s_\delta = 1023 \cdot 129/65536 \approx 2.014$. There
+  Lemma 3 needs $s_0 \ge 32.1$ (and $32.7$ at $s_\delta = 2$, $F \approx 3.30$), which GP's 30 does not
+  meet.
+
+So Lemma 3 is a sufficient condition that GP meets at ELVES's instantiation but not at its own
+rate, and neither Lemma 3 nor `audit_escape_adaptive_full` ($1.16 \cdot 10^{-4}$) shows that GP
+reaches $1/20001$. Neither is evidence of tightness: Lemma 3's proof ignores the crash budget (it
+keeps the honest fraction above $1 - \gamma$, and §6.3.3 lets the adversary win whenever the total
+number of assignments is finite). GP is not shown to fall short: the attack above stays at about
+$1.7 \cdot 10^{-5}$, below $1/20001$. Whether $10^{-5}$ to $10^{-4}$ per bad report is acceptable
+depends on the slashing economics, which GP does not state. The figures are printed by
+`python3 -I scripts/escape_exact.py`.
+
+This is note v0.8.1-A86: an internal note, not an upstream finding (Adam, 2026-12-22, who withdrew
+it from `docs/upstream-candidates.md`; the number is kept there so others need not renumber).
 
 #### What it does not prove
 
@@ -683,7 +697,7 @@ it to a property of the Ring VRF. Axioms: propext, Classical.choice and Quot.sou
 | Theorem | GP v0.8.1 | What it proves |
 |---|---|---|
 | `ticketAnonymity` | §6.7, App. G | Under the hypothesis that the Ring VRF has pair anonymity at most ε against the named `reduction A`, a ticket-anonymity adversary `A` wins with advantage at most ε. |
-| `ticketAnonAdvantage_eq`, `ticketAnon_le_pairAnon` | §6.7 | The reduction is tight: the Safrole experiment *is* the pair-anonymity experiment of `reduction A` (`ticketAnonExp_eq`). |
+| `ticketAnonAdvantage_eq`, `ticketAnon_le_pairAnon` | §6.7 | The reduction is tight: the Safrole experiment *is* the pair-anonymity experiment of `reduction A` (`ticketAnonExp_eq`). Its cost: `reduction A` makes exactly one VRF oracle query for each of `A`'s Safrole queries (translated by `SafroleQuery.toVrf`) and the same coin queries, and adds only that translation and the wrapping of the two challenge proofs to `A`'s running time. |
 | `contextSeparation` | §6.4, §6.7, §17.3 | The contexts of tickets and ticket seals ($\mathsf{X}_T \frown \eta \mathbin{+\!\!+} e$), fallback seals ($\mathsf{X}_F \frown \eta$), entropy signatures ($\mathsf{X}_E \frown y$) and audit signatures ($\mathsf{X}_U \frown x$) are pairwise distinct, and the ticket context determines $(\eta, e)$ for $e < 256$ (every real $e$ is, `safrole_attempt_fits`). `initialContext_audit` and `laterContext_audit` show that the contexts of $s_0$ and $s_n(w)$ are audit contexts. |
 
 **The game** (`ticketAnonExp`). The adversary sees the honest validators' Bandersnatch keys and may

@@ -16,8 +16,8 @@ jam-lean parent session is archived.
     no minting (#405), chain binding (#407), extrinsic and block binding (#408), bounded block cost
     (#410).
   - Tier 2 (probabilistic, in `proofs/AuditProofs/`, Mathlib): audit soundness, tranche 0 (#409),
-    and later tranches under adaptive crashes (#411, upstream note v0.8.1-A86, a quantified
-    observation). Crashes within a tranche are deferred (Adam, 2026-12-22).
+    and later tranches under adaptive crashes (#411; note v0.8.1-A86, now an internal
+    note in `docs/security.md`, withdrawn as an upstream candidate on 2026-12-22). Crashes within a tranche are deferred (Adam, 2026-12-22).
   - Tier 2 done: audit soundness tranche 0 (#409) and later tranches (#411, A86).
   - Safrole ticket anonymity, merged (#413, `4bbc65e`), using VCVio (option A: in `proofs/`).
     Hypothesis (a) is labelled as stronger than what ePrint 2023/002 proves. Findings: upstream

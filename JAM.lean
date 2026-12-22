@@ -61,6 +61,9 @@ import JAM.Theorems.Security.RoundUsed
 import JAM.Theorems.Security.Block
 import JAM.Theorems.Security.Upsilon
 import JAM.Theorems.Security.BadWork
+import JAM.Theorems.Security.Cost
+import JAM.Theorems.Security.CostSteps
+import JAM.Theorems.Security.CostExtrinsic
 
 /-!
 # Gray Paper v0.8.1, Appendix B and the protocol terms it needs

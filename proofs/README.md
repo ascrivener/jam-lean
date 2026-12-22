@@ -47,3 +47,14 @@ theorem recover_encode_tiny ... (hlen : J.length = 3) (hJv : ∀ j ∈ J, j < 6)
 
 `v ≤ 2¹⁵` keeps every code index (below v + d' − d) under 2¹⁶, so distinct indices are distinct
 field points; it covers both chains. The chunks may be given in any order.
+
+## `AuditProofs`: audit soundness, tranche 0 (GP v0.8.1 §17.3; security tier 2)
+
+Namespace `JAM.Auditing.Proofs`, against `JAM/Auditing.lean` and `JAM/Shuffle.lean` as they are.
+The assumptions and what is not covered are in `docs/security.md`, "Tier 2".
+
+| Module | Content |
+| --- | --- |
+| `Escape` | `no_honest_tranche0_of_audited`: if a view has $U(w)$ for a bad report, no honest validator selected $w$ in tranche 0 (hypotheses H1–H3, at most a third malicious). |
+| `ShuffleMiss` | `missCount_le`: an exact count, in naturals, of the sequences in $[0,M)^n$ for which $\mathcal{F}$ leaves a given element out of its first $k$ items. |
+| `Soundness` | `prob_no_honest_tranche0_le`, `audit_escape_tranche0` (under Mathlib's uniform measure `Measure.uniformOfFinset` on all validators' draws; idealised: uniform shuffle numbers), `audit_escape_tranche0_full` (< 2⁻²⁹ for 1023 validators, 341 cores), `eps0_two`. |

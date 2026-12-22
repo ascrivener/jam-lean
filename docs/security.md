@@ -445,3 +445,69 @@ step-counting copy of $\Delta_+$. The argument:
   are bounded by deposits and history, not by the block.
 * The theorems are about the model. That it is faithful to the paper is checked by the vectors,
   not proved.
+
+## Tier 2: audit soundness, tranche 0 (`proofs/AuditProofs/`)
+
+Tier 2 (Adam, 2026-12-22) states **probabilistic** claims about the paper's protocols. They live
+in the proofs-only Lake package `proofs/` (Mathlib allowed; nothing in the model imports it), in
+the library `AuditProofs`, namespace `JAM.Auditing.Proofs`. Axioms: propext, Classical.choice and
+Quot.sound only (`proofs/CheckAxioms.lean`).
+
+GP v0.8.1 §17 gives no probability bound itself: it defers to ELVES ("For a full security analysis
+of the mechanism, see this work"; Burdges et al., ePrint 2024/961, version of 2024-06-14, read
+for this section). The bound below is for the paper's own tranche-0 mechanism.
+
+| Theorem | GP v0.8.1 | What it proves |
+|---|---|---|
+| `no_honest_tranche0_of_audited` | §17.3 ($U$) | Deterministic. If a view counts a bad report $w$ as audited, no honest validator selected $w$ in tranche 0, under **H1** (honest tranche-0 auditors are in $A_0(w)$), **H2** (synchrony: from tranche 1 on, their negative judgments are in $J_\bot(w)$), **H3** (no honest validator is in $J_\top(w)$) and at most a third of the validators outside the honest set. |
+| `missCount_le` | App. F (eq. `suffle`) | Counting, no probability. Of the $M^n$ sequences $\mathbf{r} \in [0,M)^n$, at most $M^{n-k}\prod_{j<k}(M - \lfloor M/(n-j)\rfloor)$ leave a given element of $\mathbf{s}$ out of the first $k$ items of $\mathcal{F}(\mathbf{s}, \mathbf{r})$. |
+| `prob_no_honest_tranche0_le` | §17.3 eq. `initialaudit` | **Idealised.** With each validator's shuffle numbers uniform and independent, every honest validator misses $w$ at its core with probability at most $\varepsilon_0(C)^{\lvert H\rvert}$, where $\varepsilon_0(C) = \prod_{j<\min(10,C)}(1 - \lfloor 2^{32}/(C-j)\rfloor/2^{32})$, about $1 - 10/C$. |
+| `audit_escape_tranche0` | §17.3 | **Idealised, H1–H3, honest supermajority.** The probability that a view (which may depend on the draws in any way) counts a bad report as audited is at most $\varepsilon_0(C)^{\lvert H\rvert}$. |
+| `audit_escape_tranche0_full` | §17.3 | The full chain (1023 validators, 341 cores, so at least 682 honest): at most $0.9707^{682} < 2^{-29}$, about $1.5 \cdot 10^{-9}$ (`eps0_341_le`). |
+| `eps0_two` | §17.3 | The tiny chain (2 cores): tranche 0 takes every core, so $\varepsilon_0 = 0$. |
+
+### The assumptions, by kind
+
+* **Idealisation (heuristic).** The selection is $\mathcal{F}(\mathbf{q}, \mathcal{Q}_C(\mathcal{Y}(s_0)))_{\ldots+10}$.
+  The theorem replaces $\mathcal{Q}_C(\mathcal{Y}(s_0))$ by uniform 32-bit numbers, independent across
+  validators and drawn after the adversary fixed the report (`tranche0_eq_seq` shows nothing else
+  changes). That holds if the honest validators' VRF outputs are independent and uniform (an *ideal
+  VRF*) and Blake2b in $\mathcal{Q}$ is a *random oracle*. It is not a hardness assumption. ELVES
+  makes the same idealisation: its committee election is an ideal functionality
+  $\mathcal{F}_{\text{ce}}^p$ "realized in a standard way assuming a trusted PKI for a verifiable
+  random function (VRF)" (ELVES §6.1, p. 11).
+* **Honest supermajority**: at most a third of the validators are outside $H$.
+* **Synchrony (H2), a network assumption.** It is neither cryptographic hardness nor honest
+  majority (Adam, 2026-12-22: allowed as a named, flagged hypothesis). It corresponds to ELVES's
+  diffusion functionality $\mathcal{F}_{\text{flood}}$, which delivers honest parties' messages to
+  all honest parties within a known delay $\Delta$ (ELVES §4.1, p. 8), taken with $\Delta$ below one
+  tranche (8 s).
+* **Classical hardness of Ed25519 forgery**, for H3 only, through tier 1's reduction: an honest
+  validator never signs a positive judgment on a bad report, so one attributed to it is a forgery.
+
+### What it does not prove
+
+* **A weaker adversary than ELVES's.** ELVES allows up to $\alpha$ static active corruptions plus
+  $\beta$ fully adaptive *crash* corruptions, $\alpha + \beta \le \gamma < 1/3$ (ELVES §4, §2). In
+  its soundness proof an honest auditor "will make the announce and become crash corrupted
+  immediately" (§6.3.3, pp. 13–14), and the later tranches defeat that. H2 assumes such crashes
+  away: an honest auditor that announces and is then crashed breaks H2. The route to ELVES's full
+  model is its Lemma 3, the tranche chain reaction ($s_0 \ge F \ln(1/\varepsilon)$, via the Lambert
+  W function); deferred.
+* **The bound is not negligible.** $2^{-29}$ for the full chain is the probability for one bad
+  report. ELVES too accepts a non-negligible $\varepsilon$ (about 1/20001) against a *rational*
+  adversary that is slashed when caught, and sizes committees for $\varepsilon = 2^{-60}$ at 1/3
+  corruption with an expected committee of at most 466, using later tranches (ELVES pp. 3–4, §8).
+* **Selection differs from ELVES.** ELVES elects each validator independently with probability $p$
+  (Bernoulli). GP's tranche 0 gives each validator the first 10 cores of a shuffle, so its
+  auditors per core are not independent within one validator's draw; the bound here is for GP's
+  mechanism.
+* **Zero auditors is part of $\varepsilon$, not a separate flaw.** $U(w)$ holds when $A_0(w) = \emptyset$, so a
+  report no one selects in tranche 0 is audited at once. ELVES behaves the same way: $\Pi_{\text{Appr}}$
+  (p. 12, Main Procedure line 9) outputs 1 when "all parties in $S^i_{r,k}$ or $(1-\gamma)n$ parties
+  approved", vacuous for an empty $S^i_{r,k}$, and its Lemma 3 (p. 14) counts that case in
+  $\Pr[\text{attack}] \le E[q^Y] = e^{-\tau(1-q)}$ with $Y \sim \text{Pois}(\tau)$. The event bounded
+  here is exactly that no honest validator selects the report.
+* **Later tranches, the negative-judgment escalation and Safrole** (ticket anonymity, which reduces
+  to Ring-VRF anonymity and needs oracle games) are not covered. Oracle-game claims will need
+  VCVio, which comes back to Adam for approval first (2026-12-22).

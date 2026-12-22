@@ -173,6 +173,27 @@ theorem audit_escape_tranche0 (V C current : ℕ) (q : List (Option WorkReport))
   exact no_honest_tranche0_of_audited V current (view r) w H (fun i => selOf q (r i)) hmal
     (hH1 r) (hH2 r) (hH3 r) hr
 
+/-- **Audited at some tranche up to $T$** (strengthens `audit_escape_tranche0`). The event is a
+    union over tranches: some view `view t r`, one for each tranche $t \le T$ (they may differ, and
+    depend on the draws in any way), counts $w$ as audited at tranche $t$, each under H1–H3 at its
+    own tranche. The bound is the same, $\varepsilon_0(C)^{|H|}$, with no union-bound loss: each
+    such event implies that no honest validator selected $w$ in tranche 0. -/
+theorem audit_escape_tranche0_upto (V C T : ℕ) (q : List (Option WorkReport)) (hC : q.length = C)
+    (c : ℕ) (w : WorkReport) (hqc : q[c]? = some (some w)) (H : Finset (Fin V))
+    (hmal : 3 * (V - H.card) ≤ V) (view : ℕ → (Fin V → Fin C → Fin Mw) → View)
+    (hH1 : ∀ t ≤ T, ∀ r, ∀ i ∈ H, w ∈ selOf q (r i) →
+      (view t r).announced 0 (reportHash w) i.val = true)
+    (hH2 : ∀ t ≤ T, ∀ r, 1 ≤ t → ∀ i ∈ H, w ∈ selOf q (r i) →
+      (view t r).negative (reportHash w) i.val = true)
+    (hH3 : ∀ t ≤ T, ∀ r, ∀ i ∈ H, (view t r).positive (reportHash w) i.val = false) :
+    Measure.uniformOfFinset (Finset.univ : Finset (Fin V → Fin C → Fin Mw))
+        {r | ∃ t ≤ T, Audited V (view t r) t (reportHash w)}
+      ≤ eps0 C ^ H.card := by
+  refine le_trans (measure_mono ?_) (prob_no_honest_tranche0_le V C q hC c w hqc H)
+  rintro r ⟨t, ht, hr⟩
+  exact no_honest_tranche0_of_audited V t (view t r) w H (fun i => selOf q (r i)) hmal
+    (hH1 t ht r) (hH2 t ht r) (hH3 t ht r) hr
+
 /-- The tiny chain ($C = 2$ cores): tranche 0 takes every core, so $\varepsilon_0 = 0$. -/
 theorem eps0_two : eps0 2 = 0 := by
   simp [eps0, missBound, tranche0Size, Finset.prod_range_succ]
@@ -191,6 +212,19 @@ theorem eps0_341_le : eps0 341 ≤ 9707 / 10000 := by
     (Or.inl (by norm_num)), mul_comm]
   exact_mod_cast hB
 
+/-- $\varepsilon_0(341)^h < 2^{-29}$ for $h \ge 682$. -/
+theorem eps0_341_pow_le (h : ℕ) (hH : 682 ≤ h) : eps0 341 ^ h ≤ (2 ^ 29 : ENNReal)⁻¹ := by
+  calc eps0 341 ^ h ≤ (9707 / 10000 : ENNReal) ^ h := by gcongr; exact eps0_341_le
+    _ ≤ (9707 / 10000 : ENNReal) ^ 682 :=
+        pow_le_pow_of_le_one (by positivity) (ENNReal.div_le_of_le_mul (by norm_num)) hH
+    _ ≤ (2 ^ 29 : ENNReal)⁻¹ := by
+        rw [div_eq_mul_inv, mul_pow, ← ENNReal.inv_pow, ← div_eq_mul_inv,
+          ENNReal.div_le_iff_le_mul (Or.inl (by simp)) (Or.inl (by simp)),
+          ← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (Or.inl (by simp))
+          (Or.inl (by simp))]
+        have : 9707 ^ 682 * 2 ^ 29 ≤ (10000 : ℕ) ^ 682 := by decide +kernel
+        exact_mod_cast this
+
 /-- **The full chain** ($V = 1023$ validators, $C = 341$ cores): with at most 341 malicious
     validators, a bad report escapes tranche 0 with probability at most $0.9707^{682}$, below
     $2^{-29}$ (about $1.5 \cdot 10^{-9}$). This is not negligible in the cryptographic sense; ELVES
@@ -206,18 +240,25 @@ theorem audit_escape_tranche0_full (current : ℕ) (q : List (Option WorkReport)
     (hH3 : ∀ r, ∀ i ∈ H, (view r).positive (reportHash w) i.val = false) :
     Measure.uniformOfFinset (Finset.univ : Finset (Fin 1023 → Fin 341 → Fin Mw))
         {r | Audited 1023 (view r) current (reportHash w)}
-      ≤ (2 ^ 29 : ENNReal)⁻¹ := by
-  refine (audit_escape_tranche0 1023 341 current q hC c w hqc H hmal view hH1 hH2 hH3).trans ?_
-  have hH : 682 ≤ H.card := by omega
-  calc eps0 341 ^ H.card ≤ (9707 / 10000 : ENNReal) ^ H.card := by gcongr; exact eps0_341_le
-    _ ≤ (9707 / 10000 : ENNReal) ^ 682 :=
-        pow_le_pow_of_le_one (by positivity) (ENNReal.div_le_of_le_mul (by norm_num)) hH
-    _ ≤ (2 ^ 29 : ENNReal)⁻¹ := by
-        rw [div_eq_mul_inv, mul_pow, ← ENNReal.inv_pow, ← div_eq_mul_inv,
-          ENNReal.div_le_iff_le_mul (Or.inl (by simp)) (Or.inl (by simp)),
-          ← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (Or.inl (by simp))
-          (Or.inl (by simp))]
-        have : 9707 ^ 682 * 2 ^ 29 ≤ (10000 : ℕ) ^ 682 := by decide +kernel
-        exact_mod_cast this
+      ≤ (2 ^ 29 : ENNReal)⁻¹ :=
+  (audit_escape_tranche0 1023 341 current q hC c w hqc H hmal view hH1 hH2 hH3).trans
+    (eps0_341_pow_le _ (by omega))
+
+/-- **The full chain, audited at some tranche up to $T$** (strengthens `audit_escape_tranche0_full`
+    as `audit_escape_tranche0_upto` strengthens `audit_escape_tranche0`): below $2^{-29}$. -/
+theorem audit_escape_tranche0_upto_full (T : ℕ) (q : List (Option WorkReport))
+    (hC : q.length = 341) (c : ℕ) (w : WorkReport) (hqc : q[c]? = some (some w))
+    (H : Finset (Fin 1023)) (hmal : 3 * (1023 - H.card) ≤ 1023)
+    (view : ℕ → (Fin 1023 → Fin 341 → Fin Mw) → View)
+    (hH1 : ∀ t ≤ T, ∀ r, ∀ i ∈ H, w ∈ selOf q (r i) →
+      (view t r).announced 0 (reportHash w) i.val = true)
+    (hH2 : ∀ t ≤ T, ∀ r, 1 ≤ t → ∀ i ∈ H, w ∈ selOf q (r i) →
+      (view t r).negative (reportHash w) i.val = true)
+    (hH3 : ∀ t ≤ T, ∀ r, ∀ i ∈ H, (view t r).positive (reportHash w) i.val = false) :
+    Measure.uniformOfFinset (Finset.univ : Finset (Fin 1023 → Fin 341 → Fin Mw))
+        {r | ∃ t ≤ T, Audited 1023 (view t r) t (reportHash w)}
+      ≤ (2 ^ 29 : ENNReal)⁻¹ :=
+  (audit_escape_tranche0_upto 1023 341 T q hC c w hqc H hmal view hH1 hH2 hH3).trans
+    (eps0_341_pow_le _ (by omega))
 
 end JAM.Auditing.Proofs

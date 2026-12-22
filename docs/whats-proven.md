@@ -1491,7 +1491,8 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
   **idealisation** that each validator's shuffle numbers are uniform (ideal VRF, Blake2b as a random
   oracle); an honest supermajority; **synchrony** (H2: honest tranche-0 auditors' negative judgments
   are delivered by tranche 1, which excludes ELVES's adaptive crash corruptions); no honest positive
-  judgment on a bad report (H3, via tier 1's Ed25519 reduction).
+  judgment on a bad report (H3, via tier 1's Ed25519 reduction). `audit_escape_tranche0_upto` (and
+  `_upto_full`): the same bound for "audited at some tranche t ≤ T", with a view per tranche.
 
 - **Audit soundness, later tranches under adaptive crashes (GP v0.8.1 §17.3; security tier 2)**
   (`proofs/AuditProofs/LaterTranches.lean`; `docs/security.md`, "Later tranches under adaptive
@@ -1509,7 +1510,9 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
   (**crashes within a tranche are not covered**, deferred); **delivery** of honest announcements
   within a tranche even if the sender then crashes (ELVES's 𝓕_flood), honest announcements in the
   view (as H1), and the negative judgments of *uncrashed* honest auditors by the next tranche
-  (replaces H2); H3 as before.
+  (replaces H2); H3 as before. `audit_escape_adaptive_upto` (and `_upto_full`): the same bound for
+  "audited at some tranche t ≤ T", with a view per tranche, each under hV1–hV3 up to its own t
+  (`escape_of_audited_le`, `prob_escape_le`).
 
 - **Erasure-code recovery (GP v0.8.1 Appendix H, §H.3 as amended by #580)** (PR #280,
   `proofs/ErasureProofs/`, a separate Lake package that uses Mathlib; jam-lean#272). Against

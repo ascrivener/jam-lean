@@ -193,6 +193,50 @@ theorem escape_of_audited {V C T β : ℕ} (q : List (Option WorkReport)) (w : W
   · have := card_le_of_disjoint V ((view ω).positive (reportHash w)) H (hV3 ω)
     omega
 
+/-- **The deterministic half, at any tranche $t \le T$.** If a view (any view: it need not be the
+    same for every $t$) counts the bad report $w$ as audited at tranche $t \le T$, under the view
+    hypotheses up to $t$, then the chain is empty at $T$ and every chain before $T$ fits in the
+    budget $\beta$: before $t$ by the crash set, from $t$ on because it is empty. -/
+theorem escape_of_audited_le {V C T β : ℕ} (q : List (Option WorkReport)) (w : WorkReport)
+    (H : Finset (Fin V)) (hmal : 3 * (V - H.card + β) ≤ V)
+    (crashed : ℕ → Draws V C T → Finset (Fin V))
+    (hmono : ∀ (ω : Draws V C T) n, crashed n ω ⊆ crashed (n + 1) ω)
+    (hbudget : ∀ ω : Draws V C T, (crashed T ω).card ≤ β)
+    (ann : ℕ → Draws V C T → Finset (Fin V))
+    (hA0 : ∀ ω : Draws V C T, ∀ i ∈ H, i ∉ crashed 0 ω → w ∈ selOf q (ω.1 i) → i ∈ ann 0 ω)
+    (hAn : ∀ (ω : Draws V C T) (n : ℕ), 1 ≤ n → n ≤ T → ∀ i ∈ H, i ∉ crashed n ω →
+      laterSelectedNum V (ω.later n i) (H ∩ ann (n - 1) ω).card = true → i ∈ ann n ω)
+    (ω : Draws V C T) (t : ℕ) (ht : t ≤ T) (view : View)
+    (hV1 : ∀ n, n ≤ t → ∀ i ∈ H, i ∈ ann n ω → view.announced n (reportHash w) i.val = true)
+    (hV2 : ∀ n, n + 1 ≤ t → ∀ i ∈ H, i ∈ ann n ω → i ∉ crashed (n + 1) ω →
+      view.negative (reportHash w) i.val = true)
+    (hV3 : ∀ i ∈ H, view.positive (reportHash w) i.val = false)
+    (hU : Audited V view t (reportHash w)) :
+    chain q w H crashed ω T = ∅ ∧ ∀ m < T, (chain q w H crashed ω m).card ≤ β := by
+  have hsub := chain_subset_ann q w H crashed ann hA0 hAn ω
+  rcases hU with ⟨hneg, n, hn, hsubset⟩ | hsup
+  · have hn_empty : chain q w H crashed ω n = ∅ := by
+      refine Finset.eq_empty_of_forall_notMem fun i hi => ?_
+      have hi' := Finset.mem_inter.mp (hsub n (by omega) hi)
+      have := hsubset i.val i.isLt (hV1 n hn i hi'.1 hi'.2)
+      simp [hV3 i hi'.1] at this
+    refine ⟨chain_eq_empty_of_le q w H crashed ω (by omega) hn_empty, fun m hm => ?_⟩
+    by_cases hmt : m < t
+    · have hneg' := (VSet.isEmptyB_iff V _).mp hneg
+      have hcr : chain q w H crashed ω m ⊆ crashed T ω := by
+        intro i hi
+        have hi' := Finset.mem_inter.mp (hsub m (by omega) hi)
+        by_contra hnot
+        have hnc : i ∉ crashed (m + 1) ω := fun h =>
+          hnot (crashed_mono_le crashed hmono ω (by omega) h)
+        have := hneg' i.val i.isLt
+        simp [hV2 m (by omega) i hi'.1 hi'.2 hnc] at this
+      exact (Finset.card_le_card hcr).trans (hbudget ω)
+    · rw [chain_eq_empty_of_le q w H crashed ω (by omega) hn_empty]
+      simp
+  · have := card_le_of_disjoint V (view.positive (reportHash w)) H hV3
+    omega
+
 /-! ## Sums over independent coordinates -/
 
 /-- Averaging over one coordinate: $|X| \sum_u g(u) = \sum_u \sum_v g(u[j \mapsto v])$. -/
@@ -481,6 +525,70 @@ end Bound
 
 /-! ## The theorems -/
 
+/-- **The counting half.** Any event on which the chain is empty at $T$ and every earlier chain fits
+    in the budget has probability at most $(\varepsilon_0 + (1 - \varepsilon_0) x)^{|H| - \beta}$.
+    `audit_escape_adaptive` and `audit_escape_adaptive_upto` apply it to their events. -/
+theorem prob_escape_le (V C T β : ℕ) (q : List (Option WorkReport)) (hC : q.length = C)
+    (c : ℕ) (w : WorkReport) (hqc : q[c]? = some (some w)) (H : Finset (Fin V))
+    (crashed : ℕ → Draws V C T → Finset (Fin V))
+    (hmono : ∀ (ω : Draws V C T) n, crashed n ω ⊆ crashed (n + 1) ω)
+    (hbudget : ∀ ω : Draws V C T, (crashed T ω).card ≤ β)
+    (hpred : ∀ n ≤ T, ∀ ω ω' : Draws V C T, AgreeBefore n ω ω' → crashed n ω = crashed n ω')
+    (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
+    (hx : ∀ k, 1 ≤ k → k ≤ β → (1 - pLater V k * (1 - x)) ^ (H.card - β) ≤ x ^ k)
+    (P : Draws V C T → Prop)
+    (hP : ∀ ω, P ω → chain q w H crashed ω T = ∅ ∧ ∀ m < T, (chain q w H crashed ω m).card ≤ β) :
+    Measure.uniformOfFinset (Finset.univ : Finset (Draws V C T)) {ω | P ω}
+      ≤ ENNReal.ofReal (((eps0 C).toReal + (1 - (eps0 C).toReal) * x) ^ (H.card - β)) := by
+  classical
+  set B := ((eps0 C).toReal + (1 - (eps0 C).toReal) * x) ^ (H.card - β)
+  have hcount : ((Finset.univ.filter fun ω : Draws V C T =>
+      ω ∈ {ω | P ω}).card : ℝ)
+      ≤ Fintype.card (Draws V C T) * B := by
+    have h1 : ((Finset.univ.filter fun ω : Draws V C T =>
+        ω ∈ {ω | P ω}).card : ℝ)
+        ≤ ∑ ω : Draws V C T, F (β := β) q w H crashed x T ω := by
+      rw [Finset.card_filter]
+      push_cast
+      refine Finset.sum_le_sum fun ω _ => ?_
+      split_ifs with hω
+      · obtain ⟨h0, hle⟩ := hP ω hω
+        simp only [F, ite_eq_left hle, h0, Finset.card_empty, pow_zero, le_refl]
+      · exact F_nonneg q w H crashed x hx0 T ω
+    have h2 : ∀ n ≤ T, ∑ ω : Draws V C T, F (β := β) q w H crashed x n ω
+        ≤ ∑ ω : Draws V C T, F (β := β) q w H crashed x 0 ω := by
+      intro n hn
+      induction n with
+      | zero => exact le_rfl
+      | succ n ih =>
+        exact (sum_F_succ_le q w H crashed x hx0 hx1 hmono hbudget hpred hx n (by omega)).trans
+          (ih (by omega))
+    exact h1.trans ((h2 T le_rfl).trans
+      (sum_F_zero_le q w H crashed x hC c hqc hx0 hx1 hmono hbudget hpred))
+  have hB : 0 ≤ B := by
+    have he0 : 0 ≤ (eps0 C).toReal := ENNReal.toReal_nonneg
+    have he1 : (eps0 C).toReal ≤ 1 := by
+      have : eps0 C ≤ 1 := by
+        unfold eps0
+        rw [ENNReal.div_le_iff (pow_ne_zero _ (by simp [Mw])) (ENNReal.pow_ne_top (by simp)),
+          one_mul]
+        have : missBound Mw C (min tranche0Size C) ≤ Mw ^ (min tranche0Size C) := by
+          unfold missBound
+          simpa using Finset.prod_le_pow_card (Finset.range (min tranche0Size C))
+            (fun j => Mw - Mw / (C - j)) Mw (fun j _ => Nat.sub_le _ _)
+        exact_mod_cast this
+      exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using this)
+    have : 0 ≤ (1 - (eps0 C).toReal) * x := mul_nonneg (by linarith) hx0
+    exact pow_nonneg (by linarith) _
+  rw [Measure.uniformOfFinset_apply, Finset.card_univ]
+  have hΩ : (0 : ℝ) < Fintype.card (Draws V C T) := by
+    have : Nonempty (Draws V C T) := ⟨(fun _ _ => 0, fun _ _ => 0)⟩
+    exact_mod_cast Fintype.card_pos
+  rw [ENNReal.div_le_iff (by exact_mod_cast hΩ.ne') (ENNReal.natCast_ne_top _),
+    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast (Fintype.card _),
+    ← ENNReal.ofReal_mul hB]
+  exact ENNReal.ofReal_le_ofReal (by rw [mul_comm]; exact hcount)
+
 /-- **Audit soundness under adaptive crashes** (GP v0.8.1 §17.3, eqs. `initialaudit` and
     `latertranches`; tier 2 of `docs/security.md`).
 
@@ -541,56 +649,42 @@ theorem audit_escape_adaptive (V C T β : ℕ) (q : List (Option WorkReport)) (h
     (hx : ∀ k, 1 ≤ k → k ≤ β → (1 - pLater V k * (1 - x)) ^ (H.card - β) ≤ x ^ k) :
     Measure.uniformOfFinset (Finset.univ : Finset (Draws V C T))
         {ω | Audited V (view ω) T (reportHash w)}
-      ≤ ENNReal.ofReal (((eps0 C).toReal + (1 - (eps0 C).toReal) * x) ^ (H.card - β)) := by
-  classical
-  set B := ((eps0 C).toReal + (1 - (eps0 C).toReal) * x) ^ (H.card - β)
-  have hcount : ((Finset.univ.filter fun ω : Draws V C T =>
-      ω ∈ {ω | Audited V (view ω) T (reportHash w)}).card : ℝ)
-      ≤ Fintype.card (Draws V C T) * B := by
-    have h1 : ((Finset.univ.filter fun ω : Draws V C T =>
-        ω ∈ {ω | Audited V (view ω) T (reportHash w)}).card : ℝ)
-        ≤ ∑ ω : Draws V C T, F (β := β) q w H crashed x T ω := by
-      rw [Finset.card_filter]
-      push_cast
-      refine Finset.sum_le_sum fun ω _ => ?_
-      split_ifs with hω
-      · obtain ⟨h0, hle⟩ := escape_of_audited q w H hmal crashed hmono hbudget ann hA0 hAn view
-          hV1 hV2 hV3 ω hω
-        simp only [F, ite_eq_left hle, h0, Finset.card_empty, pow_zero, le_refl]
-      · exact F_nonneg q w H crashed x hx0 T ω
-    have h2 : ∀ n ≤ T, ∑ ω : Draws V C T, F (β := β) q w H crashed x n ω
-        ≤ ∑ ω : Draws V C T, F (β := β) q w H crashed x 0 ω := by
-      intro n hn
-      induction n with
-      | zero => exact le_rfl
-      | succ n ih =>
-        exact (sum_F_succ_le q w H crashed x hx0 hx1 hmono hbudget hpred hx n (by omega)).trans
-          (ih (by omega))
-    exact h1.trans ((h2 T le_rfl).trans
-      (sum_F_zero_le q w H crashed x hC c hqc hx0 hx1 hmono hbudget hpred))
-  have hB : 0 ≤ B := by
-    have he0 : 0 ≤ (eps0 C).toReal := ENNReal.toReal_nonneg
-    have he1 : (eps0 C).toReal ≤ 1 := by
-      have : eps0 C ≤ 1 := by
-        unfold eps0
-        rw [ENNReal.div_le_iff (pow_ne_zero _ (by simp [Mw])) (ENNReal.pow_ne_top (by simp)),
-          one_mul]
-        have : missBound Mw C (min tranche0Size C) ≤ Mw ^ (min tranche0Size C) := by
-          unfold missBound
-          simpa using Finset.prod_le_pow_card (Finset.range (min tranche0Size C))
-            (fun j => Mw - Mw / (C - j)) Mw (fun j _ => Nat.sub_le _ _)
-        exact_mod_cast this
-      exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using this)
-    have : 0 ≤ (1 - (eps0 C).toReal) * x := mul_nonneg (by linarith) hx0
-    exact pow_nonneg (by linarith) _
-  rw [Measure.uniformOfFinset_apply, Finset.card_univ]
-  have hΩ : (0 : ℝ) < Fintype.card (Draws V C T) := by
-    have : Nonempty (Draws V C T) := ⟨(fun _ _ => 0, fun _ _ => 0)⟩
-    exact_mod_cast Fintype.card_pos
-  rw [ENNReal.div_le_iff (by exact_mod_cast hΩ.ne') (ENNReal.natCast_ne_top _),
-    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast (Fintype.card _),
-    ← ENNReal.ofReal_mul hB]
-  exact ENNReal.ofReal_le_ofReal (by rw [mul_comm]; exact hcount)
+      ≤ ENNReal.ofReal (((eps0 C).toReal + (1 - (eps0 C).toReal) * x) ^ (H.card - β)) :=
+  prob_escape_le V C T β q hC c w hqc H crashed hmono hbudget hpred x hx0 hx1 hx _
+    fun ω hω => escape_of_audited q w H hmal crashed hmono hbudget ann hA0 hAn view hV1 hV2 hV3 ω hω
+
+/-- **Audited at some tranche up to $T$** (strengthens `audit_escape_adaptive`). The event is a
+    union over tranches: some view `view t ω`, one for each tranche $t \le T$ (they may differ, and
+    depend on all draws), counts $w$ as audited at tranche $t$. Each `view t` satisfies `hV1` and
+    `hV2` up to its own tranche $t$, and `hV3`. The bound is the same as for a single tranche,
+    $(\varepsilon_0 + (1 - \varepsilon_0) x)^{|H| - \beta}$, with no union-bound loss: every such
+    event implies the one chain escape that `prob_escape_le` bounds (`escape_of_audited_le`). Other
+    hypotheses as in `audit_escape_adaptive`. -/
+theorem audit_escape_adaptive_upto (V C T β : ℕ) (q : List (Option WorkReport)) (hC : q.length = C)
+    (c : ℕ) (w : WorkReport) (hqc : q[c]? = some (some w)) (H : Finset (Fin V))
+    (hmal : 3 * (V - H.card + β) ≤ V)
+    (crashed : ℕ → Draws V C T → Finset (Fin V))
+    (hmono : ∀ (ω : Draws V C T) n, crashed n ω ⊆ crashed (n + 1) ω)
+    (hbudget : ∀ ω : Draws V C T, (crashed T ω).card ≤ β)
+    (hpred : ∀ n ≤ T, ∀ ω ω' : Draws V C T, AgreeBefore n ω ω' → crashed n ω = crashed n ω')
+    (ann : ℕ → Draws V C T → Finset (Fin V))
+    (hA0 : ∀ ω : Draws V C T, ∀ i ∈ H, i ∉ crashed 0 ω → w ∈ selOf q (ω.1 i) → i ∈ ann 0 ω)
+    (hAn : ∀ (ω : Draws V C T) (n : ℕ), 1 ≤ n → n ≤ T → ∀ i ∈ H, i ∉ crashed n ω →
+      laterSelectedNum V (ω.later n i) (H ∩ ann (n - 1) ω).card = true → i ∈ ann n ω)
+    (view : ℕ → Draws V C T → View)
+    (hV1 : ∀ (ω : Draws V C T) t, t ≤ T → ∀ n, n ≤ t → ∀ i ∈ H, i ∈ ann n ω →
+      (view t ω).announced n (reportHash w) i.val = true)
+    (hV2 : ∀ (ω : Draws V C T) t, t ≤ T → ∀ n, n + 1 ≤ t → ∀ i ∈ H, i ∈ ann n ω →
+      i ∉ crashed (n + 1) ω → (view t ω).negative (reportHash w) i.val = true)
+    (hV3 : ∀ (ω : Draws V C T) t, t ≤ T → ∀ i ∈ H, (view t ω).positive (reportHash w) i.val = false)
+    (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
+    (hx : ∀ k, 1 ≤ k → k ≤ β → (1 - pLater V k * (1 - x)) ^ (H.card - β) ≤ x ^ k) :
+    Measure.uniformOfFinset (Finset.univ : Finset (Draws V C T))
+        {ω | ∃ t ≤ T, Audited V (view t ω) t (reportHash w)}
+      ≤ ENNReal.ofReal (((eps0 C).toReal + (1 - (eps0 C).toReal) * x) ^ (H.card - β)) :=
+  prob_escape_le V C T β q hC c w hqc H crashed hmono hbudget hpred x hx0 hx1 hx _
+    fun ω ⟨t, ht, hU⟩ => escape_of_audited_le q w H hmal crashed hmono hbudget ann hA0 hAn ω t ht
+      (view t ω) (hV1 ω t ht) (hV2 ω t ht) (hV3 ω t ht) hU
 
 /-- $p_k \ge 2k/|\kappa|$ when $2k \le |\kappa|$: the quantisation of $a_n$ rounds the
     probability up. -/
@@ -661,6 +755,49 @@ theorem hx_of_linear (V β h : ℕ) (x : ℝ) (h2 : 2 * β ≤ V) (hx0 : 0 ≤ x
     _ = ((1 - t) ^ h) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
     _ ≤ x ^ k := pow_le_pow_left₀ (pow_nonneg (by linarith) _) hlin k
 
+/-- The condition on $x$ for the full chain at $x = 11/20$, for any $\beta \le 511$ and at least 682
+    validators drawing. -/
+theorem hx_full (β h : ℕ) (hβ : 2 * β ≤ 1023) (hh : 682 ≤ h) :
+    ∀ k, 1 ≤ k → k ≤ β → (1 - pLater 1023 k * (1 - 11 / 20)) ^ h ≤ (11 / 20 : ℝ) ^ k := by
+  set x : ℝ := 11 / 20
+  have hbase : (0 : ℝ) ≤ 1 - 2 * (1 - x) / (1023 : ℕ) := by norm_num [x]
+  have hbase1 : 1 - 2 * (1 - x) / ((1023 : ℕ) : ℝ) ≤ 1 := by norm_num [x]
+  have hlin : (1 - 2 * (1 - x) / ((1023 : ℕ) : ℝ)) ^ h ≤ x := by
+    refine (pow_le_pow_of_le_one hbase hbase1 hh).trans ?_
+    have : (1 - 2 * (1 - x) / ((1023 : ℕ) : ℝ)) = 10221 / 10230 := by norm_num [x]
+    rw [this, div_pow, show x = 11 / 20 from rfl, div_le_div_iff₀ (by positivity) (by norm_num)]
+    have : (10221 ^ 682 * 20 : ℕ) ≤ 11 * 10230 ^ 682 := by decide +kernel
+    exact_mod_cast this
+  exact hx_of_linear 1023 β h x hβ (by norm_num [x]) (by norm_num [x]) hlin
+
+/-- The full chain's number: $(\varepsilon_0(341) + (1 - \varepsilon_0(341)) \cdot 11/20)^h < 2^{-13}$ for
+    $h \ge 682$. -/
+theorem bound_full (h : ℕ) (hh : 682 ≤ h) :
+    ENNReal.ofReal (((eps0 341).toReal + (1 - (eps0 341).toReal) * (11 / 20)) ^ h)
+      ≤ (2 ^ 13 : ENNReal)⁻¹ := by
+  set x : ℝ := 11 / 20
+  set e := (eps0 341).toReal
+  have he : e ≤ 9707 / 10000 := by
+    have hne : (9707 / 10000 : ENNReal) ≠ ⊤ := ENNReal.div_ne_top (by simp) (by simp)
+    simpa [e, ENNReal.toReal_div] using ENNReal.toReal_mono hne eps0_341_le
+  have he0 : 0 ≤ e := ENNReal.toReal_nonneg
+  have hb : e + (1 - e) * x ≤ 197363 / 200000 := by simp only [x]; linarith
+  have hb0 : 0 ≤ e + (1 - e) * x := by simp only [x]; linarith
+  have hb1 : (197363 / 200000 : ℝ) ≤ 1 := by norm_num
+  have key : (e + (1 - e) * x) ^ h ≤ (2 ^ 13 : ℝ)⁻¹ := by
+    calc (e + (1 - e) * x) ^ h ≤ (197363 / 200000 : ℝ) ^ h :=
+          pow_le_pow_left₀ hb0 hb _
+      _ ≤ (197363 / 200000 : ℝ) ^ 682 := pow_le_pow_of_le_one (by norm_num) hb1 hh
+      _ ≤ (2 ^ 13 : ℝ)⁻¹ := by
+          rw [div_pow, div_le_iff₀ (by positivity), inv_mul_eq_div, le_div_iff₀ (by norm_num)]
+          have : (197363 ^ 682 * 2 ^ 13 : ℕ) ≤ 200000 ^ 682 := by decide +kernel
+          exact_mod_cast this
+  calc ENNReal.ofReal ((e + (1 - e) * x) ^ h) ≤ ENNReal.ofReal ((2 ^ 13 : ℝ)⁻¹) :=
+        ENNReal.ofReal_le_ofReal key
+    _ = (2 ^ 13 : ENNReal)⁻¹ := by
+        rw [ENNReal.ofReal_inv_of_pos (by positivity)]
+        simp
+
 /-- **The full chain** ($V = 1023$ validators, $C = 341$ cores), under adaptive crashes: with
     $\alpha + \beta \le 341$, a bad report counts as audited with probability at most
     $(0.9707 + 0.0293 \cdot 0.55)^{682} \approx 1.17 \cdot 10^{-4} < 2^{-13}$ ($x = 11/20$; $1.16 \cdot
@@ -693,38 +830,39 @@ theorem audit_escape_adaptive_full (T β : ℕ) (q : List (Option WorkReport))
         {ω | Audited 1023 (view ω) T (reportHash w)}
       ≤ (2 ^ 13 : ENNReal)⁻¹ := by
   have hh : 682 ≤ H.card - β := by omega
-  set x : ℝ := 11 / 20
-  have hbase : (0 : ℝ) ≤ 1 - 2 * (1 - x) / (1023 : ℕ) := by norm_num [x]
-  have hbase1 : 1 - 2 * (1 - x) / ((1023 : ℕ) : ℝ) ≤ 1 := by norm_num [x]
-  have hlin : (1 - 2 * (1 - x) / ((1023 : ℕ) : ℝ)) ^ (H.card - β) ≤ x := by
-    refine (pow_le_pow_of_le_one hbase hbase1 hh).trans ?_
-    have : (1 - 2 * (1 - x) / ((1023 : ℕ) : ℝ)) = 10221 / 10230 := by norm_num [x]
-    rw [this, div_pow, show x = 11 / 20 from rfl, div_le_div_iff₀ (by positivity) (by norm_num)]
-    have : (10221 ^ 682 * 20 : ℕ) ≤ 11 * 10230 ^ 682 := by decide +kernel
-    exact_mod_cast this
-  have hx := hx_of_linear 1023 β (H.card - β) x (by omega) (by norm_num [x]) (by norm_num [x]) hlin
-  refine (audit_escape_adaptive 1023 341 T β q hC c w hqc H hmal crashed hmono hbudget hpred ann
-    hA0 hAn view hV1 hV2 hV3 x (by norm_num [x]) (by norm_num [x]) hx).trans ?_
-  set e := (eps0 341).toReal
-  have he : e ≤ 9707 / 10000 := by
-    have hne : (9707 / 10000 : ENNReal) ≠ ⊤ := ENNReal.div_ne_top (by simp) (by simp)
-    simpa [e, ENNReal.toReal_div] using ENNReal.toReal_mono hne eps0_341_le
-  have he0 : 0 ≤ e := ENNReal.toReal_nonneg
-  have hb : e + (1 - e) * x ≤ 197363 / 200000 := by simp only [x]; linarith
-  have hb0 : 0 ≤ e + (1 - e) * x := by simp only [x]; linarith
-  have hb1 : (197363 / 200000 : ℝ) ≤ 1 := by norm_num
-  have key : (e + (1 - e) * x) ^ (H.card - β) ≤ (2 ^ 13 : ℝ)⁻¹ := by
-    calc (e + (1 - e) * x) ^ (H.card - β) ≤ (197363 / 200000 : ℝ) ^ (H.card - β) :=
-          pow_le_pow_left₀ hb0 hb _
-      _ ≤ (197363 / 200000 : ℝ) ^ 682 := pow_le_pow_of_le_one (by norm_num) hb1 hh
-      _ ≤ (2 ^ 13 : ℝ)⁻¹ := by
-          rw [div_pow, div_le_iff₀ (by positivity), inv_mul_eq_div, le_div_iff₀ (by norm_num)]
-          have : (197363 ^ 682 * 2 ^ 13 : ℕ) ≤ 200000 ^ 682 := by decide +kernel
-          exact_mod_cast this
-  calc ENNReal.ofReal ((e + (1 - e) * x) ^ (H.card - β)) ≤ ENNReal.ofReal ((2 ^ 13 : ℝ)⁻¹) :=
-        ENNReal.ofReal_le_ofReal key
-    _ = (2 ^ 13 : ENNReal)⁻¹ := by
-        rw [ENNReal.ofReal_inv_of_pos (by positivity)]
-        simp
+  exact (audit_escape_adaptive 1023 341 T β q hC c w hqc H hmal crashed hmono hbudget hpred ann
+    hA0 hAn view hV1 hV2 hV3 (11 / 20) (by norm_num) (by norm_num)
+    (hx_full β _ (by omega) hh)).trans (bound_full _ hh)
+
+/-- **The full chain, audited at some tranche up to $T$** (strengthens `audit_escape_adaptive_full`
+    as `audit_escape_adaptive_upto` strengthens `audit_escape_adaptive`): below $2^{-13}$.
+    Hypotheses as in `audit_escape_adaptive_upto`. -/
+theorem audit_escape_adaptive_upto_full (T β : ℕ) (q : List (Option WorkReport))
+    (hC : q.length = 341) (c : ℕ) (w : WorkReport) (hqc : q[c]? = some (some w))
+    (H : Finset (Fin 1023)) (hmal : 3 * (1023 - H.card + β) ≤ 1023)
+    (crashed : ℕ → Draws 1023 341 T → Finset (Fin 1023))
+    (hmono : ∀ (ω : Draws 1023 341 T) n, crashed n ω ⊆ crashed (n + 1) ω)
+    (hbudget : ∀ ω : Draws 1023 341 T, (crashed T ω).card ≤ β)
+    (hpred : ∀ n ≤ T, ∀ ω ω' : Draws 1023 341 T, AgreeBefore n ω ω' →
+      crashed n ω = crashed n ω')
+    (ann : ℕ → Draws 1023 341 T → Finset (Fin 1023))
+    (hA0 : ∀ ω : Draws 1023 341 T, ∀ i ∈ H, i ∉ crashed 0 ω → w ∈ selOf q (ω.1 i) →
+      i ∈ ann 0 ω)
+    (hAn : ∀ (ω : Draws 1023 341 T) (n : ℕ), 1 ≤ n → n ≤ T → ∀ i ∈ H, i ∉ crashed n ω →
+      laterSelectedNum 1023 (ω.later n i) (H ∩ ann (n - 1) ω).card = true → i ∈ ann n ω)
+    (view : ℕ → Draws 1023 341 T → View)
+    (hV1 : ∀ (ω : Draws 1023 341 T) t, t ≤ T → ∀ n, n ≤ t → ∀ i ∈ H, i ∈ ann n ω →
+      (view t ω).announced n (reportHash w) i.val = true)
+    (hV2 : ∀ (ω : Draws 1023 341 T) t, t ≤ T → ∀ n, n + 1 ≤ t → ∀ i ∈ H, i ∈ ann n ω →
+      i ∉ crashed (n + 1) ω → (view t ω).negative (reportHash w) i.val = true)
+    (hV3 : ∀ (ω : Draws 1023 341 T) t, t ≤ T → ∀ i ∈ H,
+      (view t ω).positive (reportHash w) i.val = false) :
+    Measure.uniformOfFinset (Finset.univ : Finset (Draws 1023 341 T))
+        {ω | ∃ t ≤ T, Audited 1023 (view t ω) t (reportHash w)}
+      ≤ (2 ^ 13 : ENNReal)⁻¹ := by
+  have hh : 682 ≤ H.card - β := by omega
+  exact (audit_escape_adaptive_upto 1023 341 T β q hC c w hqc H hmal crashed hmono hbudget hpred
+    ann hA0 hAn view hV1 hV2 hV3 (11 / 20) (by norm_num) (by norm_num)
+    (hx_full β _ (by omega) hh)).trans (bound_full _ hh)
 
 end JAM.Auditing.Proofs

@@ -1471,6 +1471,16 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
 
 ### On `main`, not yet folded into the sections above
 
+- **Audit soundness, tranche 0 (GP v0.8.1 §17.3; security tier 2)** (`proofs/AuditProofs/`, Mathlib,
+  namespace `JAM.Auditing.Proofs`; `docs/security.md`, "Tier 2"). Axioms propext, Classical.choice
+  and Quot.sound only. `audit_escape_tranche0`: a bad report is counted as audited with probability
+  at most ε₀(C)^|H|, with ε₀(C) ≈ 1 − 10/C (modulo bias included); `audit_escape_tranche0_full`:
+  below 2⁻²⁹ for 1023 validators and 341 cores. Hypotheses, all named in the docstrings: the
+  **idealisation** that each validator's shuffle numbers are uniform (ideal VRF, Blake2b as a random
+  oracle); an honest supermajority; **synchrony** (H2: honest tranche-0 auditors' negative judgments
+  are delivered by tranche 1, which excludes ELVES's adaptive crash corruptions); no honest positive
+  judgment on a bad report (H3, via tier 1's Ed25519 reduction). Later tranches are not covered.
+
 - **Erasure-code recovery (GP v0.8.1 Appendix H, §H.3 as amended by #580)** (PR #280,
   `proofs/ErasureProofs/`, a separate Lake package that uses Mathlib; jam-lean#272). Against
   `JAM/Erasure.lean` unchanged, with axioms propext, Classical.choice and Quot.sound only:

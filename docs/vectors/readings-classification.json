@@ -1064,5 +1064,9 @@
     "out": "accepted: r ∈ ψ'_B, ψ'_O unchanged",
     "alt": "culprits required for a bad verdict: the block is rejected",
     "blk": "yes"
+  },
+  "A86": {
+    "v": "no",
+    "why": "a probability bound over idealised VRF draws (security tier 2), not a behaviour of the model: no input separates two readings, and auditing (§17.3) is off-chain with no davxy format"
   }
 }

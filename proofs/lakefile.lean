@@ -18,6 +18,7 @@ require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "v
 @[default_target]
 lean_lib ErasureProofs
 
-/-- Audit soundness, tranche 0 (GP v0.8.1 §17.3; `docs/security.md`, tier 2). -/
+/-- Audit soundness: tranche 0, and the later tranches under adaptive crashes (GP v0.8.1 §17.3;
+    `docs/security.md`, tier 2). -/
 @[default_target]
 lean_lib AuditProofs

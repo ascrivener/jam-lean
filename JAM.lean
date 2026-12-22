@@ -52,6 +52,7 @@ import JAM.Theorems.BestChain
 import JAM.Theorems.Security.Authorization
 import JAM.Theorems.Security.StateRoot
 import JAM.Theorems.Security.Chain
+import JAM.Theorems.Security.ChainExtrinsic
 import JAM.Theorems.Security.Isolation
 import JAM.Theorems.Security.Accounting
 import JAM.Theorems.Security.Round

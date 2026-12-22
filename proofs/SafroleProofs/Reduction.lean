@@ -65,6 +65,9 @@ theorem touches_toVrf {n : Nat} (q : SafroleQuery n) (j : Fin n) (η : List UInt
   | entropy j' y =>
     simp only [SafroleQuery.toVrf, VrfQuery.touches, SafroleQuery.touches]
     simp [Ne.symm (ticketContext_ne_entropy η y e.val)]
+  | audit j' x =>
+    simp only [SafroleQuery.toVrf, VrfQuery.touches, SafroleQuery.touches]
+    simp [Ne.symm (ticketContext_ne_audit η x e.val)]
 
 /-- `runAdv` of a computation followed by a pure map. -/
 theorem runAdv_bind_pure {Q : Type} (answer : Q → ProbComp (List UInt8)) {α β : Type}

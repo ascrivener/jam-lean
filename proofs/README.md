@@ -69,7 +69,7 @@ is. The hypothesis, how it relates to the cited ring-VRF paper, and what is not 
 | Module | Content |
 | --- | --- |
 | `Games` | `VrfSuite` (abstract Thin and Ring VRF provers on one key pair); the Ring VRF pair-anonymity game `pairAnonExp` (the hypothesis) and the Safrole ticket-anonymity game `ticketAnonExp`; `reduction`. |
-| `Context` | `contextSeparation`: ticket, fallback-seal and entropy contexts never coincide; the ticket context determines $(\eta, e)$ for $e < 256$. |
+| `Context` | `contextSeparation`: ticket, fallback-seal, entropy and audit ($\mathsf{X}_U$, GP §17.3) contexts are pairwise distinct; the ticket context determines $(\eta, e)$ for $e < 256$. `initialContext_audit`, `laterContext_audit`: $s_0$'s and $s_n(w)$'s contexts are audit contexts. |
 | `Reduction` | `ticketAnonExp_eq` (the Safrole experiment is the reduction's pair-anonymity experiment), `ticketAnonAdvantage_eq`, `ticketAnon_le_pairAnon`, `ticketAnonymity`. |
 
 ## Dependencies

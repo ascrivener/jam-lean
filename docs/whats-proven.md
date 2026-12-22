@@ -1475,7 +1475,8 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
   Mathlib and VCVio, namespace `JAM.Safrole.Proofs`; `docs/security.md`, "Tier 2: Safrole ticket
   anonymity"). Axioms propext, Classical.choice and Quot.sound only. `ticketAnonymity`: until its
   slot is sealed, nobody can tell which of two honest validators in the ring owns a ticket, given
-  the tickets, seals and entropy signatures of the honest validators. Hypothesis, named in the
+  the tickets, seals, entropy signatures and audit signatures ($s_0$, $s_n(w)$, §17.3) of the
+  honest validators. Hypothesis, named in the
   docstring: the Ring VRF's **pair anonymity**, with a signing oracle on the same keys, against the
   named reduction; this is stronger than the cited ePrint 2023/002 proves (key reuse, Draft 35's
   deterministic blinding and its KZG ring proof are not covered by the paper). The reduction is

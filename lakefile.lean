@@ -334,3 +334,8 @@ lean_exe pvmbench where
 /-- Throughput of Blake2b-256 and Keccak-256 (4 KB and 144 KB messages). -/
 lean_exe hashbench where
   root := `Tests.HashBench
+
+/-- Ping-pong accumulation measurement (`Tests/PingPong.lean`). -/
+lean_exe «pingpong-exe» where
+  root := `Tests.PingPong
+  exeName := "pingpong"

@@ -157,6 +157,24 @@ section):
   (`acceptable_head_of_chain`); `metric_child` (m(H) = m(P(H)) + 𝐓(H)). Readings v0.8.1-A21–A25 in
   `docs/upstream-candidates.md`. Scenario tests in `Tests/BestChainTest.lean` (no vectors exist for
   §19).
+  **As a GRANDPA voting rule** (reading v0.8.1-A91: GRANDPA's $A(v, s, E)$ from a base block $E$,
+  which §19 defines only at $E = \mathbf{H}^\natural$), `votingHeads r bs fin E`: the acceptable blocks
+  (relative to $\mathbf{H}^\natural$) whose chain contains $E$, maximising m. Proved, with no
+  hypothesis beyond the stated ones: the heads are exactly those (`mem_votingHeads_iff`,
+  `votingHead?_contains_base`); at $E = \mathbf{H}^\natural$ it is `bestHeads`
+  (`votingHeads_finalized`), and with unique hashes also at any finalized $E$
+  (`votingHeads_of_finalized`); **totality**: a head exists when $E$ is known, extends
+  $\mathbf{H}^\natural$, is audited (per reading), has no unfinalized ancestor that equivocates and
+  no disregarded ancestor (`votingHeads_ne_nil`), or when $E$ is finalized and $\mathbf{H}^\natural$
+  is audited and undisregarded (`votingHeads_ne_nil_of_finalized`); **the waits**: it returns
+  nothing exactly when no acceptable block has $E$ in its chain (`votingHeads_eq_nil_iff`), e.g. for
+  an unknown $E$ (`votingHeads_eq_nil_of_unknown`); for an unfinalized known $E$ with unique hashes, a
+  head needs $E$ to extend $\mathbf{H}^\natural$ and its chain to have no unfinalized equivocation and
+  no disregarded block (`votingHeads_ne_nil_needs`), and under the `chain` reading a head exists iff
+  $E$'s block is acceptable (`votingHeads_chain_ne_nil_iff`). Under the `head` reading the wait is
+  not a condition on $E$ alone (an unaudited $E$ with an audited child has a head). Supporting:
+  `ancestry_subset`, `ancestry_total`, `ancestry_mem_store`, `acceptable_iff`. Not proved: stability
+  as the view grows (candidate 2 (c) of `docs/consensus-scoping.md`).
 - Security, authorization (`JAM/Theorems/Security/Authorization.lean`, GP v0.8.1 §6.4, §10,
   §11.2, §11.4; `docs/security.md`), for an accepted block under **any** crypto `c` and with no
   crypto hypothesis: every guarantee has 2–3 credentials from distinct validators assigned to its

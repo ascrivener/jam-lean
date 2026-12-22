@@ -1084,5 +1084,9 @@
   "A90": {
     "v": "no",
     "why": "pricing observation; the model follows the paper as written, so no vector distinguishes a reading"
+  },
+  "A91": {
+    "v": "no",
+    "why": "best-chain selection from a GRANDPA base block (§19) is off-chain fork choice: no block-import trace can show it, and there is no davxy format; scenario tests in Tests/BestChainTest.lean"
   }
 }

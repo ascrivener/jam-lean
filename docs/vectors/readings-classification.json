@@ -1079,6 +1079,6 @@
   },
   "A89": {
     "v": "no",
-    "why": "vector withheld: it would be a working denial-of-service trace against deployed implementations; the mechanism is described in GP issue #613"
+    "why": "vector withheld: it would be a working denial-of-service trace against deployed implementations; the mechanism is described in GP issue #614"
   }
 }

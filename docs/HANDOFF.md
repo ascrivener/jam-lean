@@ -6,7 +6,7 @@ the coordinator restarts, start here. Scope since 2026-11-16: decision 19, refin
 Since 2026-11-20 jam-lean is run by the parent session of the `witness-toaster` project; the old
 jam-lean parent session is archived.
 
-## 2026-12-02 to 2026-12-22: security theorems, findings, GP #613 (read first)
+## 2026-12-02 to 2026-12-22: security theorems, findings, GP #614 (read first)
 
 - **Focus (Adam, 2026-12-22):** jam-rs-verified is deprioritized; jam-lean is the focus.
 - **Security theorems** (`docs/security.md`; the model's theorems under `JAM/Theorems/Security/`,
@@ -18,12 +18,15 @@ jam-lean parent session is archived.
   - Tier 2 (probabilistic, in `proofs/AuditProofs/`, Mathlib): audit soundness, tranche 0 (#409),
     and later tranches under adaptive crashes (#411, upstream note v0.8.1-A86, a quantified
     observation). Crashes within a tranche are deferred (Adam, 2026-12-22).
-  - In progress: Safrole ticket anonymity, using VCVio (approved, option A: in `proofs/`).
-    Hypothesis (a) is labelled as stronger than what ePrint 2023/002 proves.
+  - Tier 2 done: audit soundness tranche 0 (#409) and later tranches (#411, A86).
+  - Safrole ticket anonymity, merged (#413, `4bbc65e`), using VCVio (option A: in `proofs/`).
+    Hypothesis (a) is labelled as stronger than what ePrint 2023/002 proves. Findings: upstream
+    notes v0.8.1-A87, A88.
 - **Findings:** bad-work notes v0.8.1-A83, A84, A85, with block-import sessions (#406).
-- **GP issue #613 posted by Adam** (2026-12-22): "Accumulation: the cost of a round of Δ₊ is not
+- **GP issue #614 posted by Adam** (2026-12-22; reposted from his personal account, replacing
+  #613, which is closed as moved): "Accumulation: the cost of a round of Δ₊ is not
   covered by the gas it consumes (deferred self-transfers)". Upstream note v0.8.1-A89 and
-  `docs/security.md` (Cost). Acknowledged in the Gray Paper Matrix channel on 2026-12-22 by a Parity engineer as a known issue: the transfer gas cost does not currently account for this. The model follows the paper as written. Its readings vector is
+  `docs/security.md` (Cost). Acknowledged in the Gray Paper Matrix channel on 2026-12-22 by a Parity engineer as a known issue: the transfer gas cost does not currently account for this. A GP collaborator proposed a fix on the issue (charge transfers enough for a possible new round, refund the unneeded part, charge the extra only on the first transfer per Accumulate invocation). The model follows the paper as written. Its readings vector is
   withheld (Adam): it would be a working denial-of-service trace against deployed
   implementations. No generator, trace or measurement scripts for it go in the repository.
 - **Paper over conformance tooling** (Adam, 2026-12-11, #396): jam-lean follows the paper where a

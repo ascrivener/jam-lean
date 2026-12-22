@@ -1,10 +1,40 @@
-# Handoff: coordinator state (2026-11-20)
+# Handoff: coordinator state (2026-12-22)
 
 A coordinator (parent) session runs the child sessions, all tagged `jam-lean`. Each line of work keeps
 its own handoff README; read it before resuming that line. This file is the coordinator's state: if
 the coordinator restarts, start here. Scope since 2026-11-16: decision 19, refined by 20–26 below.
 Since 2026-11-20 jam-lean is run by the parent session of the `witness-toaster` project; the old
 jam-lean parent session is archived.
+
+## 2026-12-02 to 2026-12-22: security theorems, findings, GP #613 (read first)
+
+- **Focus (Adam, 2026-12-22):** jam-rs-verified is deprioritized; jam-lean is the focus.
+- **Security theorems** (`docs/security.md`; the model's theorems under `JAM/Theorems/Security/`,
+  over `JAM.importBlockWith params c` for every crypto `c`, three standard axioms only):
+  - Tier 1, merged: authorization (#399), isolation and accounting for one Ψ_A (#400) and for a
+    parallel round Δ* (#401), state-root binding (#404), bad work (#403), block-level isolation and
+    no minting (#405), chain binding (#407), extrinsic and block binding (#408), bounded block cost
+    (#410).
+  - Tier 2 (probabilistic, in `proofs/AuditProofs/`, Mathlib): audit soundness, tranche 0 (#409),
+    and later tranches under adaptive crashes (#411, upstream note v0.8.1-A86, a quantified
+    observation). Crashes within a tranche are deferred (Adam, 2026-12-22).
+  - In progress: Safrole ticket anonymity, using VCVio (approved, option A: in `proofs/`).
+    Hypothesis (a) is labelled as stronger than what ePrint 2023/002 proves.
+- **Findings:** bad-work notes v0.8.1-A83, A84, A85, with block-import sessions (#406).
+- **GP issue #613 posted by Adam** (2026-12-22): "Accumulation: the cost of a round of Δ₊ is not
+  covered by the gas it consumes (deferred self-transfers)". Upstream note v0.8.1-A87 and
+  `docs/security.md` (Cost). The model follows the paper as written. Its readings vector is
+  withheld (Adam): it would be a working denial-of-service trace against deployed
+  implementations. No generator, trace or measurement scripts for it go in the repository.
+- **Paper over conformance tooling** (Adam, 2026-12-11, #396): jam-lean follows the paper where a
+  fuzzer or vector differs, and reports upstream. Example: the lookup-anchor ancestry check
+  (readings sessions #397; full ancestor headers requested in jam-fuzzing #241, following #221).
+- **Fuzz target:** the shrunk `fuzz` spec of jam-fuzzing PR 237 (`1b85472`, #394); the target
+  refuses to start in fuzz mode without `JAM_FUZZ_SPEC` (#395).
+- **blockviz** (test-only, #390–#393): block import stage by stage as JSON, with host calls, gas
+  series and equation inputs; `JAM.accGasBudget`.
+- **CI:** the `model` job publishes the lake cache on main again, so `scripts/fetch-lake.sh` works
+  (#402).
 
 ## 2026-12-01: jam-lean-target merged into jam-lean (read first)
 

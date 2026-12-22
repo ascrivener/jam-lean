@@ -446,6 +446,25 @@ step-counting copy of $\Delta_+$. The argument:
 * The theorems are about the model. That it is faithful to the paper is checked by the vectors,
   not proved.
 
+### Rounds that cost little gas (GP issue #613, upstream note v0.8.1-A87)
+
+The bounds above are in gas. What they leave open is the cost of a round of $\Delta_+$ that
+burns little of it. A service can defer-transfer its remaining gas to itself: the transferred gas
+is added back into $g^*$ (eq. 12.18), so it accumulates again in the next round. Such a round burns
+only $\mathsf{C}_T + 48$ (`transfer` and `gas`) and a few instructions, about 731 gas, while each
+round is a fresh $\Psi_A$ invocation (eqs. 12.24, B.9) that is charged no gas to start. So a block
+allows about $g / 731$ rounds (about $2 \cdot 10^7$ if reports fill all $\mathsf{C}$ cores), and the
+gas budget covers the import time only if a round costs about 150 ns. Measured costs are about
+0.02–0.7 ms per round, so such a block takes minutes to about 3 h to import. No privilege is needed. The magnitude rests
+on an engineering premise: that $\Psi_A$ cannot be made about 1000× cheaper.
+This is the "per-run overhead times the number of runs" that the argument above does not bound.
+
+Affected: every implementation of $\Delta_+$ as the paper defines it, this model included. The
+model follows the paper as written, with no switch or mode (CLAUDE.md, "the paper over conformance
+tooling"); the finding is reported upstream as
+[gavofyork/graypaper#613](https://github.com/gavofyork/graypaper/issues/613). No vector is
+published for it (`docs/vectors/readings-inventory.md`, A87).
+
 ## Tier 2: audit soundness (`proofs/AuditProofs/`)
 
 Tier 2 (Adam, 2026-12-22) states **probabilistic** claims about the paper's protocols. They live

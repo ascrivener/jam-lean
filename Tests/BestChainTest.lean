@@ -123,6 +123,14 @@ chain contains `E`. -/
 -- Wait: the base's unfinalized chain has an equivocation (2 and 7 at slot 2), or a disregarded block.
 #guard votingHeads .head equiv 0 3 = []
 #guard votingHeads .head disputed4 0 5 = []
+-- The readings A91 sets aside. E in place of 𝐇^♮: E's own unfinalized chain is exempt, so these
+-- return heads where the model waits.
+#guard bestHeads .head equiv 3 = [3]
+#guard bestHeads .chain unaudited4 4 = [5]
+-- 𝐁^♭ from 𝐇^♮, used only if its chain contains E: 𝐁^♭ = 5 is not on 1's fork, so it waits for
+-- E = 1 and E = 2, where the model returns [1, 2, 3] and [2, 3] (above).
+#guard (bestHead? .head base 0).all (fun h => (hashesOf base h).contains 1) = false
+#guard (bestHead? .head base 0).all (fun h => (hashesOf base h).contains 2) = false
 
 /-! ## Order independence -/
 

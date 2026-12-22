@@ -185,7 +185,8 @@ At $`E = \mathbf{H}^\natural` it is the best chain of §19:
 
 {mathdoc JAM.BestChain.votingHeads_finalized}
 
-The rule returns a head when $`E` is known, extends $`\mathbf{H}^\natural`, is audited, has no unfinalized
+The rule returns a head when $`E` is known, extends $`\mathbf{H}^\natural`, is audited (per the reading of
+{eq}`19.2`; under `chain`, every unfinalized ancestor of $`E` too), has no unfinalized
 ancestor at an equivocated timeslot and no disregarded ancestor; it waits exactly when no acceptable
 block has $`E` in its chain:
 
@@ -232,7 +233,10 @@ model's [notes on the paper](https://github.com/ascrivener/jam-lean/blob/main/do
   an arbitrary base block, which §19 does not define. The model keeps $`\mathbf{H}^\natural` as the boundary
   of finality and adds the base as a condition ({ref "bestchain-voting"}[above]). Putting the base in
   place of $`\mathbf{H}^\natural` instead would exempt the base's unfinalized chain from {eq}`19.3` and
-  from the `chain` reading of {eq}`19.2`.
+  from the `chain` reading of {eq}`19.2`. A third reading takes §19's "the chain on which the
+  participant should make Grandpa votes" literally: vote for $`\mathbf{B}^\flat` (computed from
+  $`\mathbf{H}^\natural`) if its chain contains the base, and wait otherwise. It waits wherever the best
+  block is on another fork than the base, where the model still returns the best heads through the base.
 * *Following parents.* The model follows a parent link only when the parent is in the store and
   has a smaller timeslot. A valid block always satisfies the timeslot condition {eq}`5.8`, and it makes
   the recursion well founded.

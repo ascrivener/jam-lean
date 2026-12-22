@@ -17,7 +17,7 @@ Facts about `JAM.BestChain`, stated against its definitions.
   (`bestHeads_ne_nil`).
 * **Readings**: the `chain` reading of (19.2) is stricter than `head` (`acceptable_head_of_chain`).
 * **$m$** (19.4): a child adds its own $\mathbf{T}$ to its parent's $m$ (`metric_child`).
-* **The voting rule from a base $E$** (note v0.8.1-A91): its heads (`mem_votingHeads_iff`), equal to the
+* **The voting rule from a base $E$**: its heads (`mem_votingHeads_iff`), equal to the
   best heads at finalized $E$ (`votingHeads_finalized`, `votingHeads_of_finalized`), totality
   (`votingHeads_ne_nil`, `votingHeads_ne_nil_of_finalized`) and the waits (`votingHeads_eq_nil_iff`,
   `votingHeads_eq_nil_of_unknown`, `votingHeads_ne_nil_needs`, `votingHeads_chain_ne_nil_iff`).

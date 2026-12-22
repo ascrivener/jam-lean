@@ -174,7 +174,7 @@ section):
   $E$'s block is acceptable (`votingHeads_chain_ne_nil_iff`). Under the `head` reading the wait is
   not a condition on $E$ alone (an unaudited $E$ with an audited child has a head). Supporting:
   `ancestry_subset`, `ancestry_total`, `ancestry_mem_store`, `acceptable_iff`. Not proved: stability
-  as the view grows (candidate 2 (c) of `docs/consensus-scoping.md`).
+  as the view grows (adding blocks can add equivocations, (19.3), so acceptability is not monotone).
 - Security, authorization (`JAM/Theorems/Security/Authorization.lean`, GP v0.8.1 §6.4, §10,
   §11.2, §11.4; `docs/security.md`), for an accepted block under **any** crypto `c` and with no
   crypto hypothesis: every guarantee has 2–3 credentials from distinct validators assigned to its

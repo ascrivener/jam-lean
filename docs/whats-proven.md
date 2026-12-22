@@ -220,6 +220,18 @@ section):
   whatever the inputs (`extractRoot_valid`, `extractState_valid`). What is bound is σ as the model
   holds it: the paper's state keys keep 27 octets of H(**x**), so paper states whose storage or
   request keys agree there (a 216-bit truncated collision, ~2¹⁰⁸ generic work) share a root.
+- Security, chain binding (`JAM/Theorems/Security/Chain.lean`; GP v0.8.1 §5, Appendix C;
+  `docs/security.md`, "Chain"), with no crypto hypothesis. Two different canonical headers with the
+  same hash H(E(H)) yield, by an explicit extractor, a collision of full Blake2b-256
+  (`header_binding`); two linked chains of canonical headers (each H_P the previous header's hash)
+  with the same head hash yield one unless one chain is a suffix of the other (`chain_binding`,
+  `chain_binding_length`), and anything extracted is a collision whatever the headers
+  (`extractChain_valid`). Through H_R the head hash binds the state before each block, up to a
+  Blake2b-256 collision or a break of H₂₅₅ (`chain_states_binding`). An accepted block satisfies
+  the H_P, H_R and H_X checks these use (`importBlockWith_header`). **Named hypothesis
+  `Header.Canonical p h`** for each header: the model's `Header.decode p` recovers it from E(H);
+  checkable, and that accepted headers are canonical is **not** claimed. Not bound: the chain's
+  length (a suffix has the same head) and the head block's posterior state.
 - Security, bad work (`JAM/Theorems/Security/BadWork.lean`, GP v0.8.1 §10–§12; `docs/security.md`),
   for an accepted block or chain under **any** crypto `c` and with no other hypothesis: a report
   newly judged bad or wonky is not among the block's newly available reports, is in ρ′ only if the

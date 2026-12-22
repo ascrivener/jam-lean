@@ -286,3 +286,48 @@ under `vectors/readings/session/`.
 * The paper's backstop against accumulated bad work is off-chain: validators disregard any chain
   that accumulates a report at least a third of them judge invalid (§17.3, §19;
   `JAM/BestChain.lean`). No theorem here is about fork choice.
+
+## Chain (`JAM/Theorems/Security/Chain.lean`)
+
+Whether the header hash $\mathcal{H}(\mathcal{E}(\mathbf{H}))$ (GP v0.8.1 §5, Appendix C) commits to
+the header and to the chain behind it. No crypto hypothesis: the theorems are deterministic
+reductions to finding a **collision of full Blake2b-256** (`Collision.Valid`: two different octet
+strings with the same $\mathcal{H}$; about $2^{128}$ generic classical work). The header hash uses
+the concrete Blake2b-256 (`hashL`), not a parameter and not $\mathcal{H}_{255}$.
+
+| Theorem | GP v0.8.1 | What it proves |
+|---|---|---|
+| `encode_injective` | App. C | $\mathcal{E}(\mathbf{H})$ is injective on canonical headers. |
+| `header_binding` | §5, App. C | Two different canonical headers with the same hash: `extractHeader` returns a collision (their encodings). |
+| `chain_binding` | eq. 5.2 | Two linked chains of canonical headers with the same head hash, neither a suffix of the other: `extractChain` returns a collision. |
+| `chain_binding_length` | eq. 5.2 | The same for two different chains of equal length. |
+| `extractChain_valid` | eq. 5.2 | Soundness, no hypothesis: whatever `extractChain` returns, from two linked chains with the same head hash, is a collision. |
+| `chain_states_binding` | eq. 5.9, App. D | Same-length linked chains with the same head, and canonical states whose roots are the headers' $\mathbf{H}_R$: the states are equal, or `extractChain` returns a Blake2b-256 collision, or `extractStates` a break of $\mathcal{H}_{255}$ (see "State root"). |
+| `importBlockWith_header` | eqs. 5.2, 5.4–5.9 | An accepted block (any crypto `c`) has $\mathbf{H}_P$ the hash of the last retained header, $\mathbf{H}_R = M_\sigma(\sigma)$ and $\mathbf{H}_X$ the extrinsic's hash: the hypotheses above are what block import checks. |
+
+A chain is a list of headers, oldest first (as `Chain.ancestors`), with each header's
+$\mathbf{H}_P$ the hash of the one before it (`Linked`). The extractor walks back from the two
+heads and returns the first pair of headers whose encodings differ although their hashes agree.
+
+### The hypothesis: canonical headers
+
+`Header.Canonical p h` says that the model's decoder `Header.decode p` recovers $\mathbf{H}$ from
+$\mathcal{E}(\mathbf{H})$. It is per header and checkable by running the decoder, the same pattern
+as `State.Canonical`. It fails on headers whose fields do not fit their encodings: $\mathbf{H}_T \ge
+2^{32}$, $\mathbf{H}_I \ge 2^{16}$, hashes and keys not of 32 octets, signatures not of 96, a
+winning-tickets marker not of $\mathsf{E}$ tickets. Under it, $\mathcal{E}$ is injective.
+
+### What is bound and what is not
+
+* **Every header of a same-length chain**, all fields: the seal $\mathbf{H}_S$ and the VRF signature
+  $\mathbf{H}_V$ are inside $\mathcal{E}(\mathbf{H})$.
+* **The state before each block**, through $\mathbf{H}_R$ and the state-root theorems. Not the
+  posterior state of the head block: only the next block's $\mathbf{H}_R$ commits to it.
+* **Not the chain's length, or its genesis.** A chain and any suffix of it are both linked and have
+  the same head; the oldest header's $\mathbf{H}_P$ commits to a parent only if one is given. So
+  `chain_binding` allows the suffix case, and that escape is genuine.
+* **The extrinsics** are bound through $\mathbf{H}_X$ (eqs. 5.4–5.7), a hash of hashes in which
+  preimage data and work reports appear only by their hash. Their binding is a follow-up
+  (`extrinsic_binding`).
+* Reachability is not claimed: nothing proves that the headers `importBlock` accepts are canonical.
+* Nothing against a quantum adversary.

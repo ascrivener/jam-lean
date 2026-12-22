@@ -287,7 +287,7 @@ under `vectors/readings/session/`.
   that accumulates a report at least a third of them judge invalid (§17.3, §19;
   `JAM/BestChain.lean`). No theorem here is about fork choice.
 
-## Chain (`JAM/Theorems/Security/Chain.lean`)
+## Chain (`JAM/Theorems/Security/Chain.lean`, `ChainExtrinsic.lean`)
 
 Whether the header hash $\mathcal{H}(\mathcal{E}(\mathbf{H}))$ (GP v0.8.1 §5, Appendix C) commits to
 the header and to the chain behind it. No crypto hypothesis: the theorems are deterministic
@@ -303,6 +303,9 @@ the concrete Blake2b-256 (`hashL`), not a parameter and not $\mathcal{H}_{255}$.
 | `chain_binding_length` | eq. 5.2 | The same for two different chains of equal length. |
 | `extractChain_valid` | eq. 5.2 | Soundness, no hypothesis: whatever `extractChain` returns, from two linked chains with the same head hash, is a collision. |
 | `chain_states_binding` | eq. 5.9, App. D | Same-length linked chains with the same head, and canonical states whose roots are the headers' $\mathbf{H}_R$: the states are equal, or `extractChain` returns a Blake2b-256 collision, or `extractStates` a break of $\mathcal{H}_{255}$ (see "State root"). |
+| `extrinsic_binding` | eqs. 5.4–5.7 | Two different canonical extrinsics with the same $\mathbf{H}_X$: `extractExtrinsic` returns a collision. |
+| `extractExtrinsic_valid` | eqs. 5.4–5.7 | Soundness, no hypothesis: whatever `extractExtrinsic` returns is a collision. |
+| `blocks_binding` | §5, eqs. 5.2, 5.4–5.7 | Two different same-length lists of blocks with linked canonical headers, canonical extrinsics committed to by $\mathbf{H}_X$, and the same head hash: `extractBlocks` returns a collision. |
 | `importBlockWith_header` | eqs. 5.2, 5.4–5.9 | An accepted block (any crypto `c`) has $\mathbf{H}_P$ the hash of the last retained header, $\mathbf{H}_R = M_\sigma(\sigma)$ and $\mathbf{H}_X$ the extrinsic's hash: the hypotheses above are what block import checks. |
 
 A chain is a list of headers, oldest first (as `Chain.ancestors`), with each header's
@@ -326,8 +329,16 @@ winning-tickets marker not of $\mathsf{E}$ tickets. Under it, $\mathcal{E}$ is i
 * **Not the chain's length, or its genesis.** A chain and any suffix of it are both linked and have
   the same head; the oldest header's $\mathbf{H}_P$ commits to a parent only if one is given. So
   `chain_binding` allows the suffix case, and that escape is genuine.
-* **The extrinsics** are bound through $\mathbf{H}_X$ (eqs. 5.4–5.7), a hash of hashes in which
-  preimage data and work reports appear only by their hash. Their binding is a follow-up
-  (`extrinsic_binding`).
+* **Every extrinsic**, through $\mathbf{H}_X$ (eqs. 5.4–5.7). $\mathbf{H}_X$ is a hash of the
+  hashes of five parts, two of which hold preimage data and work reports only by their hash, so
+  the extractor looks for a collision at three levels: the concatenated part hashes, a part, and a
+  preimage's data or a work report's encoding. Preimage data and work reports are bound in full.
+  What a work report commits to only by hash (its work package, exported segments) is outside
+  this result.
+* **`Extrinsic.Canonical p x`** asks each part to decode back: $\mathcal{E}_T$, $\mathcal{E}_A$
+  and $\mathcal{E}_D$ with the model's decoders, each work report with `WorkReport.decode`, and the
+  hashed parts $\mathbf{p}$ and $\mathbf{g}$ (eqs. 5.6–5.7), which the model never decodes, with
+  `preimageDigests` and `guaranteeDigests`, written from those equations. Checkable by running the
+  decoders; not claimed for accepted extrinsics.
 * Reachability is not claimed: nothing proves that the headers `importBlock` accepts are canonical.
 * Nothing against a quantum adversary.

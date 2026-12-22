@@ -246,8 +246,10 @@ theorem chain_states_binding (p : Params) {hs₁ hs₂ : List Header} {σs₁ σ
 /-! ## What block import checks -/
 
 /-- An accepted block passed the header checks of GP §5 that these theorems take as hypotheses:
-    $\mathbf{H}_P$ is the hash of the last retained header (eq. 5.2), $\mathbf{H}_R$ is the prior
-    state's root (eq. 5.9) and $\mathbf{H}_X$ is the extrinsic's hash (eqs. 5.4–5.7). -/
+    $\mathbf{H}_R$ is the prior state's root (eq. 5.9), $\mathbf{H}_X$ is the extrinsic's hash
+    (eqs. 5.4–5.7), and, **if** the chain retains a header, $\mathbf{H}_P$ is the hash of the last
+    one (eq. 5.2). With no retained header the first clause is vacuous: nothing is said of
+    $\mathbf{H}_P$. -/
 theorem importBlockWith_header {params : Params} {c : Crypto} {chain : Chain} {σ : State}
     {B : Block} {r : State × ImportTrace} (h : importBlockWith params c chain σ B = .ok r) :
     (∀ q, chain.ancestors.getLast? = some q → B.header.parent.toList = q.hash) ∧

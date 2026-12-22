@@ -663,8 +663,10 @@ theorem hx_of_linear (V β h : ℕ) (x : ℝ) (h2 : 2 * β ≤ V) (hx0 : 0 ≤ x
 
 /-- **The full chain** ($V = 1023$ validators, $C = 341$ cores), under adaptive crashes: with
     $\alpha + \beta \le 341$, a bad report counts as audited with probability at most
-    $(0.9707 + 0.0293 \cdot 0.55)^{682} \approx 1.16 \cdot 10^{-4} < 2^{-13}$ ($x = 11/20$; the
-    exact fixed point $x^* \approx 0.5451$ gives about $1.05 \cdot 10^{-4}$). ELVES Lemma 3 with
+    $(0.9707 + 0.0293 \cdot 0.55)^{682} \approx 1.17 \cdot 10^{-4} < 2^{-13}$ ($x = 11/20$; $1.16 \cdot
+    10^{-4}$ with the exact $\varepsilon_0$; the exact fixed point $x^* \approx 0.5456$ gives about
+    $1.06 \cdot 10^{-4}$). Not tight: the ELVES §6.3.3 attack within the budget escapes with about
+    $1.7 \cdot 10^{-5}$ (`docs/security.md`, "The bound is not tight"). ELVES Lemma 3 with
     GP's parameters ($s_0 \approx 30$, $s_\delta = \mathsf{F} = 2$, $\gamma = 1/3$) gives the same
     order, $q^{s_0/s_\delta} \approx 1.1 \cdot 10^{-4}$; ELVES's own choice for a rational adversary is
     $\varepsilon = 1/20001$ (§9, p. 20). Hypotheses as in `audit_escape_adaptive`. -/

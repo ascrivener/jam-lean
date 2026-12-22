@@ -74,7 +74,7 @@ inductive DisputesError where
   | tooManyFaults
   deriving BEq, Repr
 
-/-- $\mathsf{X}_V$ = `$jam_valid`, $\mathsf{X}_I$ = `$jam_invalid` (GP §10.2). -/
+/-- $\mathsf{X}_\top$ = `$jam_valid`, $\mathsf{X}_\bot$ = `$jam_invalid` (GP §10.2). -/
 def Xvalid : List UInt8 := contextString "$jam_valid"
 def Xinvalid : List UInt8 := contextString "$jam_invalid"
 /-- $\mathsf{X}_G$ = `$jam_guarantee` (GP eq. `guarantorsig`). -/

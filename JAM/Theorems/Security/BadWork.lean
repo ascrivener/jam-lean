@@ -20,7 +20,7 @@ blocks), for **any** crypto `c`, with no hypothesis but acceptance.
 * **Honest judge** (`newly_bad_has_honest_judge`, `bad_has_honest_judge`, eq. 10.12): a report
   enters $\psi_B$ only through a bad verdict in which, with at most a third of the judging set
   malicious (quantified inside the conclusion), a validator outside the malicious set signed
-  $\mathsf{X}_I \frown r$.
+  $\mathsf{X}_\bot \frown r$.
 
 **What GP v0.8.1 does not give**, so these theorems do not claim it (`docs/security.md`, "Bad
 work"; `docs/upstream-candidates.md`, v0.8.1-A83, A84, A85):
@@ -649,7 +649,7 @@ theorem offender_never_guarantees {params : Params} {c : Crypto} {ch : Chain} {�
 /-- The honest-judge conclusion for a report hash `r` newly bad in an accepted block $(\sigma, B)$:
     a verdict of $\mathbf{E}_V$ on `r` with outcome bad, which for every set `bad` of at most a third
     of its judging set's validator indices has a judgment "invalid" from a validator outside `bad`,
-    whose signature verifies under that validator's key over $\mathsf{X}_I \frown r$. -/
+    whose signature verifies under that validator's key over $\mathsf{X}_\bot \frown r$. -/
 def HonestlyJudgedBad (params : Params) (c : Crypto) (σ : State) (B : Block) (r : List UInt8) :
     Prop :=
   ∃ w ∈ B.extrinsic.disputes.verdicts, w.target.toList = r ∧
@@ -662,7 +662,7 @@ def HonestlyJudgedBad (params : Params) (c : Crypto) (σ : State) (B : Block) (r
 /-- **A report becomes bad only through an honest negative judgment.** If an accepted block newly
     puts `r` in $\psi'_B$, the block has a bad verdict on `r`, and with at most a third of that
     verdict's judging set malicious (any `bad` list of indices, quantified in the conclusion), some
-    validator outside `bad` signed $\mathsf{X}_I \frown r$. Read with the reduction: either an honest
+    validator outside `bad` signed $\mathsf{X}_\bot \frown r$. Read with the reduction: either an honest
     validator judged `r` invalid, or that signature is a forgery (GP v0.8.1 §10.2, eq. 10.12). -/
 theorem newly_bad_has_honest_judge {params : Params} {c : Crypto} {chain : Chain} {σ σ' : State}
     {B : Block} {t : ImportTrace} (h : importBlockWith params c chain σ B = .ok (σ', t))

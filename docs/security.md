@@ -50,9 +50,12 @@ every item of its extrinsic.
 * **Reduction.** `guaranteeClaims_valid` says: from $\sigma$ and an accepted $B$, `guaranteeClaims`
   computes triples $(k, m, s)$ with $s$ a valid Ed25519 signature on $m$ under $k$. So if an
   accepted block names a guarantor who never signed $\mathsf{X}_G \frown \mathcal{H}(r)$, whoever
-  built the block forged Ed25519. Under the classical hardness of Ed25519 forgery, a
-  polynomial-time classical adversary cannot get a block accepted that credits a work report to a
-  guarantor who did not sign it. The same reading applies to assurances, judgments, culprits,
+  built the block forged Ed25519. Under the classical hardness of Ed25519 forgery and the
+  collision resistance of Blake2b-256, a polynomial-time classical adversary cannot get a block
+  accepted that credits a work report to a guarantor who did not sign it. The collision
+  resistance is needed because the signature is over $\mathsf{X}_G \frown \mathcal{H}(r)$, not $r$:
+  a guarantor that signed a report $r'$ with $\mathcal{H}(r') = \mathcal{H}(r)$ would also be
+  credited with $r$. The same reading applies to assurances, judgments, culprits,
   faults and (for Bandersnatch) the seal.
 * **Honest judges.** `verdict_has_honest_judge` adds the honest-supermajority hypothesis and gives:
   a good verdict means at least one honest validator judged the report valid; a bad verdict means
@@ -224,6 +227,10 @@ possible condition. The theorems hold for every `p : Params`.
 
 * **Reachability is not claimed.** Nothing here proves that genesis or `importBlock` produce
   canonical states.
+* **No in-repo witness.** No theorem in the repository exhibits a state satisfying
+  `State.Canonical`. The trace runner's round trip (`Tests/TraceTest.lean`, `roundTrip`) decodes
+  and re-serializes every trace state and compares key-values and root, which is evidence that
+  such states exist, but it checks $T(\text{decode}(T)) = T$, not the proposition itself.
 * **The paper's $\sigma$ commits only to 27 octets of each storage key's hash.** The state key
   $C(s, \mathbf{x})$ keeps the first 27 octets of $\mathcal{H}(\mathbf{x})$ (GP §D.1). Two
   paper states whose storage keys $\mathbf{k} \ne \mathbf{k}'$ (or requests) agree there, i.e. a
@@ -249,7 +256,7 @@ guaranteeing (§11) and accumulation (§12). Every theorem has only the hypothes
 | `judged_permanent` | 10.10, 10.15–10.18 | Along a chain: $\psi_G$, $\psi_B$, $\psi_W$ and $\psi_O$ only grow, and no block carries a verdict on a report judged at the start. A bad report stays bad and can never be judged good or wonky. |
 | `culprits_punished` | 10.6, 10.7, 10.18 | Each culprit names a report in $\psi'_B$ and its key is a new offender (in $\psi'_O$, not in $\psi_O$, a key of $\lambda \cup \kappa$) whose signature verifies over $\mathsf{X}_G \frown r$; the same for faults (over $\mathsf{X}_v \frown r$); $\psi'_O$ is exactly $\psi_O$ plus these keys; and no culprit or fault names a report the block judges wonky. |
 | `offender_never_guarantees` | 6.16, 11.21–11.22 | Along a chain: a key in $\psi_O$ at the start is the key of no guarantee credential (`guaranteeClaims`) in any later block. |
-| `newly_bad_has_honest_judge` | 10.12 | If $r$ is newly in $\psi'_B$, the block has a verdict on $r$ with outcome bad, and for **every** set `bad` of at most a third of its judging set's indices, a judge outside `bad` signed $\mathsf{X}_I \frown r$ (and the signature verifies). The honest-supermajority bound is quantified inside the conclusion, not a hypothesis. |
+| `newly_bad_has_honest_judge` | 10.12 | If $r$ is newly in $\psi'_B$, the block has a verdict on $r$ with outcome bad, and for **every** set `bad` of at most a third of its judging set's indices, a judge outside `bad` signed $\mathsf{X}_\bot \frown r$ (and the signature verifies). The honest-supermajority bound is quantified inside the conclusion, not a hypothesis. |
 | `bad_has_honest_judge` | 10.12 | Chain form: if $r \in \psi_B$ at the end and not at the start, some block of the chain newly judged it bad, with the conclusion above. |
 
 ### How to read them
@@ -306,7 +313,7 @@ the concrete Blake2b-256 (`hashL`), not a parameter and not $\mathcal{H}_{255}$.
 | `extrinsic_binding` | eqs. 5.4–5.7 | Two different canonical extrinsics with the same $\mathbf{H}_X$: `extractExtrinsic` returns a collision. |
 | `extractExtrinsic_valid` | eqs. 5.4–5.7 | Soundness, no hypothesis: whatever `extractExtrinsic` returns is a collision. |
 | `blocks_binding` | §5, eqs. 5.2, 5.4–5.7 | Two different same-length lists of blocks with linked canonical headers, canonical extrinsics committed to by $\mathbf{H}_X$, and the same head hash: `extractBlocks` returns a collision. |
-| `importBlockWith_header` | eqs. 5.2, 5.4–5.9 | An accepted block (any crypto `c`) has $\mathbf{H}_P$ the hash of the last retained header, $\mathbf{H}_R = M_\sigma(\sigma)$ and $\mathbf{H}_X$ the extrinsic's hash: the hypotheses above are what block import checks. |
+| `importBlockWith_header` | eqs. 5.2, 5.4–5.9 | An accepted block (any crypto `c`) has $\mathbf{H}_R = M_\sigma(\sigma)$ and $\mathbf{H}_X$ the extrinsic's hash, and, **if** the chain retains a header, $\mathbf{H}_P$ the hash of the last one (with no retained header, nothing about $\mathbf{H}_P$ is checked or claimed): the hypotheses above are what block import checks. |
 
 A chain is a list of headers, oldest first (as `Chain.ancestors`), with each header's
 $\mathbf{H}_P$ the hash of the one before it (`Linked`). The extractor walks back from the two
@@ -455,7 +462,7 @@ only $\mathsf{C}_T + 48$ (`transfer` and `gas`) and a few instructions, about 73
 round is a fresh $\Psi_A$ invocation (eqs. 12.24, B.9) that is charged no gas to start. So a block
 allows about $g / 731$ rounds (about $2 \cdot 10^7$ if reports fill all $\mathsf{C}$ cores), and the
 gas budget covers the import time only if a round costs about 150 ns. Measured costs are about
-0.02–0.7 ms per round, so such a block takes minutes to about 3 h to import. No privilege is needed. The magnitude rests
+0.02–0.7 ms per round, so such a block takes minutes to a few hours to import. No privilege is needed. The magnitude rests
 on an engineering premise: that $\Psi_A$ cannot be made about 1000× cheaper.
 This is the "per-run overhead times the number of runs" that the argument above does not bound.
 
@@ -501,7 +508,10 @@ and the later tranches under ELVES's adaptive crash corruptions (the last subsec
   majority (Adam, 2026-12-22: allowed as a named, flagged hypothesis). It corresponds to ELVES's
   diffusion functionality $\mathcal{F}_{\text{flood}}$, which delivers honest parties' messages to
   all honest parties within a known delay $\Delta$ (ELVES §4.1, p. 8), taken with $\Delta$ below one
-  tranche (8 s).
+  tranche (8 s). It is also a **timing assumption on the auditor**: an honest auditor that
+  selects $w$ in tranche 0 fetches the report's chunks, reconstructs it, re-executes it and
+  delivers its judgment within that one 8 s tranche. A slower auditor breaks H2 just as a crash
+  does.
 * **Classical hardness of Ed25519 forgery**, for H3 only, through tier 1's reduction: an honest
   validator never signs a positive judgment on a bad report, so one attributed to it is a forgery.
 
@@ -550,7 +560,9 @@ ELVES was read for this section in its 2024-06-14 version (ePrint 2024/961, the 
 | `audit_escape_adaptive_full` | §17.3 | The full chain (1023 validators, 341 cores, $\alpha + \beta \le 341$), with $x = 11/20$: at most $(0.9707 + 0.0293 \cdot 0.55)^{682} \approx 1.16 \cdot 10^{-4} < 2^{-13}$. |
 
 With $\beta = 0$ the condition on $x$ is vacuous, $x = 0$ is allowed, and the bound is
-$\varepsilon_0(C)^{\lvert H\rvert}$, the tranche-0 bound, without H2.
+$\varepsilon_0(C)^{\lvert H\rvert}$, the tranche-0 bound. This does not drop H2: with no crashes,
+`hV2` at $n = 0$ (every honest tranche-0 auditor's negative judgment is in $J_\bot(w)$ from
+tranche 1 on) is H2.
 
 #### The assumptions, by kind
 
@@ -582,7 +594,8 @@ $\varepsilon_0(C)^{\lvert H\rvert}$, the tranche-0 bound, without H2.
     $A_n(w)$.
   * `hV2` (replaces H2): an honest auditor *not crashed* by the next tranche has its negative
     judgment in $J_\bot(w)$ from that tranche on. Crashed auditors are exempt, and each costs the
-    adversary one unit of $\beta$.
+    adversary one unit of $\beta$. Like H2, this assumes that the auditor fetches, reconstructs
+    and re-executes the report, and its judgment is delivered, within one 8 s tranche.
 * **Classical hardness of Ed25519 forgery** (`hV3`, as H3).
 
 #### The bound against ELVES Lemma 3
@@ -609,18 +622,37 @@ How GP's mechanism differs from ELVES's (ELVES §6.2, $\Pi_{\text{Appr}}$, p. 12
   $U$ has the same two clauses.
 
 **The numbers.** For the full chain, $\lambda = (2/3) \cdot 2 = 4/3$ and the fixed point
-$x^* \approx 0.5451$ gives $1.05 \cdot 10^{-4}$. The theorem's $x = 11/20$ gives $1.16 \cdot 10^{-4}$.
-GP's expected tranche-0 committee is $s_0 \approx 1023 \cdot (1 - \varepsilon_0) \approx 30$, and
-Lemma 3 with $s_\delta = 2$, $\gamma = 1/3$ gives $q^{s_0/s_\delta} \approx 1.1 \cdot 10^{-4}$, the same.
-The bound is close to tight: a simulation (2·10⁶ runs, not part of the proofs) of the attack of
-§6.3.3, which crashes every honest auditor as it announces, escapes in about $9.6 \cdot 10^{-5}$ of
-runs.
+$x^* \approx 0.5456$ gives about $1.06 \cdot 10^{-4}$. The theorem's $x = 11/20$ gives
+$(0.9707 + 0.0293 \cdot 0.55)^{682} \approx 1.17 \cdot 10^{-4}$ ($1.16 \cdot 10^{-4}$ with the exact
+$\varepsilon_0(341) \approx 0.97067$). GP's expected tranche-0 committee is
+$s_0 \approx 1023 \cdot (1 - \varepsilon_0) \approx 30$, and Lemma 3 with $s_\delta = 2$,
+$\gamma = 1/3$ gives $q^{s_0/s_\delta} \approx 1.1 \cdot 10^{-4}$, the same.
 
-ELVES's own choice for a rational adversary is $\varepsilon = 1/20001$ (§9, p. 20: collateral
-$\nu = 0.05$ and $n \le 1000$ through Corollary 1 of §8), which by Lemma 3 at $s_\delta = 2$,
-$\gamma = 1/3$ needs $s_0 \ge 3.29 \ln 20001 \approx 32.6$. GP's tranche 0 ($s_0 \approx 30$) falls
-slightly short: about $1/9000$ instead of $1/20001$. This is recorded as a quantified observation,
-not a bug, in `docs/upstream-candidates.md` (v0.8.1-A86).
+**The bound is not tight.** The attack of ELVES §6.3.3 within the theorem's budget
+($\alpha + \beta \le 341$, `hmal`) crashes every honest auditor as it announces until the budget
+runs out; once an honest announcer is left uncrashed, its negative judgment arrives (`hV2`) and the
+attack fails. Each crash spends a unit that could have been a static corruption, so more crashes
+leave more honest validators drawing. Its escape probability, computed exactly over
+$\alpha + \beta = 341$ by `scripts/escape_exact.py` (not part of the proofs; a Monte Carlo run of
+3·10⁷ trials agrees), peaks at about $1.7 \cdot 10^{-5}$ near $\beta = 36$ (between
+$1.65 \cdot 10^{-5}$ and $1.73 \cdot 10^{-5}$ for $30 \le \beta \le 40$), and falls for fewer static
+corruptions. The security-claims review (`docs/audits/2026-12-22-security-claims-review.md`,
+`scripts/audit_escape_sim.py`) found the same independently. The bound is about 7 times higher. It is
+close to the escape probability of the same attack with 682 validators drawing in every tranche
+and no limit on crashes ($9.5 \cdot 10^{-5}$ exactly), and does not use that the budget ends long
+chains and that every crash is a static corruption forgone. An earlier figure here,
+$9.6 \cdot 10^{-5}$ from a simulation of that variant, was presented as the attack within the
+budget; `hmal` forbids it. No better attack within the model is known, but the model does not prove
+this one optimal.
+
+ELVES's own choice for a rational adversary is $\varepsilon = 1/20001 \approx 5.0 \cdot 10^{-5}$ (§9,
+p. 20: collateral $\nu = 0.05$ and $n \le 1000$ through Corollary 1 of §8). Lemma 3 at
+$s_\delta = 2$, $\gamma = 1/3$ guarantees it for $s_0 \ge 3.30 \ln 20001 \approx 32.7$. GP's tranche 0
+($s_0 \approx 30$) does not meet that sufficient condition, and neither Lemma 3 nor
+`audit_escape_adaptive_full` ($1.16 \cdot 10^{-4}$) shows that GP reaches $1/20001$. It does not
+show that GP falls short either: the attack above stays at about $1.7 \cdot 10^{-5}$, below
+$1/20001$. This is recorded as a quantified observation, not a bug, in
+`docs/upstream-candidates.md` (v0.8.1-A86).
 
 #### What it does not prove
 
@@ -699,14 +731,18 @@ Verifiable Random Functions and Zero-Knowledge Continuations", ePrint 2023/002 (
     contexts $\mathsf{X}_U \frown x$ first differ from the ticket context at octet 4
     (`contextSeparation`), so they are never the challenge's context.
   - **Deterministic blinding.** The VRF-AD spec Draft 35, which GP cites, derives the Pedersen
-    blinding factor from the secret key and transcript (App. B.2); the paper's Gen_sign samples it
-    fresh (Algorithm 1, line 3) and Lemma 1 uses the commitment's perfect hiding.
+    blinding factor from the secret key and transcript (§4.1, step 2, and App. A.4); the paper's
+    Gen_sign samples it fresh (Algorithm 1, line 3) and Lemma 1 uses the commitment's perfect
+    hiding. Draft 35's App. A.4 itself carries a "Linkability warning": two proofs with the same
+    key, input/output pairs and additional data have the same blinded key $\bar{Y}$, so an
+    observer can link them. The game excludes that case (the adversary may not use $i_0$ or $i_1$
+    on the challenge context).
   - **The ring proof.** Draft 35 uses the w3f KZG ring proof (§5; [VG24]), not the paper's NIZK
     or SpecialG; the paper does not show it zero-knowledge or knowledge sound.
 * *Context.* Draft 37 of the spec (2026-11-30, after the GP v0.8.1 tag, so not followed) adds a
-  §6 "Security Considerations": ring anonymity needs fresh random zero-knowledge rows, and
-  deterministic blinding links two proofs of one statement by one key. Neither changes the model,
-  which has no prover.
+  §6 "Security Considerations": ring anonymity needs fresh random zero-knowledge rows (new), and
+  it repeats the linkability of deterministic blinding that Draft 35's App. A.4 already states.
+  Neither changes the model, which has no prover.
 
 ### What it does not prove
 

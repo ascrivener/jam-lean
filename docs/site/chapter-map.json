@@ -41,6 +41,9 @@
  "JAM.Codec": [
   "docs/site/Companion/Codec.lean"
  ],
+ "JAM.Consensus.Finality": [
+  "docs/site/Companion/BestChain.lean"
+ ],
  "JAM.Constants": [
   "docs/site/Companion/Primitives.lean"
  ],
@@ -137,6 +140,9 @@
   "docs/site/Companion/Accounts.lean",
   "docs/site/Companion/Accumulation.lean",
   "docs/site/Companion/Invocations.lean"
+ ],
+ "JAM.Theorems.Consensus": [
+  "docs/site/Companion/BestChain.lean"
  ],
  "JAM.Theorems.HostGas": [
   "docs/site/Companion/Invocations.lean",

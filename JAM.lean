@@ -36,6 +36,7 @@ import JAM.Refine
 import JAM.Auditing
 import JAM.Guarantee
 import JAM.BestChain
+import JAM.Consensus.Finality
 import JAM.Theorems.HostGas
 import JAM.Theorems.Confinement
 import JAM.Theorems.RefineContract
@@ -49,6 +50,7 @@ import JAM.Theorems.CheckedIndex.Blake2b
 import JAM.Theorems.CheckedIndex.Keccak
 import JAM.Theorems.CheckedIndex.Erasure
 import JAM.Theorems.BestChain
+import JAM.Theorems.Consensus
 import JAM.Theorems.Security.Authorization
 import JAM.Theorems.Security.StateRoot
 import JAM.Theorems.Security.Chain
@@ -107,4 +109,6 @@ Built on `PVM` (Appendix A).
 * `JAM.Theorems.CheckedIndex` — the spec definitions rewritten without unchecked indexing (`a[i]!`) equal their earlier forms (Sha512, state keys, `Decoder.byte`; Blake2b, Keccak and the erasure code in `JAM.Theorems.CheckedIndex.Blake2b`, `.Keccak` and `.Erasure`)
 * `JAM.BestChain` — the best chain (§19): acceptable blocks (19.1)–(19.3) with the §17.3 disregard rule, the ticketed metric $m$ (19.4), the best heads, the voting rule from a GRANDPA base block (`votingHeads`) and the §5 timeslot rule
 * `JAM.Theorems.BestChain` — best-chain facts: best heads are acceptable, extend the finalized block and maximise $m$; independence from store order; the voting rule's totality and its exact waits
+* `JAM.Consensus.Finality` — a GRANDPA commit, voters' audit views and the §17.3 voting discipline (votes abstracted; GRANDPA itself not modelled)
+* `JAM.Theorems.Consensus` — finality implies an honest audit: a commit for $B$ has $f+1$ honest precommits whose views held $\mathrm{chain}(B)$ audited
 -/

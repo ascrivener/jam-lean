@@ -228,7 +228,8 @@ section):
   `chain_binding_length`), and anything extracted is a collision whatever the headers
   (`extractChain_valid`). Through H_R the head hash binds the state before each block, up to a
   Blake2b-256 collision or a break of H₂₅₅ (`chain_states_binding`). An accepted block satisfies
-  the H_P, H_R and H_X checks these use (`importBlockWith_header`). Two different canonical
+  the H_R and H_X checks these use, and the H_P check when the chain retains a header
+  (`importBlockWith_header`; with none, nothing is said of H_P). Two different canonical
   extrinsics with the same H_X yield a collision (`extrinsic_binding`, `ChainExtrinsic.lean`; at
   one of three levels, since H_X hashes part hashes and holds preimage data and work reports by
   hash), and so do two different same-length block lists with the same head hash
@@ -1495,12 +1496,14 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
 - **Audit soundness, later tranches under adaptive crashes (GP v0.8.1 §17.3; security tier 2)**
   (`proofs/AuditProofs/LaterTranches.lean`; `docs/security.md`, "Later tranches under adaptive
   crashes"). Axioms propext, Classical.choice and Quot.sound only. `audit_escape_adaptive`: against
-  ELVES's adversary (α static corruptions, β adaptive crashes, 3(α + β) ≤ V; an honest auditor may
-  be crashed right after it announces), a bad report is counted as audited with probability at most
+  a restriction of ELVES's adversary (α static corruptions, β adaptive crashes, 3(α + β) ≤ V; an
+  honest auditor may be crashed right after it announces, but crash sets are fixed at tranche
+  boundaries), a bad report is counted as audited with probability at most
   (ε₀ + (1 − ε₀)x)^(|H| − β), for any x with (1 − p_k(1 − x))^(|H| − β) ≤ x^k for 1 ≤ k ≤ β
   (`hx_of_linear` reduces this to one inequality), covering GP's own rule a_n (eq. `latertranches`,
-  𝖥 = 2). `audit_escape_adaptive_full`: below 2⁻¹³ (≈ 1.16·10⁻⁴) for 1023 validators and 341
-  cores, close to tight (upstream observation v0.8.1-A86). Hypotheses, all named in the docstring:
+  𝖥 = 2). `audit_escape_adaptive_full`: below 2⁻¹³ (≈ 1.16·10⁻⁴ with the exact ε₀) for 1023 validators and 341
+  cores. Not tight: the best attack known within α + β ≤ 341 escapes with about 1.7·10⁻⁵
+  (`scripts/escape_exact.py`; internal note v0.8.1-A86 in `docs/security.md`). Hypotheses, all named in the docstring:
   the **idealisation** (ideal VRF for the tranche-0 shuffle numbers and the later-tranche numbers);
   an honest supermajority with the crash budget; crash sets fixed from the draws before each tranche
   (**crashes within a tranche are not covered**, deferred); **delivery** of honest announcements

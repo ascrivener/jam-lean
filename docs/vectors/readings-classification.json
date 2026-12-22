@@ -1067,7 +1067,7 @@
   },
   "A86": {
     "v": "no",
-    "why": "a probability bound over idealised VRF draws (security tier 2), not a behaviour of the model: no input separates two readings, and auditing (§17.3) is off-chain with no davxy format"
+    "why": "withdrawn: not an upstream finding; an internal note on a probability bound over idealised VRF draws (docs/security.md, tier 2), not a behaviour of the model"
   },
   "A87": {
     "v": "no",

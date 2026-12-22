@@ -97,11 +97,13 @@ and runs Gen_sign(ring, sk_b, pk_b, ad, in) → σ_b. It gives σ_b as a challen
   signing oracle on the same keys: $\mathcal{F}_{rvrf}$ has only ring signatures, and its
   "Anonymity" paragraph (p. 12) covers only the reveal by signing the same input for another ring;
   (ii) the VRF-AD spec Draft 35's deterministic blinding factor
-  (App. B.2), where the paper's Gen_sign samples b fresh (Algorithm 1, line 3) and Lemma 1 uses
-  the Pedersen commitment's perfect hiding; (iii) the w3f KZG ring proof that Draft 35 uses
-  (§5), which the paper does not show zero-knowledge or knowledge sound. Draft 37 of the spec
-  (2026-11-30, after the GP v0.8.1 tag, so not followed here) adds a warning that deterministic
-  blinding links two proofs of one statement by one key (its §6); as context only.
+  (§4.1 step 2, App. A.4), where the paper's Gen_sign samples b fresh (Algorithm 1, line 3) and
+  Lemma 1 uses the Pedersen commitment's perfect hiding; Draft 35's App. A.4 itself warns that it
+  links two proofs with the same key, input/output pairs and additional data (the game below
+  forbids that case); (iii) the w3f KZG ring proof that Draft 35 uses (§5), which the paper does
+  not show zero-knowledge or knowledge sound. Draft 37 of the spec (2026-11-30, after the GP
+  v0.8.1 tag, so not followed here) repeats the linkability warning in its §6 and adds that the
+  ring proof needs fresh random zero-knowledge rows; as context only.
 
 The adversary sees the `n` honest public keys and has signing and ring-proving oracles for every
 honest key. It names a ring (which may contain keys of its own), a context `c` and message `m`

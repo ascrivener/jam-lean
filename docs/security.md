@@ -446,7 +446,7 @@ step-counting copy of $\Delta_+$. The argument:
 * The theorems are about the model. That it is faithful to the paper is checked by the vectors,
   not proved.
 
-### Rounds that cost little gas (GP issue #613, upstream note v0.8.1-A89)
+### Rounds that cost little gas (GP issue #614, upstream note v0.8.1-A89)
 
 The bounds above are in gas. What they leave open is the cost of a round of $\Delta_+$ that
 burns little of it. A service can defer-transfer its remaining gas to itself: the transferred gas
@@ -462,7 +462,7 @@ This is the "per-run overhead times the number of runs" that the argument above 
 Affected: every implementation of $\Delta_+$ as the paper defines it, this model included. The
 model follows the paper as written, with no switch or mode (CLAUDE.md, "the paper over conformance
 tooling"); the finding is reported upstream as
-[gavofyork/graypaper#613](https://github.com/gavofyork/graypaper/issues/613). Acknowledged in the Gray Paper Matrix channel on 2026-12-22 by a Parity engineer as a known issue: the transfer gas cost does not currently account for this. No vector is
+[gavofyork/graypaper#614](https://github.com/gavofyork/graypaper/issues/614). Acknowledged in the Gray Paper Matrix channel on 2026-12-22 by a Parity engineer as a known issue: the transfer gas cost does not currently account for this. No vector is
 published for it (`docs/vectors/readings-inventory.md`, A89).
 
 ## Tier 2: audit soundness (`proofs/AuditProofs/`)

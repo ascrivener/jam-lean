@@ -469,8 +469,36 @@ This is the "per-run overhead times the number of runs" that the argument above 
 Affected: every implementation of $\Delta_+$ as the paper defines it, this model included. The
 model follows the paper as written, with no switch or mode (CLAUDE.md, "the paper over conformance
 tooling"); the finding is reported upstream as
-[gavofyork/graypaper#614](https://github.com/gavofyork/graypaper/issues/614). Acknowledged in the Gray Paper Matrix channel on 2026-12-22 by a Parity engineer as a known issue: the transfer gas cost does not currently account for this. No vector is
+[gavofyork/graypaper#614](https://github.com/gavofyork/graypaper/issues/614). Acknowledged in the Gray Paper Matrix channel on 2026-12-22 by a Parity engineer as a known issue: the transfer gas cost does not currently account for this. Found independently and earlier by a Parity-commissioned audit of the Gray Paper, whose findings are not public; acknowledged on the issue (2026-12-22), where it is tracked. Parity reports that transfer and compilation costs are the main known gaps, and the gas model is being reworked. No vector is
 published for it (`docs/vectors/readings-inventory.md`, A89).
+
+### Fetches that cost little gas (GP issue #615, upstream note v0.8.1-A90)
+
+A second gap of the same kind is in refine and $\Psi_I$. `fetch` cases 8 and 9 return the
+authorizer configuration $\mathbf{p}_f$ and the authorization token $\mathbf{p}_j$ for a flat 84
+and 88 gas, with no per-octet rate (Appendix I), while the other variable-length cases charge 96
+gas per KiB or more. Eq. 14.6 bounds the two only together with the work items, by
+$\mathsf{W}_I = 13{,}791{,}360$ octets; the 64 octets each in eq. 14.8 are an assumption of the
+derivation, not a limit. So one call can copy about 13.8 MB for about 200 gas, and $\mathsf{G}_R$
+(5 s at 4.7 GHz) allows about $1.2 \cdot 10^8$ such calls: at about 200 gas per call and 0.7–1.2 ms per copy, roughly 23–39 h. In $\Psi_I$, $\mathsf{G}_I$ (50 ms) allows about $1.2 \cdot 10^6$, roughly 14–24 min. The model
+follows the paper as written (`CgasY`, `hostFetch`); reported upstream as
+[gavofyork/graypaper#615](https://github.com/gavofyork/graypaper/issues/615). No vector
+distinguishes a reading (`docs/vectors/readings-inventory.md`, A90).
+
+### Gaps not filed upstream
+
+Two further pricing gaps were considered and not filed:
+
+* **Refine memory.** Nothing bounds the total memory of a refine invocation: `machine` allows 63
+  inner machines and `pages` up to $2^{20}$ pages (4 GiB) in each, so the total can reach about
+  64× the outer machine's 4 GiB, against the virtual core of §20 ("up to 2GB in RAM"). Not filed:
+  the paper already marks paging and memory limits as to do (a comment in the v0.8.1 source,
+  `pvm.tex`:1167–1169).
+* **`write` values.** $\Omega_W$ charges 216 gas per KiB of value (Appendix I), below the cost of
+  hashing the values into the state root with Blake2b: about 15–33× single-threaded, about 1–2×
+  $\mathsf{G}_T$ across 16 cores at block scale, and bounded in volume by the deposit. Not filed:
+  weak once parallelism is counted, and the open re-pricing PR gavofyork/graypaper#591 raises the
+  rate to 865 gas per KiB.
 
 ## Tier 2: audit soundness (`proofs/AuditProofs/`)
 

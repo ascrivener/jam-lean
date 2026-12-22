@@ -1071,6 +1071,16 @@
   },
   "A87": {
     "v": "no",
+    "sum": "Reserved for the Safrole ticket-anonymity PR (#413), not yet on main.",
+    "why": "reserved: the number is taken by an open PR (#413), whose own classification replaces this entry"
+  },
+  "A88": {
+    "v": "no",
+    "sum": "Reserved for the Safrole ticket-anonymity PR (#413), not yet on main.",
+    "why": "reserved: the number is taken by an open PR (#413), whose own classification replaces this entry"
+  },
+  "A89": {
+    "v": "no",
     "why": "vector withheld: it would be a working denial-of-service trace against deployed implementations; the mechanism is described in GP issue #613"
   }
 }

@@ -38,7 +38,7 @@ cheaply (e.g. one PVM instruction). Those two use an STF, PVM or codec vector.
 | no | shuffle | 0 | 0 | 0 | 1 |
 | no | trace | 0 | 0 | 0 | 1 |
 | no | trie | 0 | 0 | 0 | 1 |
-| no | — | 0 | 0 | 0 | 71 |
+| no | — | 0 | 0 | 0 | 73 |
 | yes | assurances | 0 | 1 | 0 | 0 |
 | yes | authorizations | 1 | 0 | 0 | 0 |
 | yes | disputes | 0 | 3 | 0 | 0 |
@@ -50,7 +50,7 @@ cheaply (e.g. one PVM instruction). Those two use an STF, PVM or codec vector.
 | yes | session | 1 | 8 | 12 | 0 |
 | yes | trace | 0 | 1 | 0 | 0 |
 
-140 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 16, reason 96, vector 28. Block-observable: yes 23, no: order 12, no: below block 9.
+142 rows. Status (CLAUDE.md, "Every reading gets a vector"): pending 16, reason 98, vector 28. Block-observable: yes 23, no: order 12, no: below block 9.
 
 ## Items
 
@@ -184,7 +184,9 @@ cheaply (e.g. one PVM instruction). Those two use an STF, PVM or codec vector.
 | A84 | upstream-candidates.md:39 (Gray Paper issues) (+3 more) | Eq. 10.14 clears only ρ: a report waiting in ω is accumulated despite a bad verdict. | yes | yes | session | y (prerequisite x) available and waiting in ω; then a block with a bad verdict on y (two culprits) makes x available. | jam-lean: accepted: x and y both accumulated in that block (both packages in ξ'); other: a non-positive verdict cancels y's accumulation: y not accumulated, different state root | M | vector | `vectors/readings/session/A84/` |
 | A85 | upstream-candidates.md:40 (Gray Paper issues) (+1 more) | A bad verdict needs no culprits (eq. 10.13 asks a fault only for a good verdict). | yes | yes | session | A bad verdict on a never-guaranteed report r, with no culprits or faults. | jam-lean: accepted: r ∈ ψ'_B, ψ'_O unchanged; other: culprits required for a bad verdict: the block is rejected | S | vector | `vectors/readings/session/A85/` |
 | A86 | upstream-candidates.md:110 (Gray Paper issues) | Quantified observation, not a bug. §17 defers its security analysis to ELVES (ePrint 2024/961). Against ELVES's adversary, whose crash corruptions are fully adaptive and… | no: a probability bound over idealised VRF draws (security tier 2), not a behaviour of the model: no input separates two readings, and auditing (§17.3) is off-chain with no davxy format | — |  |  |  |  | reason |  |
-| A87 | upstream-candidates.md:111 (Gray Paper issues) | The cost of a round of Δ₊ is not covered by the gas it consumes. A service can defer-transfer its remaining gas to itself; the transferred gas is added back into g* (eq.… | no: vector withheld: it would be a working denial-of-service trace against deployed implementations; the mechanism is described in GP issue #613 | — |  |  |  |  | reason |  |
+| A87 | (no text in the repository) | Reserved for the Safrole ticket-anonymity PR (#413), not yet on main. | no: reserved: the number is taken by an open PR (#413), whose own classification replaces this entry | — |  |  |  |  | reason |  |
+| A88 | (no text in the repository) | Reserved for the Safrole ticket-anonymity PR (#413), not yet on main. | no: reserved: the number is taken by an open PR (#413), whose own classification replaces this entry | — |  |  |  |  | reason |  |
+| A89 | upstream-candidates.md:111 (Gray Paper issues) | The cost of a round of Δ₊ is not covered by the gas it consumes. A service can defer-transfer its remaining gas to itself; the transferred gas is added back into g* (eq.… | no: vector withheld: it would be a working denial-of-service trace against deployed implementations; the mechanism is described in GP issue #613 | — |  |  |  |  | reason |  |
 | BS1 | upstream-candidates.md:159 (Bootstrap service binary) | The bound check on keys: BoundedVec<[u8; 336], 3·𝖢> loads 𝖢 sign-extended (loadI16), computes 3·𝖢 and zero-extends it from 16 bits, so the decoder accepts n ≤ (3·𝖢) mod… | no: a quirk of the bootstrap service binary, not of a JAM implementation; the evidence is the Lean proof | — |  |  |  |  | reason |  |
 | BS2 | upstream-candidates.md:160 (Bootstrap service binary) | A removal (write of an empty value) panics when the host replies FULL, i.e. when the account's threshold balance after the removal still exceeds its balance. A removal o… | no: a quirk of the bootstrap service binary (Q18), not of a JAM implementation | — |  |  |  |  | reason |  |
 | BS3 | upstream-candidates.md:161 (Bootstrap service binary) | The next ring slot is (c + 1) % (2·𝖢·𝖨) computed in 32 bits: 2·𝖢·𝖨 is (𝖢·𝖨 << 1) mod 2³² (shloLImm32, a panic if it is 0) and c + 1 is reduced mod 2³² by remU32. So a st… | no: a quirk of the bootstrap service binary (Q19), not of a JAM implementation | — |  |  |  |  | reason |  |

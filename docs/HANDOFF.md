@@ -22,7 +22,7 @@ jam-lean parent session is archived.
     Hypothesis (a) is labelled as stronger than what ePrint 2023/002 proves.
 - **Findings:** bad-work notes v0.8.1-A83, A84, A85, with block-import sessions (#406).
 - **GP issue #613 posted by Adam** (2026-12-22): "Accumulation: the cost of a round of Δ₊ is not
-  covered by the gas it consumes (deferred self-transfers)". Upstream note v0.8.1-A87 and
+  covered by the gas it consumes (deferred self-transfers)". Upstream note v0.8.1-A89 and
   `docs/security.md` (Cost). The model follows the paper as written. Its readings vector is
   withheld (Adam): it would be a working denial-of-service trace against deployed
   implementations. No generator, trace or measurement scripts for it go in the repository.

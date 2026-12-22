@@ -1071,13 +1071,11 @@
   },
   "A87": {
     "v": "no",
-    "sum": "Reserved for the Safrole ticket-anonymity PR (#413), not yet on main.",
-    "why": "reserved: the number is taken by an open PR (#413), whose own classification replaces this entry"
+    "why": "no vector possible (cryptographic assumption): whether Thin VRF signatures under a validator's Bandersnatch key keep its Ring VRF tickets anonymous is a property of the primitive against an adversary, not a behaviour of the model; no input separates two readings"
   },
   "A88": {
     "v": "no",
-    "sum": "Reserved for the Safrole ticket-anonymity PR (#413), not yet on main.",
-    "why": "reserved: the number is taken by an open PR (#413), whose own classification replaces this entry"
+    "why": "no vector possible (cryptographic assumption): deterministic against fresh Ring VRF blinding is a property of the prover's security argument; the model only verifies, and both blindings give proofs that verify alike"
   },
   "A89": {
     "v": "no",

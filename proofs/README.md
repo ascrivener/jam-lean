@@ -62,9 +62,15 @@ The assumptions and what is not covered are in `docs/security.md`, "Tier 2".
 
 ## `SafroleProofs`: Safrole ticket anonymity (GP v0.8.1 §6.7, Appendix G; security tier 2)
 
-Namespace `JAM.Safrole.Proofs`. Empty for now: `SafroleProofs.lean` only imports the VCVio
-modules that the ticket-anonymity games will be written in, so that CI builds them. The statements
-are awaiting Adam's decision (2026-12-22).
+Namespace `JAM.Safrole.Proofs`, in VCVio's oracle computations, against `JAM/Safrole.lean` as it
+is. The hypothesis, how it relates to the cited ring-VRF paper, and what is not covered are in
+`docs/security.md`, "Tier 2: Safrole ticket anonymity".
+
+| Module | Content |
+| --- | --- |
+| `Games` | `VrfSuite` (abstract Thin and Ring VRF provers on one key pair); the Ring VRF pair-anonymity game `pairAnonExp` (the hypothesis) and the Safrole ticket-anonymity game `ticketAnonExp`; `reduction`. |
+| `Context` | `contextSeparation`: ticket, fallback-seal and entropy contexts never coincide; the ticket context determines $(\eta, e)$ for $e < 256$. |
+| `Reduction` | `ticketAnonExp_eq` (the Safrole experiment is the reduction's pair-anonymity experiment), `ticketAnonAdvantage_eq`, `ticketAnon_le_pairAnon`, `ticketAnonymity`. |
 
 ## Dependencies
 

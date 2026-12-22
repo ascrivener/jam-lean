@@ -446,7 +446,7 @@ step-counting copy of $\Delta_+$. The argument:
 * The theorems are about the model. That it is faithful to the paper is checked by the vectors,
   not proved.
 
-## Tier 2: audit soundness, tranche 0 (`proofs/AuditProofs/`)
+## Tier 2: audit soundness (`proofs/AuditProofs/`)
 
 Tier 2 (Adam, 2026-12-22) states **probabilistic** claims about the paper's protocols. They live
 in the proofs-only Lake package `proofs/` (Mathlib allowed; nothing in the model imports it), in
@@ -455,7 +455,8 @@ Quot.sound only (`proofs/CheckAxioms.lean`).
 
 GP v0.8.1 §17 gives no probability bound itself: it defers to ELVES ("For a full security analysis
 of the mechanism, see this work"; Burdges et al., ePrint 2024/961, version of 2024-06-14, read
-for this section). The bound below is for the paper's own tranche-0 mechanism.
+for this section). The bounds below are for the paper's own mechanism: tranche 0 under synchrony,
+and the later tranches under ELVES's adaptive crash corruptions (the last subsection).
 
 | Theorem | GP v0.8.1 | What it proves |
 |---|---|---|
@@ -491,13 +492,12 @@ for this section). The bound below is for the paper's own tranche-0 mechanism.
   $\beta$ fully adaptive *crash* corruptions, $\alpha + \beta \le \gamma < 1/3$ (ELVES §4, §2). In
   its soundness proof an honest auditor "will make the announce and become crash corrupted
   immediately" (§6.3.3, pp. 13–14), and the later tranches defeat that. H2 assumes such crashes
-  away: an honest auditor that announces and is then crashed breaks H2. The route to ELVES's full
-  model is its Lemma 3, the tranche chain reaction ($s_0 \ge F \ln(1/\varepsilon)$, via the Lambert
-  W function); deferred.
+  away: an honest auditor that announces and is then crashed breaks H2. The later tranches against
+  ELVES's crash adversary are the next subsection.
 * **The bound is not negligible.** $2^{-29}$ for the full chain is the probability for one bad
   report. ELVES too accepts a non-negligible $\varepsilon$ (about 1/20001) against a *rational*
   adversary that is slashed when caught, and sizes committees for $\varepsilon = 2^{-60}$ at 1/3
-  corruption with an expected committee of at most 466, using later tranches (ELVES pp. 3–4, §8).
+  corruption with an expected committee of at most 466, using later tranches (ELVES p. 3, Fig. 1; the 1/20001 is derived in §9, p. 20, from Corollary 1 of §8).
 * **Selection differs from ELVES.** ELVES elects each validator independently with probability $p$
   (Bernoulli). GP's tranche 0 gives each validator the first 10 cores of a shuffle, so its
   auditors per core are not independent within one validator's draw; the bound here is for GP's
@@ -508,6 +508,116 @@ for this section). The bound below is for the paper's own tranche-0 mechanism.
   approved", vacuous for an empty $S^i_{r,k}$, and its Lemma 3 (p. 14) counts that case in
   $\Pr[\text{attack}] \le E[q^Y] = e^{-\tau(1-q)}$ with $Y \sim \text{Pois}(\tau)$. The event bounded
   here is exactly that no honest validator selects the report.
-* **Later tranches, the negative-judgment escalation and Safrole** (ticket anonymity, which reduces
-  to Ring-VRF anonymity and needs oracle games) are not covered. Oracle-game claims will need
-  VCVio, which comes back to Adam for approval first (2026-12-22).
+* **Safrole** (ticket anonymity, which reduces to Ring-VRF anonymity and needs oracle games) is not
+  covered. Oracle-game claims will need VCVio, which comes back to Adam for approval first
+  (2026-12-22).
+
+### Later tranches under adaptive crashes (`LaterTranches.lean`)
+
+Adam approved this line of work on 2026-12-22. It drops H2 and lets the adversary crash honest
+validators adaptively, as ELVES does, and covers GP's own later-tranche rule (eq.
+`latertranches`). A validator audits $w$ in tranche $n \ge 1$ when
+$|\kappa| \cdot \mathcal{E}_2^{-1}(\mathcal{Y}(s_n(w))_{0\ldots+2}) < 65536 \cdot \mathsf{F} \cdot m$, with
+$m = |A_{n-1}(w) \setminus J_\top(w)|$ the no-shows of the tranche before and $\mathsf{F} = 2$.
+
+ELVES was read for this section in its 2024-06-14 version (ePrint 2024/961, the PDF Adam supplied):
+§4 and §4.1 (p. 8), §6.1–§6.3.3 (pp. 11–14, Lemma 3), §9 (p. 20).
+
+| Theorem | GP v0.8.1 | What it proves |
+|---|---|---|
+| `laterSelected_eq_num` | eq. `latertranches` | `laterSelected` is `laterSelectedNum` at $\mathcal{E}_2^{-1}(\mathcal{Y}(s_n(w))_{0\ldots+2})$, so the idealisation changes only where the number comes from. |
+| `chain_subset_ann`, `escape_of_audited` | §17.3 ($U$, $a_n$) | Deterministic. `chain n` is a set of honest validators that certainly announce in tranche $n$, defined from the draws and the crash sets alone. If a view counts a bad report as audited at tranche $T$, then the chain is empty at $T$ and each earlier chain lies in the crash set, so fits in the budget $\beta$. |
+| `sum_F_succ_le`, `sum_F_zero_le` | eqs. `initialaudit`, `latertranches` | The branching bound. Given everything before tranche $n + 1$, a chain of $k$ honest announcers ($1 \le k \le \beta$) is followed by an empty tranche with generating function at most $(1 - p_k(1-x))^{\lvert H\rvert - \beta} \le x^k$. Tranche 0 contributes $(\varepsilon_0 + (1-\varepsilon_0)x)^{\lvert H\rvert - \beta}$. |
+| `audit_escape_adaptive` | §17.3 | **Idealised, adaptive crashes.** The probability that a view counts a bad report as audited is at most $(\varepsilon_0(C) + (1 - \varepsilon_0(C))\,x)^{\lvert H\rvert - \beta}$, for any $x \in [0,1]$ with $(1 - p_k(1 - x))^{\lvert H\rvert - \beta} \le x^k$ for $1 \le k \le \beta$, where $p_k$ (`pLater`) is the exact probability that one validator is drawn with $k$ no-shows. |
+| `pLater_ge`, `hx_of_linear` | eq. `latertranches` | $p_k \ge 2k/\lvert\kappa\rvert$ when $2k \le \lvert\kappa\rvert$ (the quantisation rounds up), so the condition on $x$ follows from $(1 - 2(1-x)/\lvert\kappa\rvert)^{\lvert H\rvert - \beta} \le x$ (Bernoulli's inequality). |
+| `audit_escape_adaptive_full` | §17.3 | The full chain (1023 validators, 341 cores, $\alpha + \beta \le 341$), with $x = 11/20$: at most $(0.9707 + 0.0293 \cdot 0.55)^{682} \approx 1.16 \cdot 10^{-4} < 2^{-13}$. |
+
+With $\beta = 0$ the condition on $x$ is vacuous, $x = 0$ is allowed, and the bound is
+$\varepsilon_0(C)^{\lvert H\rvert}$, the tranche-0 bound, without H2.
+
+#### The assumptions, by kind
+
+* **Idealisation (heuristic).** As for tranche 0, and also for the later draws: the numbers
+  $\mathcal{E}_2^{-1}(\mathcal{Y}(s_n(w))_{0\ldots+2})$ are uniform on $[0, 65536)$ and independent
+  across validators and tranches and of the tranche-0 draws, all drawn after the report is fixed.
+  This holds for an ideal VRF. ELVES's committee election $\mathcal{F}_{\text{ce}}^p$ likewise "flips a
+  fresh $p$-biased bit" for each party and tranche (§6.1, p. 11).
+* **Honest supermajority.** $H$ is the validators not statically corrupted, $\alpha = V - \lvert H\rvert$;
+  at most $\beta$ of $H$ are crashed, and $3(\alpha + \beta) \le V$ (`hmal`): ELVES's
+  $\alpha + \beta \le \gamma$, with $\gamma = 1/3$ allowed.
+* **The crash adversary.** `crashed n` (the honest validators crashed before they would announce in
+  tranche $n$) only grows (`hmono`), has at most $\beta$ members (`hbudget`) and may depend on every
+  draw before tranche $n$ (`hpred`): all tranche-0 draws, and the later draws of earlier tranches,
+  which is more than announcements reveal. So the adversary may crash an auditor right after it
+  announces, the attack of ELVES §6.3.3. It never sees an honest validator's draw before that
+  validator announces: ELVES §4 (p. 8), "The adversary does not have access to the internal state of
+  crashed parties". The views and the announcer sets may depend on all draws, future ones included.
+* **Network and timing (replaces H1 and H2).**
+  * `hA0`/`hAn` (protocol and delivery). A non-crashed honest validator announces in tranche 0 if
+    its shuffle selects $w$, and in tranche $n \ge 1$ if its number selects it with as many no-shows
+    as there were honest announcers of tranche $n - 1$. This follows from three things: it follows
+    eq. `latertranches` (with or without the prose escalation on negative judgments, which only adds
+    audits); every honest announcement reaches it within one tranche, even when the sender crashes
+    right after; and no honest validator is in its $J_\top(w)$. Delivery despite a later crash is
+    ELVES's $\mathcal{F}_{\text{flood}}$, property 1 (§4.1): a message input by a party honest at time
+    $\tau$ reaches every party honest by $\tau + \Delta$.
+  * `hV1` (as H1): honest announcements of every tranche up to the current one are in the view's
+    $A_n(w)$.
+  * `hV2` (replaces H2): an honest auditor *not crashed* by the next tranche has its negative
+    judgment in $J_\bot(w)$ from that tranche on. Crashed auditors are exempt, and each costs the
+    adversary one unit of $\beta$.
+* **Classical hardness of Ed25519 forgery** (`hV3`, as H3).
+
+#### The bound against ELVES Lemma 3
+
+ELVES Lemma 3 (pp. 13–14) states that the soundness failure probability is at most $\varepsilon$ if
+$(1-\gamma)s_\delta > 1$ and $s_0 \ge F \ln(1/\varepsilon)$, with
+$F = s_\delta / \ln\!\big({-(1-\gamma)s_\delta} / W_0[-(1-\gamma)s_\delta e^{-(1-\gamma)s_\delta}]\big)$.
+Its proof bounds the attack by $E[q^Y] = e^{-\tau(1-q)} = q^{s_0/s_\delta}$, where $q = e^{-\lambda(1-q)}$,
+$\lambda = (1-\gamma)s_\delta$, and the tranche sizes are modelled as Poisson. `audit_escape_adaptive`
+is the exact, finite counterpart for GP's rule, without the Poisson approximation: $x$ plays the
+role of $q$.
+
+How GP's mechanism differs from ELVES's (ELVES §6.2, $\Pi_{\text{Appr}}$, p. 12):
+
+* Tranche 0: ELVES elects each validator with probability $s_0/n$; GP gives each validator the first
+  10 cores of a shuffle (already noted above).
+* Later tranches: in ELVES each no-show activates a whole new tranche, with an independent
+  Bernoulli($s_\delta/n$) election per validator per tranche (line 12, "total = total +
+  $\lvert S \setminus V\rvert$"). GP draws once per tranche with probability
+  $\lceil 2^{17} m / \lvert\kappa\rvert\rceil / 2^{16}$ for $m$ no-shows, capped at 1. That is at least
+  $2m/\lvert\kappa\rvert$ (`pLater_ge`), so $s_\delta = \mathsf{F} = 2$ per no-show, at least as
+  aggressive.
+* Approval: ELVES outputs 1 when all of $S^i_{r,k}$ or $(1-\gamma)n$ parties approved (line 9); GP's
+  $U$ has the same two clauses.
+
+**The numbers.** For the full chain, $\lambda = (2/3) \cdot 2 = 4/3$ and the fixed point
+$x^* \approx 0.5451$ gives $1.05 \cdot 10^{-4}$. The theorem's $x = 11/20$ gives $1.16 \cdot 10^{-4}$.
+GP's expected tranche-0 committee is $s_0 \approx 1023 \cdot (1 - \varepsilon_0) \approx 30$, and
+Lemma 3 with $s_\delta = 2$, $\gamma = 1/3$ gives $q^{s_0/s_\delta} \approx 1.1 \cdot 10^{-4}$, the same.
+The bound is close to tight: a simulation (2·10⁶ runs, not part of the proofs) of the attack of
+§6.3.3, which crashes every honest auditor as it announces, escapes in about $9.6 \cdot 10^{-5}$ of
+runs.
+
+ELVES's own choice for a rational adversary is $\varepsilon = 1/20001$ (§9, p. 20: collateral
+$\nu = 0.05$ and $n \le 1000$ through Corollary 1 of §8), which by Lemma 3 at $s_\delta = 2$,
+$\gamma = 1/3$ needs $s_0 \ge 3.29 \ln 20001 \approx 32.6$. GP's tranche 0 ($s_0 \approx 30$) falls
+slightly short: about $1/9000$ instead of $1/20001$. This is recorded as a quantified observation,
+not a bug, in `docs/upstream-candidates.md` (v0.8.1-A86).
+
+#### What it does not prove
+
+* **Crashes within a tranche** (deferred, Adam, 2026-12-22). `hpred` fixes the tranche-$n$ crash
+  set at the tranche boundary. ELVES's adversary may also crash a validator inside tranche $n$
+  after seeing *other* validators' tranche-$n$ announcements. A martingale argument suggests the
+  same bound holds: each announcement is a fresh Bernoulli trial, and the budget keeps at least
+  $\lvert H\rvert - \beta$ validators drawing. It is not formalised; formalising it means modelling
+  the order within a tranche.
+* **Message omission.** An announcement already sent is assumed delivered, even if the sender
+  crashes (`hA0`, `hAn`, `hV1`). An adversary that suppresses it, or delivers it to some validators
+  only, is not covered.
+* **Adaptive Byzantine corruption.** Only crashes are adaptive; $\alpha$ is static, as in ELVES.
+* **The current tranche's announcements.** As with H1, `hV1` assumes them in the view; a view taken
+  before they arrive sees $A_n(w) = \emptyset$ (reading 1 of `JAM/Auditing.lean`).
+* **The bound is not negligible**, and is per bad report: no union bound over reports or blocks.
+* **Safrole**, as above.

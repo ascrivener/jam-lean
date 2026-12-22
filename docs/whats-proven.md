@@ -1479,7 +1479,23 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
   **idealisation** that each validator's shuffle numbers are uniform (ideal VRF, Blake2b as a random
   oracle); an honest supermajority; **synchrony** (H2: honest tranche-0 auditors' negative judgments
   are delivered by tranche 1, which excludes ELVES's adaptive crash corruptions); no honest positive
-  judgment on a bad report (H3, via tier 1's Ed25519 reduction). Later tranches are not covered.
+  judgment on a bad report (H3, via tier 1's Ed25519 reduction).
+
+- **Audit soundness, later tranches under adaptive crashes (GP v0.8.1 §17.3; security tier 2)**
+  (`proofs/AuditProofs/LaterTranches.lean`; `docs/security.md`, "Later tranches under adaptive
+  crashes"). Axioms propext, Classical.choice and Quot.sound only. `audit_escape_adaptive`: against
+  ELVES's adversary (α static corruptions, β adaptive crashes, 3(α + β) ≤ V; an honest auditor may
+  be crashed right after it announces), a bad report is counted as audited with probability at most
+  (ε₀ + (1 − ε₀)x)^(|H| − β), for any x with (1 − p_k(1 − x))^(|H| − β) ≤ x^k for 1 ≤ k ≤ β
+  (`hx_of_linear` reduces this to one inequality), covering GP's own rule a_n (eq. `latertranches`,
+  𝖥 = 2). `audit_escape_adaptive_full`: below 2⁻¹³ (≈ 1.16·10⁻⁴) for 1023 validators and 341
+  cores, close to tight (upstream observation v0.8.1-A86). Hypotheses, all named in the docstring:
+  the **idealisation** (ideal VRF for the tranche-0 shuffle numbers and the later-tranche numbers);
+  an honest supermajority with the crash budget; crash sets fixed from the draws before each tranche
+  (**crashes within a tranche are not covered**, deferred); **delivery** of honest announcements
+  within a tranche even if the sender then crashes (ELVES's 𝓕_flood), honest announcements in the
+  view (as H1), and the negative judgments of *uncrashed* honest auditors by the next tranche
+  (replaces H2); H3 as before.
 
 - **Erasure-code recovery (GP v0.8.1 Appendix H, §H.3 as amended by #580)** (PR #280,
   `proofs/ErasureProofs/`, a separate Lake package that uses Mathlib; jam-lean#272). Against

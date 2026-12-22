@@ -236,6 +236,19 @@ section):
   `Header.Canonical p h`** for each header: the model's `Header.decode p` recovers it from E(H);
   checkable, and that accepted headers are canonical is **not** claimed. Not bound: the chain's
   length (a suffix has the same head) and the head block's posterior state.
+- Security, bounded block cost (`JAM/Theorems/Security/Cost.lean`, `CostSteps.lean`,
+  `CostExtrinsic.lean`; GP v0.8.1 §6.7, §10–§12, Appendix A–B; `docs/security.md`, "Cost"), for an
+  accepted block under **any** crypto `c` and with no other hypothesis. Each Ψ_A run (the only PVM
+  invocation in Υ) uses at most min(g, 2⁶⁴ − 1) of its gas g (`psiA_gasUsed_le`), and the deferred
+  transfers it returns cost 𝖢_T + their gas each, out of that (`psiA_xferCost_le`); per round and over
+  Δ₊ the gas used is bounded by the round's gas and by g plus the gas of delivered transfers
+  (`accPar_gas`, `accSeq_gas`); for the block, the sum of G in π′_S less the gas carried by delivered
+  transfers is at most the budget max(𝖦_T, 𝖦_A·𝖢 + Σχ_z) (`block_gas`, `block_gas_burned`). Ψ reaches
+  its result within 2(|c| + 1)·(gas consumed) + 2|c| + 2 machine steps (`psi_steps`), with
+  |c| ≤ 2²⁵ (`codeSize_le`). Every extrinsic list and each guarantee's sizes are bounded by the
+  paper's constants (`extrinsic_bounds`). **Not** proved: a bound on the sum of G itself (gas passed
+  in transfers is counted again in every round), a bound of the budget by 𝖦_T (the manager sets
+  χ_z), a block-level step bound (argued in prose in `docs/security.md`), or work outside the PVM.
 - Security, bad work (`JAM/Theorems/Security/BadWork.lean`, GP v0.8.1 §10–§12; `docs/security.md`),
   for an accepted block or chain under **any** crypto `c` and with no other hypothesis: a report
   newly judged bad or wonky is not among the block's newly available reports, is in ρ′ only if the

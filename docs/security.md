@@ -342,3 +342,106 @@ winning-tickets marker not of $\mathsf{E}$ tickets. Under it, $\mathcal{E}$ is i
   decoders; not claimed for accepted extrinsics.
 * Reachability is not claimed: nothing proves that the headers `importBlock` accepts are canonical.
 * Nothing against a quantum adversary.
+
+## Cost (`JAM/Theorems/Security/Cost.lean`, `CostSteps.lean`, `CostExtrinsic.lean`)
+
+How much work an accepted block can make the importer do. Lean already proves that block import
+terminates; these theorems bound how much it does. They need no crypto assumption and no
+hypothesis beyond the block being accepted: they hold for `importBlockWith params c` with every
+crypto `c`.
+
+**Which PVM runs are in $\Upsilon$.** Only $\Psi_A$ (eq. `accinvocation`), once per service per
+round of $\Delta_+$. $\Psi_I$ and $\Psi_R$ run off-chain: block import only checks the gas a report
+claims for them against $\mathsf{G}_I$ and $\mathsf{G}_R$ (`checkReportLoad`). Deferred transfers are
+inputs to $\Psi_A$; there is no separate on-transfer invocation in v0.8.1.
+
+**The paper's budget.** $g = \max(\mathsf{G}_T, \mathsf{G}_A \cdot \mathsf{C} + \sum \chi_\mathbf{z})$
+(eq. `finalstateaccumulation`, `accGasBudget`). Each round of $\Delta_+$ (eq. `accseq`) takes the
+longest prefix of reports whose digests' gas limits, plus the gas of the pending transfers, plus the
+free gas $\mathbf{f}$, fit in $g$. The next round gets $g^* = g + \sum_{\mathbf{t}^*} t_g - \sum
+\mathbf{u}^*$. The always-accumulate gas $\chi_\mathbf{z}$ is $\mathbf{f}$ in the first round only.
+`transfer` ($\Omega_T$) charges its sender $\mathsf{C}_T + l$ ($\mathsf{C}_T = 575$), and $l$
+becomes the deferred transfer's gas.
+
+| Theorem | GP v0.8.1 | What it proves |
+|---|---|---|
+| `psiA_gasUsed_le` | eq. `accinvocation` | One $\Psi_A$ with gas $g$ reports at most $\min(g, 2^{64} - 1)$ used. |
+| `psiA_xferCost_le` | eq. `accinvocation`, $\Omega_T$ | The deferred transfers one $\Psi_A$ returns cost its sender $\mathsf{C}_T$ plus their gas each, out of the gas it used (`xferCost`). This includes the exceptional context kept on a panic or out-of-gas. |
+| `accPar_gas` | eq. `accpar` | One round: the services' gas used is at most the round's gas (free gas, transfers' gas, digests' gas limits), and the round's new transfers cost at most that. |
+| `accSeq_gas` | eq. `accseq` | $\Delta_+$, if the starting transfers and free gas fit in $g$: $\sum \mathbf{u} + \sum_{\mathbf{t}} t_g \le g + \sum_{\mathbf{t}_D} t_g$, where $\mathbf{t}_D$ is the transfers delivered over all rounds, and the delivered transfers cost at most $\sum \mathbf{u}$ plus the cost of $\mathbf{t}$. |
+| `block_gas` | §12 | For a whole block: there are transfers `ts`, those the block's accumulation delivered (as many as the sum of $T$ in $\pi'_S$, `accXfers`), such that the gas the block's accumulation used (the sum of $G$ in $\pi'_S$, `accGasUsed`) is at most $g$ plus the gas `ts` carried, and `ts` cost their senders at most `accGasUsed`. |
+| `block_gas_burned` | §12 | Corollary: `accGasUsed` minus the gas `ts` carried is at most $g$, and $\mathsf{C}_T \cdot$ `accXfers` plus that carried gas is at most `accGasUsed`. |
+| `psi_steps` | §A.1 | $\Psi$ reaches its result within $2(\lvert\mathbf{c}\rvert + 1)(\varrho - \varrho') + 2\lvert\mathbf{c}\rvert + 2$ machine steps (`runFuel`), where $\varrho - \varrho'$ is the gas it consumed and $\lvert\mathbf{c}\rvert$ is the code length (`codeSize`). Each step executes at most one instruction. |
+| `codeSize_le` | eq. `deblob` | $\lvert\mathbf{c}\rvert$ is at most the blob's length and at most $2^{25}$. |
+| `extrinsic_bounds` | §6.7, §10.2, §11.1–11.4, §12.4 | An accepted block has at most $\mathsf{K}$ tickets; at most 16 verdicts, 16 culprits and 16 faults; at most $\lvert\kappa\rvert$ assurances; and at most $\mathsf{C}$ guarantees. Each guarantee has 2 or 3 credentials, 1 to $\mathsf{I}$ digests, a variable-size part of at most $\mathsf{W}_R$ octets, and digest gas limits summing to at most $\mathsf{G}_A$ (`GuaranteeSized`). There are at most 256 preimages, of at most $2^{25}$ octets in all. |
+
+### How to read them
+
+* **Burned gas is bounded by the budget.** The gas the block's PVM runs consume themselves is
+  `accGasUsed` less the gas passed on in delivered transfers, and `block_gas_burned` bounds it by
+  $g$. Gas passed on in a transfer is charged to the sender, and the receiver can spend it again in
+  a later round. That gas is not burned twice: the sender's charge for $l$ executes nothing.
+* **Each transfer costs at least $\mathsf{C}_T$.** So the number of transfers a block delivers is
+  at most `accGasUsed` $/ \mathsf{C}_T$.
+* **Steps, per run.** A run of $\Psi$ between host calls takes at most
+  $2(\lvert\mathbf{c}\rvert + 1)$ steps per unit of gas it consumes, plus $2\lvert\mathbf{c}\rvert + 2$.
+  The factor $\lvert\mathbf{c}\rvert$ is there because a basic block costs at least one unit of
+  gas but can hold up to $\lvert\mathbf{c}\rvert$ instructions. For a service,
+  $\lvert\mathbf{c}\rvert$ is at most $2^{25}$ (`codeSize_le`). `psiARun` runs only code blobs of
+  at most $\mathsf{W}_C = 4 \cdot 10^6$ octets.
+* **The extrinsic.** Every list $\Upsilon$ walks over in the extrinsic is bounded by a constant of
+  the paper, or by $\lvert\kappa\rvert$ for assurances.
+
+### Steps for the whole block: argued, not proved
+
+Adam chose to argue the composition here rather than to instrument the model with a
+step-counting copy of $\Delta_+$. The argument:
+
+* $\Psi_A$ runs $\Psi$ in segments separated by host calls (`psiHFuel`). Each segment takes at most
+  $2(\lvert\mathbf{c}\rvert + 1)$ steps per unit of gas its instructions consume, plus
+  $2\lvert\mathbf{c}\rvert + 2$ (`psi_steps`).
+* Every host call charges a positive base cost (Appendix B; the smallest is 48, for `gas`), so a run
+  with gas $\varrho$ makes at most $\varrho / 48$ host calls. That every accumulate
+  host call charges at least its base cost is read off the code, not proved here.
+* So a run's steps are at most about $2(\lvert\mathbf{c}\rvert + 1)$ times its instructions' gas,
+  plus $(2\lvert\mathbf{c}\rvert + 2)$ times its host calls plus one.
+* Summed over the block, the instructions' gas is at most the burned gas (the charge for a
+  transfer's $l$ executes nothing), which `block_gas_burned` bounds by $g$.
+* What the argument does not bound is the per-run overhead times the number of runs. The model
+  runs $\Delta_1$ in every round for the effective supervisor of every account and for every
+  privileged service (`roundNeeded`). Most of these runs have gas 0 and stop at once
+  (`psiA_zero`), but each still decodes its service's code blob. So that part grows with
+  $\lvert\delta\rvert$ and the number of rounds, not with the gas. This is how the model evaluates
+  the paper's definitions, not a cost the paper prescribes.
+
+### What they do not prove
+
+* **The statistics' $G$ is not bounded by the budget.** $G(s)$ in $\pi'_S$ is the gas the service
+  was charged (the $\mathbf{u}$ of eq. `accseq`), which includes the $l$ it passed on in
+  transfers. Gas passed back and forth is counted again in every round.
+  * Example: $\chi_\mathbf{z} = \{A \mapsto 16 \cdot 10^9\}$, so $g \approx 32.03 \cdot 10^9$. $A$
+    and $B$ each transfer to the other with $l$ = (gas left) $- 575 - c$, with $c \le 1000$ for
+    their own instructions.
+  * Round 1: $A$ uses $16 \cdot 10^9$. Round 2: $B$ receives about that much and uses it. Round 3:
+    $A$ again. After three rounds $\sum G \approx 48 \cdot 10^9 > g$.
+  * Each round lowers $g^*$ by only about 1575, so this continues for about $10^7$ rounds, with
+    $\sum G$ of order $10^{17}$.
+  * The paper calls $G$ gas used and never bounds its sum by $g$, so this is not a disagreement
+    with the paper (no upstream row). What is bounded is the burned gas (`block_gas_burned`).
+* **The budget is not bounded by $\mathsf{G}_T$.** $g$ is a maximum that includes
+  $\sum \chi_\mathbf{z}$, and the manager sets $\chi_\mathbf{z}$ through `bless` with values up to
+  $2^{64} - 1$. The paper's description of $\mathsf{G}_T$ ("the total gas allocated … for all
+  Accumulation", 3.5 s on the reference hardware) holds only while
+  $\sum \chi_\mathbf{z} \le \mathsf{G}_T - \mathsf{G}_A \cdot \mathsf{C}$ ($423 \cdot 10^6$). Beyond
+  that, the manager, a privileged role, can raise a block's gas without bound. The theorems are
+  stated against `accGasBudget`, which includes $\chi_\mathbf{z}$.
+* **Each run is capped at $2^{64} - 1$ gas** (the model saturates, upstream-candidates
+  v0.8.1-A61). The block bound holds regardless.
+* **No code-independent constant for steps.** The step bound is linear in $\lvert\mathbf{c}\rvert$.
+  A constant independent of the code would need a proof about how the paper's gas cost of a basic
+  block grows with its length, and is not attempted.
+* **Work outside the PVM** is not measured: host calls copying memory (their linear gas terms
+  charge for it), decoding code blobs, Merklization, and the ready queue and state, whose sizes
+  are bounded by deposits and history, not by the block.
+* The theorems are about the model. That it is faithful to the paper is checked by the vectors,
+  not proved.

@@ -46,6 +46,15 @@ manual proofs run on main it is the full build.
 - **Readings must be genuine** (Adam, 2026-11-28). Before recording a "reading" or "the paper doesn't say"
   note, search the paper and the references it cites for the point, and cite in the note where you looked.
   Two such notes have turned out wrong before.
+- **Quantitative findings are checked before they count** (Adam, 2026-12-22, after A86 was overstated;
+  see `docs/audits/2026-12-22-security-claims-review.md`).
+  - Before a finding goes upstream or into `docs/upstream-candidates.md`, someone who did not produce it
+    checks it independently: the numbers, the premises, and what the cited sources actually say.
+  - A simulation or computation that illustrates a theorem is committed, with its parameters, and checked
+    against the theorem's hypotheses: it must not model a stronger adversary or different setting.
+  - When comparing against a paper's threshold or target, use the paper's own instantiation (its
+    parameters, from its tables) and cite where they come from. Agreement between upper bounds or
+    worst-case estimates is not evidence of tightness.
 - **Every reading gets a vector** (Adam, 2026-12-01). Whenever the model records a reading, a gap
   it fills, or a deviation from the paper (a note in code, a README note, or a row in
   `docs/upstream-candidates.md`), the same PR adds a test vector in `vectors/readings/` that only

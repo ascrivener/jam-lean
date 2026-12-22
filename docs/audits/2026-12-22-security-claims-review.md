@@ -34,7 +34,7 @@ theorems. Ordered by severity:
 
 | # | Where | Severity | One line |
 |---|---|---|---|
-| 1 | security.md "close to tight" + A86 + whats-proven | **overstated doc** (the tightness sentence is a wrong claim) | The 9.6·10⁻⁵ simulation matches only an adversary outside the theorem's own budget. Inside it the attack peaks near 1.6·10⁻⁵. A86's "about 1/9000, falls short of ELVES's 1/20001" is a statement about the bound, not about GP. |
+| 1 | security.md "close to tight" + A86 + whats-proven | **overstated doc** (the tightness sentence is a wrong claim) | The 9.6·10⁻⁵ simulation matches only an adversary outside the theorem's own budget. Inside it the attack peaks near 1.7·10⁻⁵. A86's "about 1/9000, falls short of ELVES's 1/20001" is a statement about the bound, not about GP. |
 | 2 | security.md, Games.lean docstring, A88 | **wrong citation / overstated** | Draft 35 has no "App. B.2" on blinding; it is §4.1 step 2 and App. A.4. A.4 of Draft 35 itself already carries the linkability warning that the docs present as new in Draft 37. |
 | 3 | `ticketAnonExp` oracles, A87 | **missing caveat** | The same Bandersnatch key also signs the audit VRFs `s_0`, `s_n(w)` (§17.3, context `X_U`), which validators publish. The Safrole game has no oracle for them. |
 | 4 | `audit_escape_adaptive`, `audit_escape_tranche0` | **missing caveat** | The event is "audited in the view at one fixed tranche T". The security event is "audited at some tranche". The proof supports the stronger event; the statement does not give it. |
@@ -123,9 +123,17 @@ To reproduce (seeded, Python standard library only; the script's docstring state
 python3 -I scripts/audit_escape_sim.py --mode unbudgeted --runs 2000000 --seed 1
 python3 -I scripts/audit_escape_sim.py --mode budget --runs 2000000 --seed 1 --beta 5 10 15 20 30 40 60 100 171 341
 python3 -I scripts/audit_escape_sim.py --mode budget --runs 20000000 --seed 1 --beta 25 30 35 40
+python3 -I scripts/audit_escape_sim.py --mode budget --runs 20000000 --seed 2 --beta 30 36
+python3 -I scripts/audit_escape_sim.py --mode budget --runs 20000000 --seed 3 --beta 30 36
 ```
 
-The peak is about 1.6·10⁻⁵ (≈ 1/60000; ±6% sampling noise at 2·10⁷ runs), roughly 7× below the
+Seed 1 turned out to be a low draw (about two standard deviations). Seeds 2 and 3 give 339 and 318
+escapes at β = 30, and 344 and 337 at β = 36. Pooled: 1.58·10⁻⁵ at β = 30 (949 escapes in 6·10⁷
+runs) and 1.70·10⁻⁵ at β = 36 (681 in 4·10⁷). The fix's exact computation of the same process
+(`scripts/escape_exact.py`, written independently) gives 1.65·10⁻⁵ and 1.73·10⁻⁵; the two agree
+within sampling noise.
+
+The peak is about 1.7·10⁻⁵ (≈ 1/60000) near β = 36, roughly 7× below the
 bound. The attack
 has no other freedom: every honest announcer must be crashed, or its negative judgment blocks U.
 So for the adversary the theorem is about:

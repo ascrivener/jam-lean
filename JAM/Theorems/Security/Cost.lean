@@ -224,4 +224,137 @@ theorem psiA_xferCost_le (params : Params) (entropy : List UInt8) (e : PartialSt
   · exact Nat.zero_le _
   · exact psiARun_xferCost_le ..
 
+/-! ## A round -/
+
+theorem values_eq_toList_snd (f : Std.ExtTreeMap Nat Nat) : f.values = f.toList.map (·.2) := by
+  rcases f with ⟨f⟩
+  induction f using Std.ExtDTreeMap.inductionOn with
+  | mk m =>
+  show m.inner.values = (Std.DTreeMap.Internal.Impl.Const.toList m.inner).map (·.2)
+  rw [Std.DTreeMap.Internal.Impl.values_eq_map_snd,
+    Std.DTreeMap.Internal.Impl.Const.toList_eq_toListModel_map]
+  simp
+
+theorem sum_filter_split_cost {α : Type} (p : α → Bool) (w : α → Nat) (l : List α) :
+    ((l.filter p).map w).sum + ((l.filter fun a => !p a).map w).sum = (l.map w).sum := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => cases h : p a <;> simp [h] <;> omega
+
+/-- Summing, over distinct keys, the items of a list with each key counts each item at most once. -/
+theorem sum_by_key_le {α : Type} (key w : α → Nat) (S : List Nat) (hS : S.Nodup) (l : List α) :
+    (S.map fun s => ((l.filter (key · == s)).map w).sum).sum ≤ (l.map w).sum := by
+  induction S generalizing l with
+  | nil => exact Nat.zero_le _
+  | cons x S ih =>
+    obtain ⟨hx, hS⟩ := List.nodup_cons.1 hS
+    have heq : ∀ s ∈ S, ((l.filter (key · == s)).map w).sum =
+        (((l.filter fun a => !(key a == x)).filter (key · == s)).map w).sum := by
+      intro s hs
+      have hsx : s ≠ x := fun h => hx (h ▸ hs)
+      rw [List.filter_filter]
+      congr 2
+      apply List.filter_congr
+      intro a _
+      by_cases h : key a = s
+      · subst h; simp [hsx]
+      · simp [h]
+    rw [List.map_cons, List.sum_cons, sum_map_congr heq]
+    have := ih hS (l.filter fun a => !(key a == x))
+    have := sum_filter_split_cost (key · == x) w l
+    omega
+
+theorem flatMap_filter_sum (r : List WorkReport) (s : Nat) :
+    (r.flatMap fun w => (w.digests.filter (·.service == s)).map (·.gasLimit)).sum =
+      (((r.flatMap (·.digests)).filter (·.service == s)).map (·.gasLimit)).sum := by
+  induction r with
+  | nil => rfl
+  | cons w r ih => simp [List.flatMap_cons, List.filter_append, List.sum_append, ih]
+
+theorem flatMap_sum (r : List WorkReport) :
+    (r.flatMap fun w => w.digests.map (·.gasLimit)).sum = ((r.flatMap (·.digests)).map (·.gasLimit)).sum := by
+  induction r with
+  | nil => rfl
+  | cons w r ih => simp [List.flatMap_cons, List.sum_append, ih]
+
+theorem getD_le_filter (f : Std.ExtTreeMap Nat Nat) (s : Nat) :
+    f.getD s 0 ≤ ((f.toList.filter (·.1 == s)).map (·.2)).sum := by
+  by_cases hs : s ∈ f
+  · apply le_sum_of_mem'
+    rw [List.mem_map]
+    refine ⟨(s, f.getD s 0), ?_, rfl⟩
+    rw [List.mem_filter]
+    refine ⟨?_, by simp⟩
+    rw [Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some]
+    exact Std.ExtTreeMap.getElem?_eq_some_getD hs
+  · rw [Std.ExtTreeMap.getD_eq_fallback hs]; exact Nat.zero_le _
+
+/-- $\Delta_1$'s gas $g$ for $s$ (eq. `accone`), summed over distinct services, is at most the
+    round's gas. -/
+theorem sum_accOneGas_le (t : List DeferredTransfer) (r : List WorkReport) (f : Std.ExtTreeMap Nat Nat)
+    (S : List Nat) (hS : S.Nodup) :
+    (S.map fun s => f.getD s 0 + ((t.filter (·.dest == s)).map (·.gas)).sum +
+      (r.flatMap fun w => (w.digests.filter (·.service == s)).map (·.gasLimit)).sum).sum ≤
+      roundGas t r f := by
+  unfold roundGas
+  rw [sum_map_add', sum_map_add']
+  have h1 : (S.map fun s => f.getD s 0).sum ≤ (f.toList.map (·.2)).sum :=
+    Nat.le_trans (sum_map_le_sum_map fun s _ => getD_le_filter f s)
+      (sum_by_key_le (·.1) (·.2) S hS f.toList)
+  have h2 := sum_by_key_le (·.dest) (·.gas) S hS t
+  have h3 := sum_by_key_le (·.service) (·.gasLimit) S hS (r.flatMap (·.digests))
+  rw [flatMap_sum]
+  simp only [flatMap_filter_sum]
+  omega
+
+theorem roundAcc_gas (params : Params) (entropy : List UInt8) (slot : Nat) (e : PartialState)
+    (t : List DeferredTransfer) (r : List WorkReport) (f : Std.ExtTreeMap Nat Nat) (s : Nat) :
+    (roundAcc params entropy slot e t r f s).gasUsed ≤ f.getD s 0 +
+        ((t.filter (·.dest == s)).map (·.gas)).sum +
+        (r.flatMap fun w => (w.digests.filter (·.service == s)).map (·.gasLimit)).sum ∧
+      xferCost (roundAcc params entropy slot e t r f s).xfers ≤
+        (roundAcc params entropy slot e t r f s).gasUsed := by
+  have hout : (roundOut params entropy slot e t r f s).gasUsed ≤ f.getD s 0 +
+        ((t.filter (·.dest == s)).map (·.gas)).sum +
+        (r.flatMap fun w => (w.digests.filter (·.service == s)).map (·.gasLimit)).sum ∧
+      xferCost (roundOut params entropy slot e t r f s).xfers ≤
+        (roundOut params entropy slot e t r f s).gasUsed := by
+    rcases roundOut_cases params entropy slot e t r f s with h | h <;> rw [h]
+    · unfold accOne
+      exact ⟨Nat.le_trans (psiA_gasUsed_le ..) (Nat.min_le_left _ _), psiA_xferCost_le ..⟩
+    · exact ⟨Nat.zero_le _, Nat.le_refl _⟩
+  unfold roundAcc discardIfBoth
+  split
+  · exact ⟨hout.1, Nat.zero_le _⟩
+  · exact hout
+
+/-- **A round uses at most its gas, and pays for its transfers** (GP v0.8.1 eq. `accpar`): the gas
+    the round's services used is at most the round's gas (the free gas, the transfers' gas and the
+    work digests' gas limits), and the transfers the round made cost at most that used gas. -/
+theorem accPar_gas {params : Params} {entropy : List UInt8} {slot : Nat} {e : PartialState}
+    {t : List DeferredTransfer} {r : List WorkReport} {f : Std.ExtTreeMap Nat Nat}
+    {st : PartialState} {t' : List DeferredTransfer} {b : List (Nat × List UInt8)}
+    {u : List (Nat × Nat)}
+    (h : accPar params entropy slot e t r f = .ok (st, t', b, u)) :
+    (u.map (·.2)).sum ≤ roundGas t r f ∧ xferCost t' ≤ (u.map (·.2)).sum := by
+  obtain ⟨-, -, -, ht'⟩ := accPar_ok h
+  rw [accPar_u h, List.map_map, ht']
+  have hS : (roundServices t r f).Nodup := by
+    unfold roundServices
+    exact (List.mergeSort_perm _ _).nodup_iff.2 (nodup_eraseDups _)
+  constructor
+  · exact Nat.le_trans (sum_map_le_sum_map fun s _ => (roundAcc_gas params entropy slot e t r f s).1)
+      (sum_accOneGas_le t r f _ hS)
+  · have : ∀ L : List Nat, xferCost (L.flatMap fun s => (roundAcc params entropy slot e t r f s).xfers) ≤
+        (L.map ((·.2) ∘ fun s => (s, (roundAcc params entropy slot e t r f s).gasUsed))).sum := by
+      intro L
+      induction L with
+      | nil => exact Nat.le_refl _
+      | cons x L ih =>
+        rw [List.flatMap_cons, xferCost_append, List.map_cons, List.sum_cons]
+        have := (roundAcc_gas params entropy slot e t r f x).2
+        simp only [Function.comp] at ih ⊢
+        omega
+    exact this _
+
 end JAM.Security

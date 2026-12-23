@@ -540,8 +540,8 @@ estimates, safety) is not modelled, and no network model is used. The definition
   with A8 (`audited_of_empty_tranche`) it can hold with no judgment at all. The value lies in
   composing with tier 2: that is `finality_bad_report_le` (section "Finality composed with audit
   soundness" below), which bounds by $K\varepsilon_0(C)^{|H|}$ the probability that a valid commit
-  finalizes a block with an unfinalized ancestor carrying one of $K$ bad reports fixed before the
-  draws. The union bound there is over the $K$ reports, not over $\mathrm{chain}(B)$, which may be
+  finalizes a block with an unfinalized ancestor carrying a bad report, over $K$ (block, bad report)
+  occurrences fixed before the draws. The union bound there is over the $K$ occurrences, not over $\mathrm{chain}(B)$, which may be
   chosen after the draws, and it carries both honesty assumptions.
 * **Blocks a voter's view already counts as finalized** are not covered: the view's `finalized` is
   unconstrained (a view that counts everything finalized meets the discipline for free), and
@@ -777,18 +777,23 @@ No view needs to be chosen as a function of the draws, so no fallback view is ne
 
 | Theorem | GP v0.8.1 | What it proves |
 |---|---|---|
-| `finality_bad_report_le` | §17.3, §19 | **Idealised; H1–H3 for every honest voter's view; both honesty assumptions.** The adversary fixes, before the tranche-0 draws, $K$ bad reports (report $k$ at a core of the availability set of the block in slot $\sigma(k)$). The probability that some block $B$ has a commit whose honest precommits meet the voting discipline, with an ancestor $a \le B$ that makes one of the $K$ reports available and that no honest voter of the commit counts as finalized at its vote, is at most $K \cdot \varepsilon_0(C)^{\lvert H\rvert}$. |
+| `finality_bad_report_le` | §17.3, §19 | **Idealised; H1–H3 for every honest voter's view; both honesty assumptions.** The adversary fixes, before the tranche-0 draws, $K$ entries, each one block's availability of a bad report (entry $k$: report $w_k$ at a core of the availability set $\mathbf{q}_k$ of the block in slot $\sigma(k)$). The probability that some block $B$ has a commit whose honest precommits meet the voting discipline, with an ancestor $a \le B$ that matches an entry $k$ (slot $\sigma(k)$, availability set $\mathbf{q}_k$, carries $w_k$) and that no honest voter of the commit counts as finalized at its vote, is at most $K \cdot \varepsilon_0(C)^{\lvert H\rvert}$. |
 | `finality_bad_report_le_full` | §17.3, §19 | The full chain (1023 validators, 341 cores, at most 341 outside $H$): at most $K \cdot 2^{-29}$. |
 | `fallbackView_H123` | §17.3 | Non-vacuity: H1–H3 hold for every draw in the view whose $A_0(w_k)$ and $J_\bot(w_k)$ are the honest tranche-0 selectors of $w_k$ and whose $J_\top$ is empty. |
 | `uniformOfFinset_eval` | — | The uniform distribution on a product has uniform marginals (each slot's draws are uniform). |
 
-**Fixed before the draws:** $V$, $C$, the honest validators $H$, and the $K$ bad reports with their
-cores, availability sets and slots. These are all the bad reports the adversary makes available.
+**Fixed before the draws:** $V$, $C$, the honest validators $H$, and the $K$ entries: each is one
+block's availability of a bad report, with its core, the block's availability set and its slot.
+These are all the (block, bad report) occurrences the adversary makes available. **$K$ counts
+availability occurrences, not distinct reports:** a report made available in $n$ blocks (forks,
+equivocations) takes $n$ entries, each judged against its own block's draws.
 **May depend on the draws, in any way:** the block order, the voter set and which voters are honest,
 $f$ and the threshold, $B$, the commit and the ancestor, each voter's view at its vote (finalized
-blocks, report-level view $A_n$, $J_\top$, $J_\bot$, and its tranche), and which reports each block
-makes available. A voter's $\mathbf{U}$ for a block is GP's (§17.3, `blockAudited`): every report
-the block makes available is audited in that voter's view (`paperView`).
+blocks, the report-level view $A_n$, $J_\top$, $J_\bot$ of each block, and its tranche), which reports
+each block makes available, and each block's slot and availability set (`slotOf`, `availOf`). A
+voter's $\mathbf{U}$ for a block is GP's (§17.3, `blockAudited`): every report the block makes
+available is audited in that voter's view of that block (`paperView`). The report-level view is
+per block because announcements and judgments are made in a block's context.
 
 ### The hypotheses
 
@@ -799,7 +804,8 @@ the block makes available is audited in that voter's view (`paperView`).
   \mathsf{V}$ (tier 2, `hmal`). Among the voters, at most $f$ are not honest, with $2f+1 \le$
   threshold (tier 1, `hbad`, `hth`). The voter set is not assumed to be the validator set: H1–H3 are
   about the validators' messages in a view, whoever holds it.
-* **H1–H3 for the view of every honest voter at every precommit**, for each of the $K$ reports
+* **H1–H3 for the view of every honest voter at every precommit**, for every block matching one of
+  the $K$ entries (in that block's view, against that block's draws)
   (H2 is the synchrony assumption of tier 2, which excludes ELVES's adaptive crashes; H3 rests on
   tier 1's Ed25519 reduction). They are stated for every precommit whose voter is honest, because
   the commit is chosen after the draws.
@@ -813,9 +819,9 @@ the block makes available is audited in that voter's view (`paperView`).
 * **Blocks already counted finalized are not covered.** The event asks that no honest voter of the
   commit count the ancestor as finalized in its view; a view's `finalized` is unconstrained, and
   relating it to earlier commits (an induction over finality) is not proved.
-* **Bad reports outside the fixed list** are not covered, in particular reports the adversary
-  chooses after seeing some draws (e.g. a later block's reports chosen after an earlier block's
-  announcements). The union bound is over the $K$ fixed reports, not over $\mathrm{chain}(B)$:
+* **(Block, bad report) occurrences outside the fixed list** are not covered, in particular reports
+  the adversary chooses after seeing some draws (e.g. a later block's reports chosen after an
+  earlier block's announcements). The union bound is over the $K$ fixed occurrences, not over $\mathrm{chain}(B)$:
   $\mathrm{chain}(B)$ may be chosen after the draws, and a union over it would be a union over a
   random set.
 * **Only tranche 0 under synchrony.** The later tranches against adaptive crashes

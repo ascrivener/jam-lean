@@ -1531,18 +1531,19 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
 - **Finality composed with audit soundness (GP v0.8.1 §17.3, §19; security tiers 1 and 2)**
   (`proofs/AuditProofs/Finality.lean`; `docs/security.md`, "Finality composed with audit
   soundness"). Axioms propext, Classical.choice and Quot.sound only. `finality_bad_report_le`: with
-  $K$ bad reports fixed before the tranche-0 draws, the probability that some block $B$ has a commit
-  whose honest precommits meet the voting discipline and an ancestor of $B$ that makes one of them
-  available and that no honest voter of the commit counts as finalized is at most
+  $K$ (block, bad report) occurrences fixed before the tranche-0 draws (a report made available in
+  $n$ blocks takes $n$ entries), the probability that some block $B$ has a commit whose honest
+  precommits meet the voting discipline and an ancestor of $B$ that matches one of them (its slot,
+  availability set and report) and that no honest voter of the commit counts as finalized is at most
   $K \cdot \varepsilon_0(C)^{|H|}$; `finality_bad_report_le_full`: at most $K \cdot 2^{-29}$ for 1023
   validators and 341 cores. Everything on the finality side (block order, voters, honesty, $B$, the
   commit, the views, which reports each block carries) may depend on the draws. **Hypotheses**, all
   named in the docstring: the idealisation of tier 2 per block (only each block's marginal is used);
   $3(V - |H|) \le V$ among validators; at most $f$ voters not honest with $2f+1 \le$ threshold (a
   separate assumption: voters need not be validators); a transitive block order; H1–H3 (H2 is
-  synchrony) for every honest voter's view at every precommit; the voting discipline is part of the
-  event. Not covered: ancestors an honest voter of the commit already counts as finalized, bad reports
-  outside the fixed list (e.g. chosen after seeing some draws), and the later tranches.
+  synchrony) for every honest voter's view, at every precommit, of every block matching an entry; the voting discipline is part of the
+  event. Not covered: ancestors an honest voter of the commit already counts as finalized, (block, bad
+  report) occurrences outside the fixed list (e.g. chosen after seeing some draws), and the later tranches.
 
 - **Audit soundness, later tranches under adaptive crashes (GP v0.8.1 §17.3; security tier 2)**
   (`proofs/AuditProofs/LaterTranches.lean`; `docs/security.md`, "Later tranches under adaptive

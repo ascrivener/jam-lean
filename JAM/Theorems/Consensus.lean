@@ -18,7 +18,7 @@ $\mathrm{chain}(B)$ audited (`finality_honest_audit`). No GRANDPA safety and no 
 
 The probabilistic step (that an honest view with $\mathbf{U} = \top$ is unlikely to have passed a bad
 report, `audit_escape_tranche0` in `proofs/AuditProofs/`) is composed with this result in
-`proofs/AuditProofs/Finality.lean` (`finality_bad_report_le`).
+`finality_bad_report_le` (module `AuditProofs.Finality` in `proofs/AuditProofs/`).
 -/
 
 namespace JAM.Consensus

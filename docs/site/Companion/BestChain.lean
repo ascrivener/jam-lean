@@ -229,8 +229,12 @@ the discipline in its own view:
 
 On its own this says nothing about whether the block's work is valid: a view can count a report as
 audited with no judgment at all ({ref "auditing"}[§17]). The probability that an honest view counts
-a bad report as audited is bounded separately (`docs/security.md`, tier 2). Composing the two is not
-done yet.
+a bad report as audited is bounded separately (`docs/security.md`, tier 2). The two are composed in
+the proofs library (`finality_bad_report_le` in `proofs/AuditProofs/Finality.lean`): for $`K` bad
+reports fixed before the tranche-0 draws, a valid commit finalizes a block with an unfinalized
+ancestor carrying one of them with probability at most $`K \cdot \varepsilon_0(C)^{|H|}`, under tier 2's
+idealisation and hypotheses and both honesty assumptions (`docs/security.md`, "Finality composed with
+audit soundness"). Ancestors a voter's view already counts as finalized are not covered.
 
 # Readings chosen
 %%%

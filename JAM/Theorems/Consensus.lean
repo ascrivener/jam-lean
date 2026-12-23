@@ -17,7 +17,8 @@ $\mathrm{chain}(B)$ audited (`finality_honest_audit`). No GRANDPA safety and no 
   whose block order is transitive.
 
 The probabilistic step (that an honest view with $\mathbf{U} = \top$ is unlikely to have passed a bad
-report, `audit_escape_tranche0` in `proofs/AuditProofs/`) is not composed here.
+report, `audit_escape_tranche0` in `proofs/AuditProofs/`) is composed with this result in
+`proofs/AuditProofs/Finality.lean` (`finality_bad_report_le`).
 -/
 
 namespace JAM.Consensus

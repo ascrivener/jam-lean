@@ -187,8 +187,8 @@ section):
   block of $\mathrm{chain}(t)$ audited in its view; §17.3 with the chain reading of (19.2), A21),
   assumed, not derived. Signatures are abstracted (vote attribution as given; forgery is the reduction).
   A voter that precommits only to blocks §19 accepts under the `chain` reading meets the discipline in
-  its store's view (`chainAudited_of_acceptable`, `storeLe_trans`). Not proved: the composition with
-  tier 2 (`audit_escape_tranche0`), and GRANDPA safety. Blocks of $\mathrm{chain}(B)$ that a voter's
+  its store's view (`chainAudited_of_acceptable`, `storeLe_trans`). Composed with tier 2 in
+  `finality_bad_report_le` (`proofs/AuditProofs/Finality.lean`, below). Not proved: GRANDPA safety. Blocks of $\mathrm{chain}(B)$ that a voter's
   view already counts as finalized are not covered: the view's `finalized` is unconstrained, and
   relating it to earlier commits (an induction over finality) is not proved.
 - Security, authorization (`JAM/Theorems/Security/Authorization.lean`, GP v0.8.1 §6.4, §10,
@@ -1527,6 +1527,22 @@ below stay with their lines; the blob's side of them is checked (`Vendored/Field
   are delivered by tranche 1, which excludes ELVES's adaptive crash corruptions); no honest positive
   judgment on a bad report (H3, via tier 1's Ed25519 reduction). `audit_escape_tranche0_upto` (and
   `_upto_full`): the same bound for "audited at some tranche t ≤ T", with a view per tranche.
+
+- **Finality composed with audit soundness (GP v0.8.1 §17.3, §19; security tiers 1 and 2)**
+  (`proofs/AuditProofs/Finality.lean`; `docs/security.md`, "Finality composed with audit
+  soundness"). Axioms propext, Classical.choice and Quot.sound only. `finality_bad_report_le`: with
+  $K$ bad reports fixed before the tranche-0 draws, the probability that some block $B$ has a commit
+  whose honest precommits meet the voting discipline and an ancestor of $B$ that makes one of them
+  available and that no honest voter of the commit counts as finalized is at most
+  $K \cdot \varepsilon_0(C)^{|H|}$; `finality_bad_report_le_full`: at most $K \cdot 2^{-29}$ for 1023
+  validators and 341 cores. Everything on the finality side (block order, voters, honesty, $B$, the
+  commit, the views, which reports each block carries) may depend on the draws. **Hypotheses**, all
+  named in the docstring: the idealisation of tier 2 per block (only each block's marginal is used);
+  $3(V - |H|) \le V$ among validators; at most $f$ voters not honest with $2f+1 \le$ threshold (a
+  separate assumption: voters need not be validators); a transitive block order; H1–H3 (H2 is
+  synchrony) for every honest voter's view at every precommit; the voting discipline is part of the
+  event. Not covered: ancestors an honest voter of the commit already counts as finalized, bad reports
+  outside the fixed list (e.g. chosen after seeing some draws), and the later tranches.
 
 - **Audit soundness, later tranches under adaptive crashes (GP v0.8.1 §17.3; security tier 2)**
   (`proofs/AuditProofs/LaterTranches.lean`; `docs/security.md`, "Later tranches under adaptive
